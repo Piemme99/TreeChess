@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react';
 import type { DraftMove } from '../domain/addition';
+import { draftAlongGame } from '../domain/gameAlong';
 import type { GameCheck } from '../domain/gameCheck';
 import { isPlayerMove } from '../domain/openingTree';
 import type { GameScore, PlayedGame, Side } from '../domain/playedGame';
@@ -62,6 +63,8 @@ export interface Builder {
   play: (san: string) => void;
   /** Va à une position du brouillon, sans rien retirer : c'est ainsi qu'on ouvre une branche. */
   goTo: (path: readonly string[]) => void;
+  /** Rejoue la partie d'où part la construction jusqu'à son coup `ply` : ses coups manquants entrent au brouillon. */
+  playGame: (ply: number) => void;
   /** Navigation au clavier, comme sur Lichess : un coup en arrière ou en avant, le départ, le bout de la ligne. */
   navigate: (direction: 'back' | 'forward' | 'start' | 'end') => void;
   undo: (() => void) | undefined;
@@ -99,6 +102,13 @@ export function useBuilder(origin: BuildOrigin, games: readonly PlayedGame[]): B
     setPath(next);
   };
 
+  const playGame = (ply: number) => {
+    const game = origin.game?.moves;
+    if (!game) return;
+    setDraft(draftAlongGame(draft, game, start.length, ply));
+    setPath(game.slice(0, Math.max(ply, start.length)));
+  };
+
   // En avant, on suit la branche jouée en dernier depuis la position.
   const next = (from: readonly string[]) => {
     const key = from.join(' ');
@@ -130,6 +140,7 @@ export function useBuilder(origin: BuildOrigin, games: readonly PlayedGame[]): B
     // Un coup du joueur au moins : les coups donnés (adverse imprévu, ligne hors répertoire) peuvent déjà en contenir un.
     complete: draft.some((move) => isPlayerMove(side, move.path.length)),
     play,
+    playGame,
     goTo: setPath,
     navigate,
     undo:

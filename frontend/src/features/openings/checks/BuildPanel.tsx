@@ -202,7 +202,7 @@ export function BuildPanel({ builder, candidates, fresh, onPoint, onAccept, onCa
 const GAME_SHOWN = 16;
 const RESULT = { 1: 'won', 0.5: 'drawn', 0: 'lost' } as const;
 
-/** La partie d'où part la construction, lue depuis l'écart : on ne perd pas ce qu'on analysait en préparant. */
+/** La partie d'où part la construction, lue depuis l'écart : on ne perd pas ce qu'on analysait, et un clic la rejoue. */
 function GameMoves({ builder, from }: { builder: Builder; from: number }) {
   const game = builder.origin.game!;
   const [all, setAll] = useState(false);
@@ -220,18 +220,21 @@ function GameMoves({ builder, from }: { builder: Builder; from: number }) {
       </span>
       <ol aria-label="The game" className="flex flex-wrap gap-x-0.5 gap-y-0.5 text-[13px]">
         {shown.map((move, index) => (
-          <li
-            key={move.ply}
-            aria-current={move.next ? 'step' : undefined}
-            title={move.next ? 'Played in the game from this position' : undefined}
-            className="whitespace-nowrap rounded-md px-1 py-0.5"
-            style={{
-              color: move.followed || move.next ? COLOURS.leaf : COLOURS.leafSoft,
-              fontWeight: move.next ? 800 : move.followed ? 700 : 500,
-              ...(move.next ? { outline: `1.5px dashed ${COLOURS.leaf}`, outlineOffset: -1 } : {}),
-            }}
-          >
-            {index === 0 || move.ply % 2 === 1 ? figurineMove(move.san, move.ply) : figurine(move.san)}
+          <li key={move.ply}>
+            <button
+              type="button"
+              onClick={() => builder.playGame(move.ply)}
+              aria-current={move.next ? 'step' : undefined}
+              title={move.followed ? 'Go back to this move' : 'Play the game up to this move'}
+              className="cursor-pointer whitespace-nowrap rounded-md px-1 py-0.5 hover:bg-[oklch(0.955_0.02_85)] focus-visible:outline-2"
+              style={{
+                color: move.followed || move.next ? COLOURS.leaf : COLOURS.leafSoft,
+                fontWeight: move.next ? 800 : move.followed ? 700 : 500,
+                ...(move.next ? { outline: `1.5px dashed ${COLOURS.leaf}`, outlineOffset: -1 } : {}),
+              }}
+            >
+              {index === 0 || move.ply % 2 === 1 ? figurineMove(move.san, move.ply) : figurine(move.san)}
+            </button>
           </li>
         ))}
         {moves.length > shown.length && (

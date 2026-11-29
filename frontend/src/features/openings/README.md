@@ -25,7 +25,8 @@ named there may since have moved or gone; the layout below is the current one.
   - `gameCheck.ts` — one game against the repertoire: followed, left, or not covered.
   - `addition.ts` — the moves a player played to build an addition, and the repertoire grown by them.
   - `gameAlong.ts` — the game a build comes from, shown while building (PMG, 2026-11-29: preparing lost what was
-    being analysed): the board follows it until it plays another move.
+    being analysed): the board follows it until it plays another move; a move of the game, clicked, plays the game
+    up to it into the line being built.
   - `judgement.ts` — a move graded like on Lichess (?!, ?, ??) from two evaluations.
   - `diagnosis.ts` — an engine evaluation, its winning chances (Lichess formula), UCI to SAN.
   - `evalBar.ts` — the evaluation bar beside the board (Practice review, building a line): filled on the winning

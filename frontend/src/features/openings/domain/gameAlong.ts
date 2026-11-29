@@ -1,3 +1,5 @@
+import type { DraftMove } from './addition';
+
 /** Un coup de la partie d'où part une construction, vu depuis l'échiquier du constructeur. */
 export interface GameMove {
   san: string;
@@ -21,4 +23,18 @@ export function gameAlong(game: readonly string[], from: number, path: readonly 
     const at = from + index;
     return { san, ply: at + 1, followed: at < common, next: onGame && at === path.length };
   });
+}
+
+/**
+ * Un coup de la partie, cliqué, la rejoue jusqu'à lui : les coups qui manquent au brouillon y entrent, ceux qu'il a
+ * déjà n'y sont pas répétés. Rien avant `start`, la position d'où l'on construit : ces coups-là sont au répertoire.
+ */
+export function draftAlongGame(draft: readonly DraftMove[], game: readonly string[], start: number, ply: number): DraftMove[] {
+  const known = new Set(draft.map((move) => move.path.join(' ')));
+  const added: DraftMove[] = [];
+  for (let length = start + 1; length <= ply; length++) {
+    const path = game.slice(0, length);
+    if (!known.has(path.join(' '))) added.push({ path, source: 'habit' });
+  }
+  return [...draft, ...added];
 }
