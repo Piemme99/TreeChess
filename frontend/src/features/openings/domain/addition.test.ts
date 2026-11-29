@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { Chess } from 'chess.js';
-import { draftLines, draftMoves, takeBack, withAdditions, type DraftMove } from './addition';
+import { draftLines, draftMoves, draftStart, takeBack, withAdditions, type DraftMove } from './addition';
 import type { PlayedGame } from './playedGame';
 import { createRepertoire, repertoireMovesAt } from './repertoire';
 
@@ -52,7 +52,13 @@ describe('takeBack', () => {
     expect(twice?.path).toEqual(['d4', 'Nf6']);
   });
 
-  it('never takes back the moves the build was given', () => {
-    expect(takeBack(built.slice(0, 1), [], ['d4', 'Nf6'])).toBeUndefined();
+  it('never takes back the moves the build was given, but takes back the move kept from the game', () => {
+    const given = [['e4', 'c5']];
+    const fresh = draftStart(given, undefined);
+    expect(takeBack(fresh.draft, fresh.steps, ['e4', 'c5'])).toBeUndefined();
+    const kept = draftStart(given, ['e4', 'c5', 'd4']);
+    const back = takeBack(kept.draft, kept.steps, ['e4', 'c5']);
+    expect(back && lines(back.draft)).toEqual(['e4 c5']);
+    expect(back && takeBack(back.draft, back.steps, ['e4', 'c5'])).toBeUndefined();
   });
 });

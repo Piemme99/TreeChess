@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { takeBack, type DraftMove } from '../domain/addition';
+import { draftStart, takeBack, type DraftMove } from '../domain/addition';
 import { draftAlongGame } from '../domain/gameAlong';
 import type { GameCheck } from '../domain/gameCheck';
 import { isPlayerMove } from '../domain/openingTree';
@@ -72,13 +72,10 @@ export interface Builder {
 
 export function useBuilder(origin: BuildOrigin, games: readonly PlayedGame[]): Builder {
   const { side, start, given, played, keep } = origin;
-  const [draft, setDraft] = useState<readonly DraftMove[]>(() => [
-    ...given.map((path): DraftMove => ({ path, source: 'habit' })),
-    ...(keep && played ? [{ path: [...start, played], source: 'habit' as const }] : []),
-  ]);
+  const [initial] = useState(() => draftStart(given, keep && played ? [...start, played] : undefined));
+  const [draft, setDraft] = useState<readonly DraftMove[]>(initial.draft);
   const [path, setPath] = useState<readonly string[]>(() => (draft.at(-1)?.path ?? start));
-  // Le coup gardé de la partie se reprend comme un geste ; les coups donnés, non.
-  const [steps, setSteps] = useState<readonly number[]>(() => (keep && played ? [given.length] : []));
+  const [steps, setSteps] = useState<readonly number[]>(initial.steps);
   const extend = (next: readonly DraftMove[]) => {
     if (next.length === draft.length) return;
     setSteps([...steps, draft.length]);

@@ -36,6 +36,16 @@ export function draftLines(draft: readonly DraftMove[]): (readonly string[])[] {
 }
 
 /**
+ * Le brouillon au départ d'une construction : les coups donnés, qu'« Undo » ne reprend pas, puis le coup gardé de la
+ * partie, qu'il reprend comme un geste.
+ */
+export function draftStart(given: readonly (readonly string[])[], kept: readonly string[] | undefined): { draft: DraftMove[]; steps: number[] } {
+  const draft = given.map((path): DraftMove => ({ path, source: 'habit' }));
+  if (!kept) return { draft, steps: [] };
+  return { draft: [...draft, { path: kept, source: 'habit' }], steps: [draft.length] };
+}
+
+/**
  * « Undo » reprend le dernier geste entier : un coup joué sur l'échiquier, ou tous ceux qu'un clic sur la partie a
  * ajoutés. `steps` garde, pour chaque geste, la longueur du brouillon juste avant lui ; ce qui précède le premier
  * (les coups donnés) ne se reprend pas. L'échiquier revient où était le premier coup repris, jamais avant `start`.
