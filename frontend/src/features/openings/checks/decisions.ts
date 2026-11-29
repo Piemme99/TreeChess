@@ -22,12 +22,15 @@ export function liveGames(
 const isOpen = (checked: CheckedGame, ignored: ReadonlySet<string>) =>
   checked.check.kind !== 'followed' && !ignored.has(checked.key);
 
-/** Ce qui attend le joueur : les parties du jour sorties du répertoire, puis les décisions des jours passés. */
+const deviation = ({ game, check }: CheckedGame) => (check.kind === 'followed' ? '' : `${game.side} ${check.position} ${check.played}`);
+
+/**
+ * Ce qui attend le joueur, la plus récente d'abord : les écarts qu'une partie du jour rejoue, avec les parties qui les
+ * avaient déjà faits. Ce qu'un jour laisse sans décision ne s'accumule pas : il revient s'il se répète.
+ */
 export function gamesToDecide(lived: readonly CheckedGame[], ignored: ReadonlySet<string>, day: string): CheckedGame[] {
-  // Toute partie sortie du répertoire se tranche le jour même ; seules celles qui demandent une décision attendent ensuite.
-  const today = lived.filter((checked) => checked.game.playedAt === day && isOpen(checked, ignored));
-  const earlier = lived.filter((checked) => checked.game.playedAt < day && checked.asks && isOpen(checked, ignored));
-  return [...today, ...earlier.reverse()];
+  const repeated = new Set(lived.filter((checked) => checked.game.playedAt === day && checked.asks && isOpen(checked, ignored)).map(deviation));
+  return lived.filter((checked) => isOpen(checked, ignored) && repeated.has(deviation(checked))).reverse();
 }
 
 /**

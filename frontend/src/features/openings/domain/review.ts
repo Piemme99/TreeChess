@@ -9,6 +9,8 @@ export interface ReviewCard {
   reviewedAt: string;
   /** Dernière réponse fausse, en révision ou en partie : la position ne compte plus comme sue. */
   missed?: true;
+  /** Le jour d'un oubli en partie déjà connu quand la position a été révisée ce jour-là. */
+  lapseSeen?: string;
 }
 
 export type ReviewState = ReadonlyMap<string, ReviewCard>;
@@ -103,8 +105,13 @@ export function withGames(state: ReviewState, answers: readonly GameAnswer[]): R
   const next = new Map(state);
   for (const { key, day, right } of days.values()) {
     const card = next.get(key);
-    // Une position révisée ce jour-là ou après a déjà sa réponse : rejouer les parties ne la déplace plus.
-    if (card && card.reviewedAt >= day) continue;
+    // Une position révisée après a déjà sa réponse : rejouer les parties ne la déplace plus.
+    if (card && card.reviewedAt > day) continue;
+    if (card && card.reviewedAt === day) {
+      // Un oubli arrivé après la révision du jour la ramène le lendemain : Check ne le demande plus.
+      if (!right && card.due > day && card.lapseSeen !== day) next.set(key, { box: 1, due: addDays(day, 1), reviewedAt: card.reviewedAt, missed: true });
+      continue;
+    }
     if (!right) {
       // Le jour de révision reste l'ancien : la position redevient due, sans compter comme révisée.
       if (card) next.set(key, { box: 1, due: day, reviewedAt: card.reviewedAt, missed: true });
@@ -126,7 +133,8 @@ export function answeredAfterGames(stored: ReviewState, games: readonly GameAnsw
   const after = answered(lived, key, right, today);
   if (after === lived) return stored;
   const next = new Map(stored);
-  next.set(key, after.get(key)!);
+  const lapseSeen = games.some((game) => game.key === key && game.day === today && !game.right);
+  next.set(key, lapseSeen ? { ...after.get(key)!, lapseSeen: today } : after.get(key)!);
   return next;
 }
 

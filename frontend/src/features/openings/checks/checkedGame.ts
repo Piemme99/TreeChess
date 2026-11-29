@@ -11,7 +11,7 @@ export interface CheckedGame {
   check: GameCheck;
   /** Les positions où le joueur a joué un coup de son répertoire, avant que la partie n'en sorte. */
   answered: readonly string[];
-  /** Voir `asksDecision` : un coup adverse hors répertoire ne compte qu'à sa deuxième rencontre. */
+  /** Voir `asksDecision` : un coup hors répertoire ne compte qu'à sa deuxième rencontre. */
   asks: boolean;
 }
 

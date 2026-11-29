@@ -5,7 +5,7 @@ import { useOpeningTable } from '../../../shared/hooks/useOpeningName';
 import { resolveOpening, type OpeningTable } from '../../../shared/utils/openings';
 import type { CheckedGame } from '../checks/checkedGame';
 import { formatPercent } from '../flame/format';
-import { JUDGEMENT_MARK, type Judgement } from '../domain/judgement';
+import { JUDGEMENT_MARK } from '../domain/judgement';
 import { figurineLine, figurineMove } from '../domain/notation';
 import { buildOpeningTree, type OpeningTree } from '../domain/openingTree';
 import { gamesOfLastMonths } from '../domain/period';
@@ -85,10 +85,8 @@ function Home({ onForget, syncing, synced, syncError }: { onForget: () => void; 
   const stepIn = (list: readonly SessionStep[]) => (checked: CheckedGame) => list.find((step) => step.games.some((game) => game.id === checked.id));
   const stepOf = stepIn(steps);
   const deviationOf = stepIn(deviations);
-  // Les parties du jour gardent la carte même quand des décisions plus anciennes occupent les cinq places.
-  const openToday = dayGames.filter(deviationOf).length;
+  const openToday = dayGames.filter(stepOf).length;
   const waiting = steps.length;
-  const earlier = steps.filter((step) => step.games.every((checked) => checked.game.playedAt < replay.day)).length;
   const due = review.due.w + review.due.b;
   const session = sessionPositions(due);
   const positions = `${session} ${session === 1 ? 'position' : 'positions'}`;
@@ -119,12 +117,12 @@ function Home({ onForget, syncing, synced, syncError }: { onForget: () => void; 
           </Hero>
         )}
         {hero === 'games' && (
-          <Hero title={`${dayGames.length} new ${dayGames.length === 1 ? 'game' : 'games'}`} facts={judging ? 'The engine is judging your moves…' : `${waiting} to settle${earlier ? `, ${earlier} from earlier days` : ''}`}>
+          <Hero title={`${dayGames.length} new ${dayGames.length === 1 ? 'game' : 'games'}`} facts={judging ? 'The engine is judging your moves…' : `${waiting} to settle`}>
             {/* Le bouton avant la liste : avec dix parties, il passerait sous l'écran du téléphone. */}
             {!judging && waiting > 0 && <Action to={checkHref}>Check them</Action>}
             <ul className="flex flex-col">
               {dayGames.map((checked) => (
-                <GameLine key={checked.id} checked={checked} step={stepOf(checked)} judgement={deviationOf(checked)?.verdict?.judgement ?? null} table={table} worked={worked} lived={lived} />
+                <GameLine key={checked.id} checked={checked} step={stepOf(checked)} deviation={deviationOf(checked)} table={table} worked={worked} lived={lived} />
               ))}
             </ul>
           </Hero>
@@ -315,11 +313,12 @@ function WeakOpenings({ label, summary, ...props }: Parameters<typeof PriorityLi
 }
 
 /** Une partie du jour en une ligne : préparation suivie, écart du joueur, ou ligne nouvelle de l'adversaire. */
-function GameLine({ checked, step, judgement, table, worked, lived }: { checked: CheckedGame; step?: SessionStep; judgement: Judgement | null; table: OpeningTable | null; worked: readonly WorkedLine[]; lived: readonly CheckedGame[] }) {
+function GameLine({ checked, step, deviation, table, worked, lived }: { checked: CheckedGame; step?: SessionStep; deviation?: SessionStep; table: OpeningTable | null; worked: readonly WorkedLine[]; lived: readonly CheckedGame[] }) {
   const { game, check } = checked;
   const reached = check.kind === 'followed' ? check.plies : check.ply + 1;
   const name = openingName(table, game.moves.slice(0, Math.max(reached, 2)));
   const line = worked.find((candidate) => candidate.side === game.side && game.playedAt > candidate.since && isThrough(game, candidate.path));
+  const judgement = deviation?.verdict?.judgement;
   const mark = check.kind === 'left' && judgement ? JUDGEMENT_MARK[judgement] : '';
   const played = check.kind === 'followed' ? '' : figurineMove(check.played, check.ply + 1);
   const left = check.kind === 'left' ? `you played ${played}${mark}, not ${figurineMove(check.planned[0], check.ply + 1)}` : '';
@@ -330,7 +329,7 @@ function GameLine({ checked, step, judgement, table, worked, lived }: { checked:
       : check.kind === 'left'
         ? step
           ? ['!', COLOURS.terracotta, left]
-          : ['·', COLOURS.leafSoft, mark ? left : `new move ${played}`]
+          : ['·', COLOURS.leafSoft, deviation ? left : `${left} · back in your review`]
         : step
           ? ['?', COLOURS.terracotta, `${played}, no answer yet`]
           : ['·', COLOURS.leafSoft, `new line ${played}`];

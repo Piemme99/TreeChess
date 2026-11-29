@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { Chess } from 'chess.js';
-import { gamesToDecide, liveGames } from '../checks/decisions';
+import { liveGames } from '../checks/decisions';
 import { draftMoves } from './addition';
 import type { PlayedGame } from './playedGame';
 import { createRepertoire, positionKey } from './repertoire';
@@ -37,13 +37,13 @@ describe('withRemovals', () => {
 });
 
 describe('repertoiresOn', () => {
-  it('leaves the games played with a move before its removal settled, and asks about the ones played with it after', () => {
+  it('leaves the games played with a move before its removal in the repertoire, and the ones played with it after out of it', () => {
     // Contre l'Italienne et l'Espagnole à la fois : retirer l'une laisse l'autre, la partie quitte le répertoire.
     const both = createRepertoire([...games('e4 e5 Nf3 Nc6 Bc4', 10), ...games('e4 e5 Nf3 Nc6 Bb5', 10)], 'w', '2026-01-01');
     const italian: Removal = { side: 'w', position: positionAfter('e4 e5 Nf3 Nc6'), san: 'Bc4', removedAt: '2026-03-01' };
     const played = [...games('e4 e5 Nf3 Nc6 Bc4', 1, '2026-02-01'), ...games('e4 e5 Nf3 Nc6 Bc4', 1, '2026-04-01')];
     const lived = liveGames(played, repertoiresOn({ w: both, b: createRepertoire([], 'b', '2026-01-01') }, [italian]), '2025-12-31', '2026-04-01');
 
-    expect(gamesToDecide(lived, new Set(), '2026-04-01').map(({ game }) => game.playedAt)).toEqual(['2026-04-01']);
+    expect(lived.map(({ check }) => check.kind)).toEqual(['followed', 'left']);
   });
 });
