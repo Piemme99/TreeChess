@@ -232,6 +232,11 @@ player's move among them completes the addition on its own). "Extend from here" 
 position; "Prepare what follows" on a priority builds from its end. The accepted line is revealed
 and selected on return. Left: the priority verdict (engine) on the pane.
 
+**Where am I on the map** (PMG, 2026-11-29: "it is not clear at all where I am"): the path from Start to the
+selected position is drawn dark and thick, the selected pill gets a ring, its next moves stay as they were, and
+everything else fades (back in full under the pointer). At Start nothing fades. The rule is `emphasisOf` in
+`tree/fold.ts`.
+
 ## Path by use (PMG, 2026-11-16)
 
 Why: on the phone Tree, Openings and Games looked alike (same board on top, same header, same "Next day";

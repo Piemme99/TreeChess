@@ -54,3 +54,14 @@ function carriesMark(root: MapNode, revealed: ReadonlySet<string>): Map<string, 
 function descendants(node: MapNode): number {
   return node.children.reduce((sum, child) => sum + 1 + descendants(child), 0);
 }
+
+/** Où l'œil se pose : le chemin depuis le départ jusqu'à la position choisie, ses coups suivants, le reste en retrait. */
+export type Emphasis = 'trail' | 'next' | 'plain' | 'faded';
+
+/** Au départ, rien n'est en retrait : il n'y a pas encore d'endroit à situer. */
+export function emphasisOf(key: string, selected: string): Emphasis {
+  if (selected === '') return 'plain';
+  if (key === '' || key === selected || selected.startsWith(`${key} `)) return 'trail';
+  if (key.startsWith(`${selected} `) && !key.slice(selected.length + 1).includes(' ')) return 'next';
+  return 'faded';
+}
