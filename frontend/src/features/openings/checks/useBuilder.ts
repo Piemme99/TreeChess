@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react';
 import type { DraftMove } from '../domain/addition';
 import type { GameCheck } from '../domain/gameCheck';
 import { isPlayerMove } from '../domain/openingTree';
-import type { PlayedGame, Side } from '../domain/playedGame';
+import type { GameScore, PlayedGame, Side } from '../domain/playedGame';
 import { replayLine } from '../position/replay';
 import type { CheckedGame } from './checkedGame';
 
@@ -23,6 +23,8 @@ export interface BuildOrigin {
   reply?: string;
   /** Le titre de la construction quand elle a un but précis (une priorité à travailler). */
   heading?: string;
+  /** La partie d'où part la construction : elle reste sous les yeux pendant qu'on prépare. */
+  game?: { moves: readonly string[]; playedAt?: string; score?: GameScore };
 }
 
 export function originOf(checked: CheckedGame & { check: Deviation }, keep = false): BuildOrigin {
@@ -30,9 +32,9 @@ export function originOf(checked: CheckedGame & { check: Deviation }, keep = fal
   if (check.kind === 'uncovered') {
     // Le coup adverse imprévu entre au répertoire avec la réponse : c'est lui qu'on prépare.
     const start = game.moves.slice(0, check.ply + 1);
-    return { side: game.side, start, given: [start], keep: false, reply: game.moves[check.ply + 1] };
+    return { side: game.side, start, given: [start], keep: false, reply: game.moves[check.ply + 1], game };
   }
-  return { side: game.side, start: game.moves.slice(0, check.ply), given: [], played: check.played, keep };
+  return { side: game.side, start: game.moves.slice(0, check.ply), given: [], played: check.played, keep, game };
 }
 
 /** Construire depuis une position de l'arbre, `path` pouvant déjà dépasser le répertoire de quelques coups. */
