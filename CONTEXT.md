@@ -8,9 +8,11 @@ reasoning about the product, not implementation details.
 ### Session
 
 What the player goes through after playing: the positions where their recent games
-left the [repertoire](#repertoire), one at a time, the most frequent first, each
-settled or skipped. A position several games left the same way is one step, naming
-those games.
+left the [repertoire](#repertoire), one at a time, each settled or skipped. A
+position several games left the same way is one step, naming those games. Five at
+a time, the ones that weigh most: repeated in the most games, then the worse for
+the engine, then on the line the player meets most; the others wait for a free
+place.
 
 ### Opening tree
 

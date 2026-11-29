@@ -1,5 +1,6 @@
 import type { CheckedGame } from '../checks/checkedGame';
-import type { Side } from '../domain/playedGame';
+import type { Judgement } from '../domain/judgement';
+import type { PlayedGame, Side } from '../domain/playedGame';
 import type { Deviation } from '../checks/useBuilder';
 import type { StepVerdict } from './verdict';
 
@@ -52,6 +53,25 @@ export type RecallVerdict = 'right' | 'again' | 'other';
 
 export const recallOf = (step: Pick<SessionStep, 'played' | 'planned'>, san: string): RecallVerdict =>
   step.planned.includes(san) ? 'right' : san === step.played ? 'again' : 'other';
+
+/** Ce que Check demande à la fois : après une journée de blitz, tout trancher décourage d'y revenir. */
+export const SETTLE_AT_ONCE = 5;
+
+const SEVERITY: Record<Judgement, number> = { inaccuracy: 1, mistake: 2, blunder: 3 };
+const severity = (step: SessionStep) => (step.verdict?.judgement ? SEVERITY[step.verdict.judgement] : 0);
+
+/**
+ * Les décisions à trancher maintenant, les plus lourdes d'abord : répétée dans le plus de parties, puis la plus coûteuse
+ * selon le moteur, puis sur la ligne la plus jouée dans `recent`. Les autres attendent qu'une place se libère.
+ */
+export function settleFirst(steps: readonly SessionStep[], recent: readonly PlayedGame[]): SessionStep[] {
+  const met = (step: SessionStep) => recent.filter((game) => game.side === step.side && step.path.every((san, ply) => game.moves[ply] === san)).length;
+  return steps
+    .map((step) => ({ step, met: met(step) }))
+    .sort((a, b) => b.step.games.length - a.step.games.length || severity(b.step) - severity(a.step) || b.met - a.met)
+    .slice(0, SETTLE_AT_ONCE)
+    .map(({ step }) => step);
+}
 
 /** La file de Check : le camp regardé d'abord, puis l'autre ; les coups joués sur une même position l'un après l'autre. */
 export function checkQueue(steps: readonly SessionStep[], side: Side): SessionStep[] {

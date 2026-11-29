@@ -35,6 +35,7 @@ interface Session {
 export function useCheckSession({
   active,
   steps,
+  deviations,
   judging,
   maps,
   walk,
@@ -50,6 +51,7 @@ export function useCheckSession({
 }: {
   active: boolean;
   steps: readonly SessionStep[];
+  deviations: readonly SessionStep[];
   judging: boolean;
   maps: Record<Side, MapNode>;
   walk: TreeWalk;
@@ -92,12 +94,12 @@ export function useCheckSession({
     const watch = watched.current;
     if (!watch) return;
     watched.current = null;
-    const again = steps.find((candidate) => candidate.games.some((checked) => watch.ids.has(checked.id)));
+    const again = deviations.find((candidate) => candidate.games.some((checked) => watch.ids.has(checked.id)));
     if (!again) return;
     const ply = again.path.length + 1;
     show({ text: `${watch.text} · that game leaves the repertoire again at ${figurineMove(again.played, ply)}: still to settle`, undo: watch.undo });
     setSession((active) => active && { ...active, returned: (active.returned ?? 0) + 1 });
-  }, [steps, show]);
+  }, [deviations, show]);
 
   const started = useRef(false);
   const start = useEffectEvent(() => {

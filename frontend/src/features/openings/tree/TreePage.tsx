@@ -85,7 +85,7 @@ export function TreePage() {
   const recall = current && stepsHere.includes(current) ? check.recall : undefined;
   const asking = recall?.asking ?? false;
   useTreeKeyboard(walk, !building && !asking);
-  const nextDay = useDayAnnouncements({ ...replayed, live: check.live, show, close, pin });
+  const nextDay = useDayAnnouncements({ ...replayed, show, close, pin });
   const reset =
     replay.reset &&
     (() => {
