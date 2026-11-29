@@ -21,6 +21,7 @@ export function readEvalBar(evaluation: Evaluation): EvalBarReading {
     const label = evaluation.mate === 0 ? (ahead === 'w' ? '1-0' : '0-1') : `#${Math.abs(evaluation.mate)}`;
     return { white: ahead === 'w' ? 1 : 0, label, ahead };
   }
-  const pawns = (Math.abs(evaluation.cp) / 100).toFixed(1);
-  return { white: winChance(evaluation.cp), label: pawns, ahead };
+  // Dix pions et plus perdent leur décimale : « 12.3 » ne tient pas dans la barre d'un téléphone.
+  const pawns = Math.abs(evaluation.cp) / 100;
+  return { white: winChance(evaluation.cp), label: pawns >= 10 ? String(Math.round(pawns)) : pawns.toFixed(1), ahead };
 }

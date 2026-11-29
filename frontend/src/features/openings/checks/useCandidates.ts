@@ -111,11 +111,13 @@ export function useCandidates(builder: Builder): Candidates {
   // On ne recommande pas un coup moyen ou mauvais ; l'adversaire, lui, peut jouer ce qu'il veut.
   const costly = playerToMove ? all.filter((row) => row.judgement) : [];
   const engineRow = playerToMove ? all.findIndex((row) => row.engine && row.cp !== undefined && !costly.includes(row)) : -1;
+  const engineAfter = engineRow >= 0 ? evaluations.get(base[engineRow].fen) : undefined;
   return {
     rows: all.filter((row) => !costly.includes(row)),
     costly,
     here: here && { ...here, san: engineSan },
-    value: engineRow >= 0 ? evaluations.get(base[engineRow].fen) : here,
+    // Un mat se compte depuis la position elle-même : après le meilleur coup, il aurait un coup de moins.
+    value: (engineAfter?.mate === undefined ? engineAfter : here) ?? engineAfter ?? here,
     explorer: explorer === undefined ? 'asking' : typeof explorer === 'string' ? explorer : 'ready',
     pool,
   };

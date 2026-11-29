@@ -328,7 +328,7 @@ function PracticeReview({ side, path, from, end, repertoire, habits, day, onAdd,
       <div ref={boardRef} className={`flex scroll-mt-16 flex-col gap-2 ${BOARD_CELL}`}>
         <LineName path={path.slice(0, shown)} />
         <div className="-mx-2 lg:mx-0">
-          <WithEvalBar evaluation={evaluations.get(fens[shown])} flipped={side === 'b'}>
+          <WithEvalBar evaluation={evaluations.get(fens[shown])} flipped={side === 'b'} blind={blind}>
             <ArrowBoard path={path.slice(0, shown)} flipped={side === 'b'} arrows={boardArrows} />
           </WithEvalBar>
         </div>

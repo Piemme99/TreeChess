@@ -12,6 +12,7 @@ describe('readEvalBar', () => {
   it('writes the lead without sign at the end of the side ahead, like Chess.com', () => {
     expect(readEvalBar({ cp: -120 })).toMatchObject({ label: '1.2', ahead: 'b' });
     expect(readEvalBar({ cp: 0 })).toMatchObject({ label: '0.0', ahead: 'w' });
+    expect(readEvalBar({ cp: 1234 }).label).toBe('12');
   });
 
   it('a forced mate fills the whole bar for the side that mates', () => {
