@@ -171,7 +171,7 @@ Games and the line view leave the path; bricks 5–7 wait for the position scree
 
 5. **Review**: minimal debrief (red arrow played, green arrows repertoire, replay it).
 6. **Worked lines**: adherence, then score against before, on the priority tickets.
-7. **Engine correction at creation, and removals**. Removal by hand — *done*: "I no longer play …: remove it" under a
+7. **Engine correction at creation, and removals**. Removal by hand — *done*: "Remove …" under a
    player's move on the Tree (`domain/removal.ts`, stored as a log like the additions, key `removals`); a game is checked
    against the repertoire of its day, so removing a move does not reopen the games played with it. Proposed removal —
    *done*: `domain/stopped.ts` finds the player's moves left the last 5 times they reached the position along their
@@ -309,7 +309,8 @@ Finding it changes nothing in Review: the game already counted the lapse.
 
 ### Screen 4 — Weak opening (use 1)
 
-The tree with `?task=weak&side=…&line=…`: the card (verdict, "Prepare my moves after…", "Next weak opening").
+The tree with `?task=weak&side=…&line=…`: the card (the score in large, the average and the games in small, "Prepare
+after…", "Next →"; trimmed on 2026-11-29, PMG found it too wordy).
 When one opponent reply loses clearly more than the line (`leakOf`), the task opens after it, the player to move, with
 that reply as a terracotta arrow; the weak opening is named after that position, on Home too (`shownLine`).
 Accepting the preparation ends on "2 moves added · Next weak opening / Back to Home" and marks the line

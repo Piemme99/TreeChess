@@ -140,7 +140,7 @@ export function PositionPane(props: PositionPaneProps) {
         )}
         {prioritised && !settling && (
           <div className="order-3">
-            <PriorityCard side={side} priority={priority!} rank={props.priorityRank ?? node.priority!} total={props.priorityCount} facts={facts} waiting={steps.length} onLead={onLead} onNextPriority={onNextPriority} onPrepareFollows={onPrepareFollows} />
+            <PriorityCard priority={priority!} rank={props.priorityRank ?? node.priority!} total={props.priorityCount} facts={facts} waiting={steps.length} onLead={onLead} onNextPriority={onNextPriority} onPrepareFollows={onPrepareFollows} />
           </div>
         )}
         {props.stopped && props.stopped.moves.length > 0 && !props.recall?.asking && (
@@ -153,7 +153,7 @@ export function PositionPane(props: PositionPaneProps) {
             <GapCard gap={props.gap} onPrepare={onExtend} />
           </div>
         )}
-        {!props.recall?.asking && !props.gap && <Repertoire side={side} node={node} inRepertoire={inRepertoire} ply={ply} onMove={onMove} />}
+        {!props.recall?.asking && !props.gap && <Repertoire side={side} node={node} inRepertoire={inRepertoire} ply={ply} counted={prioritised && !settling && node.games === priority?.games} onMove={onMove} />}
         {props.gap ? null : !inRepertoire ? (
           <div className="order-5">
             <OffRepertoire path={path} node={node} facts={facts} onExtend={onExtend} onJump={onJump} />
@@ -177,7 +177,7 @@ export function PositionPane(props: PositionPaneProps) {
           </div>
         )}
         <p className="order-7 hidden px-1 text-[12px] lg:block" style={{ color: COLOURS.leafSoft }}>
-          Play on the board or click the map. Keys: ← back · → main move · ↑ ↓ other moves · Home start · + − fold.
+          Keys: ← → ↑ ↓ move · + − fold
         </p>
       </div>
     </aside>
@@ -211,8 +211,7 @@ export function SettleCard({ steps, facts, actions, onSkip, rank, recall }: { st
   );
 }
 
-export function PriorityCard({ side, priority, rank, total, facts, waiting, onLead, onNextPriority, onPrepareFollows }: {
-  side: Side;
+export function PriorityCard({ priority, rank, total, facts, waiting, onLead, onNextPriority, onPrepareFollows }: {
   priority: Priority;
   rank: number;
   total?: number;
@@ -233,18 +232,14 @@ export function PriorityCard({ side, priority, rank, total, facts, waiting, onLe
         </span>
         {onNextPriority && (
           <button type="button" onClick={onNextPriority} className="-my-1 rounded-lg px-1 py-1 text-[13px] font-semibold underline-offset-4 hover:underline focus-visible:outline-2">
-            Next weak opening →
+            Next →
           </button>
         )}
       </span>
       <PriorityVerdict priority={priority} average={average} leak={leak} />
       {onPrepareFollows && (
         <Action onClick={() => onPrepareFollows(leak ? [...priority.path, leak.san!] : priority.path)} tone="light">
-          {leak
-            ? `Prepare my moves after ${figurineMove(leak.san!, priority.path.length + 1)}`
-            : isPlayerMove(side, priority.path.length + 1)
-              ? `Prepare my moves after ${figurineMove(priority.path[priority.path.length - 1], priority.path.length)}`
-              : `Prepare against their replies after ${figurineMove(priority.path[priority.path.length - 1], priority.path.length)}`}
+          Prepare after {leak ? figurineMove(leak.san!, priority.path.length + 1) : figurineMove(priority.path[priority.path.length - 1], priority.path.length)}
         </Action>
       )}
       {waiting > 0 && (
@@ -370,13 +365,14 @@ export function PractiseLink({ href }: { href: string }) {
 /** Discret : on retire rarement, et l'annulation suit dans le toast. */
 export function RemoveMove({ path, onRemove }: { path: readonly string[]; onRemove: () => void }) {
   return (
-    <button type="button" onClick={onRemove} className="self-start rounded px-1 py-1 text-[13px] font-semibold underline-offset-4 hover:underline focus-visible:outline-2" style={{ color: COLOURS.leafSoft }}>
-      I no longer play {figurineMove(path[path.length - 1], path.length)}: remove it
+    <button type="button" onClick={onRemove} title="I no longer play it: remove it and what follows" className="self-start rounded px-1 py-1 text-[13px] font-semibold underline-offset-4 hover:underline focus-visible:outline-2" style={{ color: COLOURS.leafSoft }}>
+      Remove {figurineMove(path[path.length - 1], path.length)}
     </button>
   );
 }
 
-function Repertoire({ side, node, inRepertoire, ply, onMove }: { side: Side; node: MapNode; inRepertoire: boolean; ply: number; onMove: (san: string) => void }) {
+/** `counted` : une carte au-dessus donne déjà le nombre de parties de la position. */
+function Repertoire({ side, node, inRepertoire, ply, counted, onMove }: { side: Side; node: MapNode; inRepertoire: boolean; ply: number; counted: boolean; onMove: (san: string) => void }) {
   const mine = isPlayerMove(side, ply);
   const [all, setAll] = useState(false);
   if (!inRepertoire) return null;
@@ -385,8 +381,8 @@ function Repertoire({ side, node, inRepertoire, ply, onMove }: { side: Side; nod
   return (
     <div className="order-4 flex flex-col gap-1 px-1 text-[14px]">
       <span className="text-[12px] font-semibold" style={{ color: COLOURS.leafSoft }}>
-        {mine ? 'Your move here' : 'Their replies you have prepared'}
-        {node.games > 0 && ` · ${node.games} ${node.games === 1 ? 'game' : 'games'} reached this in 12 months`}
+        {mine ? 'Your move' : 'Your prepared replies'}
+        {node.games > 0 && !counted && ` · ${node.games} ${node.games === 1 ? 'game' : 'games'} in 12 months`}
       </span>
       {moves.length ? (
         <span className="flex flex-wrap gap-x-3 gap-y-0.5 font-bold" style={{ color: mine ? REPERTOIRE : COLOURS.leaf }}>
@@ -412,12 +408,20 @@ function PriorityVerdict({ priority, average, leak }: { priority: Priority; aver
   const ply = priority.path.length + 1;
   return (
     <>
-      <span className="text-[15px] leading-snug">
-        You score <strong>{Math.round(priority.score * 100)}%</strong> after {figurineMove(priority.path[ply - 2], ply - 1)}, <strong>{Math.round(average * 100)}%</strong> on average, over {priority.games} games this year.
+      <span className="flex items-center gap-3">
+        <strong className="text-[34px] font-bold leading-none tracking-[-0.02em]" style={{ color: COLOURS.apricot }}>
+          {Math.round(priority.score * 100)}%
+        </strong>
+        <span className="flex flex-col text-[13px] leading-snug">
+          <span>your score after {figurineMove(priority.path[ply - 2], ply - 1)}</span>
+          <span style={{ opacity: 0.75 }}>
+            average {Math.round(average * 100)}% · {priority.games} games
+          </span>
+        </span>
       </span>
       {leak && (
         <span className="text-[14px] leading-snug">
-          Worst reply: <strong>{figurineMove(leak.san!, ply)}</strong>, {Math.round(scoreRate(leak) * 100)}% in {leak.games} games.
+          Worst reply <strong>{figurineMove(leak.san!, ply)}</strong>: {Math.round(scoreRate(leak) * 100)}% in {leak.games} games
         </span>
       )}
     </>

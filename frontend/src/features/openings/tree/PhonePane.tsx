@@ -32,7 +32,7 @@ export function PhonePane(props: PhonePaneProps) {
       <div className="flex flex-col gap-3 empty:hidden">
         {settling && <SettleCard steps={steps} facts={facts} actions={actions} onSkip={onSkip} rank={props.priorityRank ?? node.priority} recall={props.recall} />}
         {prioritised && !settling && (
-          <PriorityCard side={side} priority={priority!} rank={props.priorityRank ?? node.priority!} total={props.priorityCount} facts={facts} waiting={steps.length} onLead={onLead} onNextPriority={onNextPriority} onPrepareFollows={onPrepareFollows} />
+          <PriorityCard priority={priority!} rank={props.priorityRank ?? node.priority!} total={props.priorityCount} facts={facts} waiting={steps.length} onLead={onLead} onNextPriority={onNextPriority} onPrepareFollows={onPrepareFollows} />
         )}
         {props.stopped && props.stopped.moves.length > 0 && !props.recall?.asking && <StoppedCard stopped={props.stopped} ply={node.path.length + 1} />}
         {props.gap && <GapCard gap={props.gap} onPrepare={onExtend} />}
