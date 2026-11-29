@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import type { CheckedGame } from '../checks/checkedGame';
-import { checkQueue, recallOf, sessionSteps } from './steps';
+import type { Judgement } from '../domain/judgement';
+import type { PlayedGame } from '../domain/playedGame';
+import { checkQueue, recallOf, SETTLE_AT_ONCE, sessionSteps, settleFirst, type SessionStep } from './steps';
 
 const deviation = (id: number, moves: string[], playedAt: string, kind: 'left' | 'uncovered' = 'left'): CheckedGame => ({
   id,
@@ -35,6 +37,37 @@ describe('sessionSteps', () => {
     const followed: CheckedGame = { ...deviation(1, ['d4', 'd5'], '2026-04-10'), check: { kind: 'followed', plies: 2 } };
 
     expect(sessionSteps([followed])).toEqual([]);
+  });
+});
+
+describe('settleFirst', () => {
+  const judged = (step: SessionStep, judgement: Judgement | null): SessionStep => ({ ...step, verdict: { judgement, best: 'd5', cp: new Map() } });
+  const played = (moves: string[]): PlayedGame => ({ side: 'b', moves, score: 0, playedAt: '2026-03-01' });
+  const lines = (steps: readonly SessionStep[]) => steps.map((step) => `${step.path.join(' ')} ${step.played}`);
+
+  it('puts a deviation repeated in several games before a costlier one played once', () => {
+    const [repeated, once] = sessionSteps([deviation(1, ['d4', 'e6'], '2026-04-10'), deviation(2, ['d4', 'e6'], '2026-04-09'), deviation(3, ['e4', 'e6'], '2026-04-10')]);
+
+    expect(lines(settleFirst([judged(once, 'blunder'), judged(repeated, 'inaccuracy')], []))).toEqual(['d4 e6', 'e4 e6']);
+  });
+
+  it('between deviations played as often, puts the one the engine judges worse first', () => {
+    const [a, b] = sessionSteps([deviation(1, ['d4', 'e6'], '2026-04-10'), deviation(2, ['e4', 'e6'], '2026-04-09')]);
+
+    expect(lines(settleFirst([judged(a, 'inaccuracy'), judged(b, 'mistake')], []))).toEqual(['e4 e6', 'd4 e6']);
+  });
+
+  it('between equal deviations, puts first the line the player met most over the last months', () => {
+    const steps = sessionSteps([deviation(1, ['c4', 'e5', 'g3', 'Nc6'], '2026-04-10'), deviation(2, ['d4', 'e6'], '2026-04-09')]);
+    const recent = [played(['d4', 'd5']), played(['d4', 'Nf6']), played(['c4', 'e5', 'g3', 'Nf6'])];
+
+    expect(lines(settleFirst(steps, recent))).toEqual(['d4 e6', 'c4 e5 g3 Nc6']);
+  });
+
+  it('never asks more than five decisions at once, however many games left the repertoire', () => {
+    const many = sessionSteps(['a6', 'b6', 'c6', 'd6', 'e6', 'f6', 'g6'].map((move, id) => deviation(id, ['d4', move], '2026-04-10')));
+
+    expect(settleFirst(many, [])).toHaveLength(SETTLE_AT_ONCE);
   });
 });
 

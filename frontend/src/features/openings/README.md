@@ -297,6 +297,8 @@ Rows under the hero: "To settle · 6", "Review · 15 positions", "Weak openings 
 
 The tree with `?task=check`: the positions to settle one at a time (Add · Keep · Prepare a reply · Not worth
 it, Skip for now, Undo), then "3 settled · 2 skipped for later". Games that followed the preparation make no step.
+**Five decisions at a time** (2026-11-29, see "What to remember"): the ones that weigh most (`settleFirst`), the
+others wait for a free place; the cap holds the "to settle" figure everywhere (Home, Check, the tree).
 Where the player left their repertoire (2026-11-26, idea 17 of `docs/competitors.md`), the step first asks "Your move
 here?": no arrow, no move list, the map folded after the position, the keys and the bottom bar's forward off. The
 player plays a move on the board ("✓ 3.♘xe5: you found your move", or "3.d4 again: not your repertoire move"), or
@@ -518,6 +520,25 @@ Practice games are not games: they stay out of the opening tree, weak openings, 
    chess.js, cut at its first illegal move and at move 15. The moves already on the board are the tree's, not the
    player's: the engine does not judge them and a departure among them is no lapse (it is still offered to
    settle). "Practise again" starts from the same position.
+
+## What to remember (PMG, 2026-11-29)
+
+Why: after a day of blitz, Home listed every game and Check asked for every move that left the repertoire, the
+lapses of earlier days piling up until settled. Players stopped coming back to it. Home should show only what is
+worth remembering; a player who wants every game sees them elsewhere. Measured on the demo's 49 days of 2026
+(before the engine's filter, every check settled the same day): 5 positions a day to settle (median), 11 on one day
+in ten, 20 on the busiest (38 games); keeping only what repeats leaves 2, 7 and 13.
+
+1. **Five decisions at a time** (done): Check asks the five that weigh most: repeated in the most games, then the
+   worse for the engine (?? before ? before ?!), then on the line the player met most over 12 months (a lapse on
+   move 4 of the main line before one on move 14 of a sideline). The others wait until one is settled.
+2. **Nothing piles up.** A move off the repertoire met once waits for nothing, the player's as well as the
+   opponent's: it comes back when it repeats. A lapse needs no Check: the position is already due in Review, first.
+   Check asks only when the player plays the same move again (a change of mind: Add or Keep). What a day left
+   unsettled is let go, and comes back only if it repeats.
+3. **Home tells what to remember, a Games page keeps everything.** The hero says "41 games · 3 to remember" with
+   those three lines, not a line per game; "All games →" opens Games: every game by day with its check (✓ ! ? ·), and
+   from any departure the builder used in Check. No figure and no badge there: it is a library, not a queue.
 
 ## Later
 
