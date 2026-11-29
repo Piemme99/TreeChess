@@ -1,7 +1,8 @@
 import { motion } from 'framer-motion';
-import { useMemo, type ReactNode } from 'react';
+import { useMemo, useState, type ReactNode } from 'react';
 import { draftLines, type DraftMove } from '../domain/addition';
-import { evaluationWords, figurineLine, figurineMove, formatCp } from '../domain/notation';
+import { gameAlong } from '../domain/gameAlong';
+import { evaluationWords, figurine, figurineLine, figurineMove, formatCp } from '../domain/notation';
 import { isPlayerMove } from '../domain/openingTree';
 import { formatPercent } from '../flame/format';
 import { JUDGEMENT_MARK, judgeMove, type Judgement } from '../domain/judgement';
@@ -12,6 +13,7 @@ import { useExplorerLevel } from '../source/useExplorerLevel';
 import { repertoireMovesAt, type Repertoire } from '../domain/repertoire';
 import type { Side } from '../domain/playedGame';
 import { replayLine } from '../position/replay';
+import { formatShortDay } from '../replay/formatDay';
 import { COLOURS, raised, REPERTOIRE, SPRING, tile } from '../workshop/theme';
 import type { Builder } from './useBuilder';
 import { ENGINE_DEPTH, type Candidate, type Candidates } from './useCandidates';
@@ -104,7 +106,7 @@ export function BuildPanel({ builder, candidates, fresh, onPoint, onAccept, onCa
           </ul>
         </div>
       )}
-
+      {origin.game && <GameMoves builder={builder} from={shownFrom} />}
     </>
   );
 
@@ -193,6 +195,57 @@ export function BuildPanel({ builder, candidates, fresh, onPoint, onAccept, onCa
         <span style={{ color: COLOURS.terracotta }}>red</span>: where you score worst).
       </Help>
     </section>
+  );
+}
+
+// Assez pour voir où la partie est allée après l'écart ; le reste se déplie.
+const GAME_SHOWN = 16;
+const RESULT = { 1: 'won', 0.5: 'drawn', 0: 'lost' } as const;
+
+/** La partie d'où part la construction, lue depuis l'écart : on ne perd pas ce qu'on analysait, et un clic la rejoue. */
+function GameMoves({ builder, from }: { builder: Builder; from: number }) {
+  const game = builder.origin.game!;
+  const [all, setAll] = useState(false);
+  const moves = useMemo(() => gameAlong(game.moves, from, builder.path), [game.moves, from, builder.path]);
+  if (moves.length === 0) return null;
+  // Le coup de la partie là où est l'échiquier reste visible, même loin dans la partie.
+  const nextAt = moves.findIndex((move) => move.next);
+  const shown = all ? moves : moves.slice(0, Math.max(GAME_SHOWN, nextAt + 4));
+  return (
+    <div className="flex flex-col gap-1.5">
+      <span className="text-[12px] font-semibold" style={{ color: COLOURS.leafSoft }}>
+        In the game
+        {game.score !== undefined && ` · ${RESULT[game.score]}`}
+        {game.playedAt && ` · ${formatShortDay(game.playedAt)}`}
+      </span>
+      <ol aria-label="The game" className="flex flex-wrap gap-x-0.5 gap-y-0.5 text-[13px]">
+        {shown.map((move, index) => (
+          <li key={move.ply}>
+            <button
+              type="button"
+              onClick={() => builder.playGame(move.ply)}
+              aria-current={move.next ? 'step' : undefined}
+              title={move.followed ? 'Go back to this move' : 'Play the game up to this move'}
+              className="cursor-pointer whitespace-nowrap rounded-md px-1 py-0.5 hover:bg-[oklch(0.955_0.02_85)] focus-visible:outline-2"
+              style={{
+                color: move.followed || move.next ? COLOURS.leaf : COLOURS.leafSoft,
+                fontWeight: move.next ? 800 : move.followed ? 700 : 500,
+                ...(move.next ? { outline: `1.5px dashed ${COLOURS.leaf}`, outlineOffset: -1 } : {}),
+              }}
+            >
+              {index === 0 || move.ply % 2 === 1 ? figurineMove(move.san, move.ply) : figurine(move.san)}
+            </button>
+          </li>
+        ))}
+        {moves.length > shown.length && (
+          <li>
+            <button type="button" onClick={() => setAll(true)} className="rounded-md px-1 py-0.5 font-semibold underline-offset-4 hover:underline focus-visible:outline-2" style={{ color: COLOURS.leafSoft }}>
+              +{moves.length - shown.length} more
+            </button>
+          </li>
+        )}
+      </ol>
+    </div>
   );
 }
 

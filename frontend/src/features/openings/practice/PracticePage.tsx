@@ -367,9 +367,9 @@ interface SettleActions {
 function originFor(step: PracticeStep, path: readonly string[], side: Side): BuildOrigin {
   if (step.kind === 'uncovered') {
     const start = path.slice(0, step.ply + 1);
-    return { side, start, given: [start], keep: false, reply: path[step.ply + 1] };
+    return { side, start, given: [start], keep: false, reply: path[step.ply + 1], game: { moves: path } };
   }
-  return { side, start: path.slice(0, step.ply), given: [], played: step.played, keep: true };
+  return { side, start: path.slice(0, step.ply), given: [], played: step.played, keep: true, game: { moves: path } };
 }
 
 /** Trancher l'écart comme dans l'arbre : l'ajouter, garder le répertoire, préparer une réponse, ou laisser. */
