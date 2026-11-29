@@ -89,8 +89,16 @@ describe('review', () => {
   it('brings back a position missed in a game after its last review', () => {
     const state = answered(new Map(), key('e4 e5'), true, TODAY);
 
-    expect(isDue(withGames(state, [missedOn(key('e4 e5'), TODAY)]), key('e4 e5'), TODAY)).toBe(false);
     expect(isDue(withGames(state, [missedOn(key('e4 e5'), '2026-03-02')]), key('e4 e5'), '2026-03-02')).toBe(true);
+  });
+
+  it('brings back the next day a position missed in a game the day it was reviewed right, whichever came first', () => {
+    const state = answered(new Map(), key('e4 e5'), true, TODAY);
+    const missed = withGames(state, [missedOn(key('e4 e5'), TODAY)]);
+
+    expect(isDue(missed, key('e4 e5'), TODAY)).toBe(false);
+    expect(missed.get(key('e4 e5'))).toMatchObject({ box: 1, due: '2026-03-02', missed: true });
+    expect(withGames(missed, [missedOn(key('e4 e5'), TODAY)])).toEqual(missed);
   });
 
   it('sends a due position further when the player plays their repertoire move in a game, as a right answer would', () => {

@@ -535,7 +535,8 @@ in ten, 20 on the busiest (38 games); keeping only what repeats leaves 2, 7 and 
    move 4 of the main line before one on move 14 of a sideline). The others wait until one is settled.
 2. **Nothing piles up** (done). A move off the repertoire met once waits for nothing, the player's as well as the
    opponent's: it comes back when it repeats. A lapse needs no Check: the position is already due in Review, first.
-   Check asks only when the player plays the same move again (a change of mind: Add or Keep). What a day left
+   Check asks only when the player plays the same move again (a change of mind: Add or Keep). A lapse on the day
+   the position was reviewed brings it back the next day: the order of the two is unknown. What a day left
    unsettled is let go, and comes back only if it repeats.
 3. **Home tells what to remember, a Games page keeps everything.** The hero says "41 games · 3 to remember" with
    those three lines, not a line per game; "All games →" opens Games: every game by day with its check (✓ ! ? ·), and

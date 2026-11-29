@@ -103,8 +103,14 @@ export function withGames(state: ReviewState, answers: readonly GameAnswer[]): R
   const next = new Map(state);
   for (const { key, day, right } of days.values()) {
     const card = next.get(key);
-    // Une position révisée ce jour-là ou après a déjà sa réponse : rejouer les parties ne la déplace plus.
-    if (card && card.reviewedAt >= day) continue;
+    // Une position révisée après a déjà sa réponse : rejouer les parties ne la déplace plus.
+    if (card && card.reviewedAt > day) continue;
+    if (card && card.reviewedAt === day) {
+      // Révision et partie du même jour : leur ordre est inconnu. Un oubli la ramène le lendemain, ce qui ne défait pas
+      // une réponse donnée ensuite, et Check ne la demande plus.
+      if (!right && card.due > day) next.set(key, { box: 1, due: addDays(day, 1), reviewedAt: card.reviewedAt, missed: true });
+      continue;
+    }
     if (!right) {
       // Le jour de révision reste l'ancien : la position redevient due, sans compter comme révisée.
       if (card) next.set(key, { box: 1, due: day, reviewedAt: card.reviewedAt, missed: true });

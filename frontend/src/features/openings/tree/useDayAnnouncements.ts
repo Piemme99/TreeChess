@@ -47,7 +47,7 @@ export function useDayAnnouncements({
     const parts: string[] = [];
     if (known) {
       const added = steps.filter((step) => !known.has(step.key)).length;
-      // Un coup adverse croisé une seule fois sort de la liste au bout d'un temps : le compteur baisse, on dit pourquoi.
+      // Ce qu'un jour laisse sans décision ne s'accumule pas : le compteur baisse, on dit pourquoi.
       const expired = [...known].filter((key) => !deviations.some((step) => step.key === key)).length;
       const games = replay.gamesThatDay;
       parts.push(`${games} ${games === 1 ? 'game' : 'games'} played`);
