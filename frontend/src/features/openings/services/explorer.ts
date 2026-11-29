@@ -127,7 +127,8 @@ export function explore(database: Database, fen: string, ratings: readonly numbe
         listeners.forEach((listener) => listener());
         return null;
       }
-      if (reply.status !== 200 || !reply.data) return null;
+      // Une page HTML (le serveur de dev sans backend répond index.html) ne doit pas entrer au cache.
+      if (reply.status !== 200 || !Array.isArray((reply.data as { moves?: unknown } | undefined)?.moves)) return null;
       const result = reply.data as ExplorerResult;
       received.set(url, result);
       try {
