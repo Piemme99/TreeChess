@@ -176,9 +176,11 @@ export function PositionPane(props: PositionPaneProps) {
             <RemoveMove path={path} onRemove={onRemove} />
           </div>
         )}
-        <p className="order-7 hidden px-1 text-[12px] lg:block" style={{ color: COLOURS.leafSoft }}>
-          Keys: ← → ↑ ↓ move · + − fold
-        </p>
+        {!props.recall?.asking && (
+          <p className="order-7 hidden px-1 text-[12px] lg:block" style={{ color: COLOURS.leafSoft }}>
+            Keys: ← → ↑ ↓ move
+          </p>
+        )}
       </div>
     </aside>
   );
