@@ -264,7 +264,7 @@ Challenged once by a fresh reviewer before the POC: Today was four doors (the ro
 competed with Today on the first day, the review quizzed moves played 2 000 times, the games card counted
 games while the session counts positions. Fixed below.
 
-**Navigation: two places, three tasks** (target path, `docs/flow/target.html`, PMG 2026-11-17). Two tabs on
+**Navigation: two places, three tasks** (a third place, Progress, decided on 2026-11-29: see "Beyond the opening"; target path, `docs/flow/target.html`, PMG 2026-11-17). Two tabs on
 every screen: **Home** says what waits, **Repertoire** is the tree, to browse and extend. Three tasks start from
 Home and take the whole screen: **Check**, **Weak opening**, **Review**. A task shows a dark bar (✕ back to Home,
 its name, "2 of 5") and always ends on a summary with "Back to Home". Repertoire starts no task: a position with
@@ -556,6 +556,43 @@ in ten, 20 on the busiest (38 games); keeping only what repeats leaves 2, 7 and 
 3. **Home tells what to remember, a Games page keeps everything.** The hero says "41 games · 3 to remember" with
    those three lines, not a line per game; "All games →" opens Games: every game by day with its check (✓ ! ? ·), and
    from any departure the builder used in Check. No figure and no badge there: it is a library, not a queue.
+
+## Beyond the opening (grilled with PMG, 2026-11-29)
+
+Why: PMG's own games (`docs/road-to-2000-pmg.md`) say the opening is his strength; his points leak after it —
+won positions lost (22 % vs 12 % for his opponents), pieces left hanging, the clock. Kumquat worked only the lever
+that matters least to him. Research synthesis: `docs/road-to-2000.md`.
+
+1. **Promise**: progress from your own games, checked after each one. The opening is one field of work among
+   others; Kumquat does not become a generic puzzle or coaching site.
+2. **After a game, the game is the object.** The Check covers the whole game: its opening against the repertoire
+   (as today), then its **decisive error** and the player's one-word **cause**. The repertoire stays the object
+   of the opening work. Rejected: an analysis page next to the Check (two after-game flows, two notifications).
+3. **One list of weak points**, every kind (a weak opening, losing won positions, hanging pieces, the clock…)
+   ranked by **points to gain per 100 games**. Rejected: two lists (openings / the rest), which cannot be compared
+   and keep the opening as the showcase. To verify on PMG's games while writing the PRD: the order of magnitude of
+   a habit's points to gain against a weak opening's.
+4. **Three tabs: Home · Progress · Repertoire.** Progress holds the weak points, the week's plan and the
+   checkpoints; Home stays "what waits now". Rejected: a Games tab (a library helps less than "where am I", and
+   each game opens from its check); weak points inside Home (mixes the urgent and the long term).
+5. **The weekly plan lives in Progress**; Home shows one row of it ("Week: 2/3 serious games reviewed"), the hero
+   stays "what waits". **The plan counts only what Kumquat sees itself**: serious games imported, their checks,
+   decisive errors replayed. Work done elsewhere (Lichess puzzle themes, converting against Stockfish) is a
+   suggested link with no tick box. Rejected: ticking everything by hand (a declarative plan; checkpoints would
+   measure what the player says).
+6. **Serious games are rapid: 10+0 and 15+10** (rapid or slower, with or without increment). The opening check
+   still runs on every game; the decisive error, the weak points and the plan read serious games only. Blitz is
+   played for fun and is not diagnosed. Clock figures compare a player with peers at the same time control.
+7. **The engine stays in the browser.** The history analysed is the **last 200 serious games**, in the background,
+   resumed where it stopped; each new serious game is analysed after its import. 200 games separate 22 % from
+   12 % of won positions lost, and describe the player's current play. Rejected: native Stockfish on the server
+   for the whole history (infra and shared prod CPU for old games that weigh little). To measure: the real WASM
+   time per game.
+8. **Bricks, each shippable alone**: (1) the import keeps the whole game, its clocks, time control and
+   termination (today cut at 80 plies, `clocks=false`), history re-imported; (2) the Check shows the decisive
+   error and asks its cause, on new serious games; (3) the Progress tab and its weak points, from the last 200
+   serious games; (4) the weekly plan and checkpoints. Rejected: the diagnosis before the Check (PMG already has
+   it in `docs/road-to-2000-pmg.md`; the habit of reviewing each game is what he lacks).
 
 ## Later
 
