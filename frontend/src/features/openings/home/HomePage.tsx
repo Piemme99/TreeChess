@@ -337,7 +337,6 @@ function DayFacts({ games, waiting, judging }: { games: readonly CheckedGame[]; 
   );
 }
 
-/** Une partie du jour : à gauche l'issue de l'ouverture, à droite le résultat, chacun lisible d'un coup d'œil en colonne. */
 function GameLine({ checked, step, deviation, table, worked, lived }: { checked: CheckedGame; step?: SessionStep; deviation?: SessionStep; table: OpeningTable | null; worked: readonly WorkedLine[]; lived: readonly CheckedGame[] }) {
   const { game, check } = checked;
   const reached = check.kind === 'followed' ? check.plies : check.ply + 1;
@@ -352,7 +351,9 @@ function GameLine({ checked, step, deviation, table, worked, lived }: { checked:
       ? check.plies ? ['Prep followed', ` to move ${Math.ceil(check.plies / 2)}`] : ['No prep here', '']
       : check.kind === 'left'
         ? ['You left your prep', `: ${played}${mark}, not ${figurineMove(check.planned[0], check.ply + 1)}`]
-        : ['Prep followed', ` until ${played}${step ? ', no answer yet' : ''}`];
+        : outcome === 'no-prep'
+          ? ['No prep', ` for ${played}${step ? ', no answer yet' : ''}`]
+          : ['Prep followed', ` until ${played}${step ? ', no answer yet' : ''}`];
   const result = RESULT[game.score];
   const { icon, colour } = OUTCOME[outcome];
   return (

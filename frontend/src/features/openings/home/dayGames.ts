@@ -3,10 +3,13 @@ import type { PlayedGame } from '../domain/playedGame';
 
 export type OpeningOutcome = 'followed' | 'opponent-left' | 'player-left' | 'no-prep';
 
-/** Qui est sorti du répertoire le premier : l'ouverture est réussie tant que ce n'est pas le joueur. */
+/**
+ * Qui est sorti du répertoire le premier : l'ouverture est réussie tant que ce n'est pas le joueur. Un premier coup
+ * adverse hors répertoire, avec les Noirs, ne laisse aucun coup de prépa joué : il n'y avait pas de prépa.
+ */
 export function openingOutcome(check: GameCheck): OpeningOutcome {
   if (check.kind === 'left') return 'player-left';
-  if (check.kind === 'uncovered') return 'opponent-left';
+  if (check.kind === 'uncovered') return check.ply ? 'opponent-left' : 'no-prep';
   return check.plies ? 'followed' : 'no-prep';
 }
 
