@@ -1,6 +1,6 @@
 # CLAUDE.md
 
-Kumquat — chess repertoire builder & trainer. Live: https://kumquatchess.com
+Kumquat — progress from your own games, checked after each one. The opening is one field of work among others; it started as a repertoire builder & trainer.
 
 ## The app is v2
 

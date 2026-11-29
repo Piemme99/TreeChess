@@ -52,13 +52,28 @@ heaviest is kept.
 Only lines that survive sampling noise are shown: a priority list has no room
 for "maybe".
 
-The player sees priorities as **weak openings** ("Weak opening 2 of 5"), the only name on screen.
+The player sees priorities as **weak openings** ("Weak opening 2 of 5"). A weak
+opening is one kind of [weak point](#weak-point), ranked in the same list.
+
+### Weak point
+
+Something the player does worse than players of their level, ranked with the
+others in one list by [points to gain](#points-to-gain): a
+[weak opening](#priority), or a habit seen across the whole game (losing won
+positions, leaving pieces hanging, allowing mate threats, missing free captures,
+running short on the clock). Habits are measured with the engine against the
+player's peers (their opponents in the same games); weak openings against the
+player's own average. Only what survives sampling noise is shown.
+
+_Avoid_: weakness, leak.
 
 ### Points to gain
 
-What a priority costs now, in game points (a win is 1, a draw ½): roughly how
+What a [weak point](#weak-point) costs now, in game points (a win is 1, a draw ½)
+per 100 games, so that an opening and a habit compare: for a weak opening, roughly how
 many points the player lost on the line over the last 12 months compared to
-their average, whatever proved the line a problem. Shown as a relative impact
+their average, whatever proved the line a problem; for a habit, the points the
+player would have kept doing it as often as their peers. Shown as a relative impact
 bar only; the figure the player reads is the line's score against their average.
 
 ### Worked line
@@ -83,8 +98,8 @@ What the player intends to play, one per side: at each position where they are
 to move, one or more moves, each a deliberate choice (alternating the Caro-Kann
 and the Sicilian is a repertoire, not a mistake); at each position where the
 opponent is to move, every reply the player keeps meeting, however rare at that
-position: the player chooses their moves, they only meet the opponent's. It is the one object every step of the loop
-reads and writes: created from the player's history, strengthened on their
+position: the player chooses their moves, they only meet the opponent's. It is the one object every step of the
+opening work reads and writes (after a game, the [game](#game-check) is the object; the repertoire is its opening): created from the player's history, strengthened on their
 priorities, enriched after each game, and the central screen every other feature opens at one of its
 positions. Creation keeps to the player's habits,
 even those the engine judges bad (their replacement becomes a
@@ -105,9 +120,10 @@ _Avoid_: preparation (as a separate object), several repertoires per side.
 
 ### Game check
 
-What happens after every real game the player finishes: the game is compared to
-their repertoire, and a notification brings them back to it while it is
-fresh. Two outcomes:
+What happens after every real game the player finishes: the whole game is
+checked, and a notification brings them back to it while it is fresh. The game
+is the object here, read in two parts: its opening, compared to the repertoire
+(below), then its [decisive error](#decisive-error), if any. Opening outcomes:
 
 - **Left the repertoire** — the player played a move their repertoire does not
   hold ("move 7: you played Bd7, your repertoire has e6"). The engine compares
@@ -137,6 +153,34 @@ check was ignored.
 A game that follows the repertoire to its end needs no check. It is the phone
 side of Verify; [spaced repetition](#spaced-repetition) covers the days without
 games.
+
+### Decisive error
+
+The move that cost a [serious game](#serious-game): the biggest blunder (a loss of at least 15 points
+of winning chance, Lichess formula) of a game the player did not win, played
+while they still had at least 30 %. A won game has none. The player names its
+[cause](#cause) in the game check.
+
+### Cause
+
+Why a decisive error happened, in one word the player picks after looking at
+the position engine-off: *didn't look*, *miscalculated*, *misjudged*, *didn't
+know*, *clock*. It is the player's own word, not the engine's.
+
+### Serious game
+
+A rapid game or slower (10+0 and 15+10 for PMG), with or without increment: the
+games the player means to play well, and the only ones the
+[decisive error](#decisive-error), the [weak points](#weak-point) and the
+[weekly plan](#weekly-plan) read. Blitz is checked for its opening only.
+
+### Weekly plan
+
+What the player is asked to do this week, drawn from their top
+[weak points](#weak-point): a number of serious games, each checked, and work on
+their own decisive errors. It counts only what Kumquat sees itself; work done
+elsewhere is suggested, never ticked. A missed week is not a broken streak: the
+plan starts afresh on Monday.
 
 ### Addition
 
