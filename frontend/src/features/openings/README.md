@@ -530,7 +530,7 @@ worth remembering; a player who wants every game sees them elsewhere. Measured o
 in ten, 20 on the busiest (38 games); keeping only what repeats leaves 2, 7 and 13.
 
 1. **Five decisions at a time** (done): Check asks the five that weigh most: repeated in the most games, then the
-   worse for the engine (?? before ? before ?!), then on the line the player met most over 12 months (a lapse on
+   worse for the engine (?? before ? before ?!, an opponent's move unjudged after them), then on the line the player met most over 12 months (a lapse on
    move 4 of the main line before one on move 14 of a sideline). The others wait until one is settled.
 2. **Nothing piles up.** A move off the repertoire met once waits for nothing, the player's as well as the
    opponent's: it comes back when it repeats. A lapse needs no Check: the position is already due in Review, first.

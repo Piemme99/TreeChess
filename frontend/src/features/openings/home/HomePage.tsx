@@ -85,8 +85,10 @@ function Home({ onForget, syncing, synced, syncError }: { onForget: () => void; 
   const stepIn = (list: readonly SessionStep[]) => (checked: CheckedGame) => list.find((step) => step.games.some((game) => game.id === checked.id));
   const stepOf = stepIn(steps);
   const deviationOf = stepIn(deviations);
-  const openToday = dayGames.filter(stepOf).length;
+  // Les parties du jour gardent la carte même quand des décisions plus anciennes occupent les cinq places.
+  const openToday = dayGames.filter(deviationOf).length;
   const waiting = steps.length;
+  const earlier = steps.filter((step) => step.games.every((checked) => checked.game.playedAt < replay.day)).length;
   const due = review.due.w + review.due.b;
   const session = sessionPositions(due);
   const positions = `${session} ${session === 1 ? 'position' : 'positions'}`;
@@ -117,7 +119,7 @@ function Home({ onForget, syncing, synced, syncError }: { onForget: () => void; 
           </Hero>
         )}
         {hero === 'games' && (
-          <Hero title={`${dayGames.length} new ${dayGames.length === 1 ? 'game' : 'games'}`} facts={judging ? 'The engine is judging your moves…' : `${waiting} to settle${waiting > openToday ? `, ${waiting - openToday} from earlier days` : ''}`}>
+          <Hero title={`${dayGames.length} new ${dayGames.length === 1 ? 'game' : 'games'}`} facts={judging ? 'The engine is judging your moves…' : `${waiting} to settle${earlier ? `, ${earlier} from earlier days` : ''}`}>
             {/* Le bouton avant la liste : avec dix parties, il passerait sous l'écran du téléphone. */}
             {!judging && waiting > 0 && <Action to={checkHref}>Check them</Action>}
             <ul className="flex flex-col">

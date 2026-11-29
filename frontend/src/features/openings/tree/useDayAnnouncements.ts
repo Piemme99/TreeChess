@@ -13,7 +13,7 @@ type Replayed = ReturnType<typeof useReplayedSession>;
 export function useDayAnnouncements({
   replay,
   steps,
-  live,
+  deviations,
   adoptions,
   judging,
   remove,
@@ -23,7 +23,7 @@ export function useDayAnnouncements({
   pin,
 }: Pick<Replayed, 'replay' | 'adoptions' | 'judging' | 'remove' | 'ignore'> & {
   steps: readonly SessionStep[];
-  live: ReadonlyMap<string, SessionStep>;
+  deviations: readonly SessionStep[];
   show: (message: ToastMessage) => void;
   close: () => void;
   pin: (lines: readonly string[]) => void;
@@ -31,7 +31,8 @@ export function useDayAnnouncements({
   const before = useRef<ReadonlySet<string> | null>(null);
   const nextDay = () => {
     close();
-    before.current = new Set(steps.map((step) => step.key));
+    // Tous les écarts, pas seulement les cinq à trancher : un écart repoussé hors des cinq n'a pas expiré.
+    before.current = new Set(deviations.map((step) => step.key));
     replay.next!();
   };
   const announced = useRef(new Set<string>());
@@ -47,7 +48,7 @@ export function useDayAnnouncements({
     if (known) {
       const added = steps.filter((step) => !known.has(step.key)).length;
       // Un coup adverse croisé une seule fois sort de la liste au bout d'un temps : le compteur baisse, on dit pourquoi.
-      const expired = [...known].filter((key) => !live.has(key)).length;
+      const expired = [...known].filter((key) => !deviations.some((step) => step.key === key)).length;
       const games = replay.gamesThatDay;
       parts.push(`${games} ${games === 1 ? 'game' : 'games'} played`);
       if (added > 0) parts.push(`${added} new to settle`);
