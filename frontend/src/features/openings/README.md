@@ -298,7 +298,8 @@ Rows under the hero: "To settle · 6", "Review · 15 positions", "Weak openings 
 The tree with `?task=check`: the positions to settle one at a time (Add · Keep · Prepare a reply · Not worth
 it, Skip for now, Undo), then "3 settled · 2 skipped for later". Games that followed the preparation make no step.
 **Five decisions at a time** (2026-11-29, see "What to remember"): the ones that weigh most (`settleFirst`), the
-others wait for a free place; the cap holds the "to settle" figure everywhere (Home, Check, the tree).
+others wait for a free place; the cap holds the "to settle" figure everywhere (Home, Check, the tree). Only a move
+played again asks (2026-11-29): a lapse met once goes to Review, and what a day leaves undecided is let go.
 Where the player left their repertoire (2026-11-26, idea 17 of `docs/competitors.md`), the step first asks "Your move
 here?": no arrow, no move list, the map folded after the position, the keys and the bottom bar's forward off. The
 player plays a move on the board ("✓ 3.♘xe5: you found your move", or "3.d4 again: not your repertoire move"), or
@@ -532,7 +533,7 @@ in ten, 20 on the busiest (38 games); keeping only what repeats leaves 2, 7 and 
 1. **Five decisions at a time** (done): Check asks the five that weigh most: repeated in the most games, then the
    worse for the engine (?? before ? before ?!, an opponent's move unjudged after them), then on the line the player met most over 12 months (a lapse on
    move 4 of the main line before one on move 14 of a sideline). The others wait until one is settled.
-2. **Nothing piles up.** A move off the repertoire met once waits for nothing, the player's as well as the
+2. **Nothing piles up** (done). A move off the repertoire met once waits for nothing, the player's as well as the
    opponent's: it comes back when it repeats. A lapse needs no Check: the position is already due in Review, first.
    Check asks only when the player plays the same move again (a change of mind: Add or Keep). What a day left
    unsettled is let go, and comes back only if it repeats.

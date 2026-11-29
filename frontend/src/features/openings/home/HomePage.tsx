@@ -330,7 +330,7 @@ function GameLine({ checked, step, judgement, table, worked, lived }: { checked:
       : check.kind === 'left'
         ? step
           ? ['!', COLOURS.terracotta, left]
-          : ['·', COLOURS.leafSoft, mark ? left : `new move ${played}`]
+          : ['·', COLOURS.leafSoft, `${left} · back in your review`]
         : step
           ? ['?', COLOURS.terracotta, `${played}, no answer yet`]
           : ['·', COLOURS.leafSoft, `new line ${played}`];

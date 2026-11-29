@@ -50,8 +50,8 @@ describe('checkGame', () => {
 });
 
 describe('asksDecision', () => {
-  it('asks about every move of the player outside the repertoire', () => {
-    expect(decisions(game('w', 'e4 e5 Nf3 Nc6 Bc4'))).toEqual([true]);
+  it('asks about a move of the player outside the repertoire only when they play it again', () => {
+    expect(decisions(game('w', 'e4 e5 Nf3 Nc6 Bc4'), game('w', 'e4 e5 Nf3 Nc6 Bc4'))).toEqual([false, true]);
   });
 
   it('asks about an opponent move outside the repertoire only when it comes back', () => {

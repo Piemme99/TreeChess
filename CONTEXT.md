@@ -111,21 +111,24 @@ fresh. Two outcomes:
 
 - **Left the repertoire** — the player played a move their repertoire does not
   hold ("move 7: you played Bd7, your repertoire has e6"). The engine compares
-  that move with the repertoire's best one at that position. Weaker by at least an
-  inaccuracy, it is a lapse: the player first looks for their repertoire move
-  on the board, then answers **Add** (an [addition](#addition)
-  built from there) or **Review** the repertoire's moves (an exercise on that
-  position); without an answer, nothing changes. Not weaker, there is nothing to
-  ask: played once, it is left alone; played again, it joins the repertoire by
-  itself, announced with an undo.
+  that move with the repertoire's best one at that position. Played once, it asks
+  nothing: the position comes back first in [spaced repetition](#spaced-repetition).
+  Played again and weaker by at least an inaccuracy, it is a lapse: the player
+  first looks for their repertoire move on the board, then answers **Add** (an
+  [addition](#addition) built from there) or **Keep** the repertoire's moves;
+  without an answer, nothing changes. Played again and not weaker, it joins the
+  repertoire by itself, announced with an undo.
 - **Not covered** — the opponent played a move the repertoire does not prepare.
-  The player can add an answer or ignore it, like any game that left the
-  repertoire. Met once, it may be chance: left alone, it does not wait for them;
-  when the same move comes back, it becomes a [pending decision](#pending-decision).
+  Met once, it may be chance: it does not wait for the player; when the same move
+  comes back, it becomes a [pending decision](#pending-decision): add an answer or
+  ignore it.
 - **Gap** — a position where the opponents of the player's level bring them in at
   least 1 game in 200, if the player always plays their repertoire, and where the
   repertoire has no move of theirs. Read on the Lichess explorer, not in the
   player's games: a gap shows before a game meets it. The biggest comes first.
+
+Nothing piles up: what a day leaves undecided is let go, and comes back only when a
+later game repeats it.
 
 A move outside the repertoire that the player keeps playing (a fifth of their
 games there, over the last 12 months) is offered as an addition even if every
@@ -161,7 +164,7 @@ _Avoid_: proposed preparation.
 ### Pending decision
 
 Something the loop needs the player to settle: a [game check](#game-check)
-(Add or Review), an addition, a habit the engine
+(Add or Keep), an addition, a habit the engine
 offers to replace, or a move offered for removal from the
 [repertoire](#repertoire). They wait together, newest first, each
 naming the game that raised it — apart from [priorities](#priority), which are
