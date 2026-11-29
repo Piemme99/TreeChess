@@ -195,7 +195,8 @@ compared.
    2026-01-01): 194 positions as White, 166 as Black, 15 plies deep, up to 10 replies at a position.
 3. **Three encodings, nothing else**: edge thickness = games through it over the last 12 months;
    a badge on a node = pending decisions there, showing the games that raised them ("37"); a pin on
-   a node = priority, with its rank. No deficit colour, no score: that is the flame graph, which
+   a node = priority, with its rank (the pin and the tint of the player's additions left the map on 2026-11-29, too
+   much on it for PMG; the legend keeps "your move", "moves to settle", "folded"). No deficit colour, no score: that is the flame graph, which
    says what the player does. Scores live in the pane. A board on hover, like the v1.
 4. **Folded beyond the 6th ply, and below 2 % of the side's games** ("+N" tab on the last visible
    node, click unfolds, double click folds), except the paths to a badge or a pin, always open: the

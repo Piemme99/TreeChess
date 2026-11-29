@@ -18,8 +18,6 @@ const NO_PREVIEW: readonly (readonly string[])[] = [];
 const NO_PINS: readonly string[] = [];
 // Plus sombre que le terracotta : le chiffre blanc y reste lisible (≥ 4,5:1).
 const BADGE = 'oklch(0.5 0.15 35)';
-// Les ajouts du joueur, teintés du vert du répertoire pour qu'il retrouve son travail.
-const ADDED = 'oklch(0.91 0.06 162)';
 
 interface RepertoireMapProps {
   root: MapNode;
@@ -345,37 +343,19 @@ function MapButton({ label, onClick, children }: { label: string; onClick: () =>
   );
 }
 
-/** Les trois encodages de la carte, et le repli. */
+/** Seuls les codes qui ne se devinent pas : l'épaisseur, le chemin et la construction se lisent sans légende. */
 function Legend() {
   return (
     <ul aria-label="Legend" className="flex flex-wrap items-center gap-x-4 gap-y-1 px-2 text-[12px] font-semibold" style={{ color: COLOURS.leafSoft }}>
-      <li className="flex items-center gap-1.5">
-        <span className="rounded px-1 text-[10px] font-extrabold" style={{ background: COLOURS.leaf, color: COLOURS.cream }}>
-          P1
-        </span>
-        weak opening, by rank
-      </li>
-      <li className="flex items-center gap-1.5">
-        <span className="grid h-[18px] min-w-[22px] place-items-center rounded-full px-1 text-[11px] font-extrabold text-white" style={{ background: COLOURS.terracotta }}>
-          n
-        </span>
-        moves to settle
-      </li>
       <li className="flex items-center gap-1.5">
         <span className="h-[14px] w-6 rounded-full" style={{ background: COLOURS.cream, boxShadow: `inset 0 0 0 1.5px ${REPERTOIRE}` }} />
         your move
       </li>
       <li className="flex items-center gap-1.5">
-        <span className="h-[14px] w-6 rounded-full" style={{ background: ADDED, boxShadow: `inset 0 0 0 1.5px ${REPERTOIRE}` }} />
-        your additions
-      </li>
-      <li className="flex items-center gap-1.5">
-        <span className="h-[14px] w-6 rounded-full" style={{ boxShadow: `inset 0 0 0 1.5px ${COLOURS.kumquatDeep}`, outline: `1px dashed ${COLOURS.kumquatDeep}`, outlineOffset: -1 }} />
-        being added
-      </li>
-      <li className="flex items-center gap-1.5">
-        <span className="h-[5px] w-6 rounded-full" style={{ background: COLOURS.leafSoft, opacity: 0.6 }} />
-        thicker = played more
+        <span className="grid h-[18px] min-w-[22px] place-items-center rounded-full px-1 text-[11px] font-extrabold text-white" style={{ background: BADGE }}>
+          n
+        </span>
+        moves to settle
       </li>
       <li className="flex items-center gap-1.5">
         <span className="rounded-full px-1.5 text-[11px] font-bold" style={{ background: COLOURS.sand, color: COLOURS.leaf }}>
@@ -411,14 +391,14 @@ function Pill({ placed, side, selected, emphasis, onClick, onDoubleClick, onOpen
   const { node, x, y, width, label, hidden } = placed;
   const mine = node.san !== null && isPlayerMove(side, node.ply);
   const ghost = node.ghost === true;
-  const fill = selected ? COLOURS.leaf : node.stub || ghost ? 'transparent' : node.added ? ADDED : mine ? COLOURS.cream : COLOURS.paper;
+  const fill = selected ? COLOURS.leaf : node.stub || ghost ? 'transparent' : mine ? COLOURS.cream : COLOURS.paper;
   const ink = selected ? COLOURS.cream : node.stub ? COLOURS.leafSoft : mine ? COLOURS.leaf : COLOURS.leafSoft;
   const stroke = ghost ? COLOURS.kumquatDeep : node.stub ? COLOURS.sand : mine ? REPERTOIRE : COLOURS.sand;
   const h = PILL_HEIGHT;
   const title = [
     node.san === null ? 'Starting position' : figurineLine(node.path),
     node.games ? `${node.games} ${node.games === 1 ? 'game' : 'games'}` : '',
-    node.priority !== undefined ? `priority ${node.priority}` : '',
+    node.priority !== undefined ? `weak opening ${node.priority}` : '',
     node.toSettle ? `${node.toSettle} ${node.toSettle === 1 ? 'move' : 'moves'} to settle` : '',
     hidden ? `${hidden} folded, press + to unfold` : '',
     ghost ? 'being added' : '',
@@ -484,14 +464,6 @@ function Pill({ placed, side, selected, emphasis, onClick, onDoubleClick, onOpen
           <rect x={-11} y={-9} width={node.toSettle > 9 ? 28 : 22} height={18} rx={9} fill={BADGE} stroke={COLOURS.paper} strokeWidth={2} />
           <text x={node.toSettle > 9 ? 3 : 0} textAnchor="middle" dominantBaseline="central" fontSize={12} fontWeight={800} fill="white">
             {node.toSettle}
-          </text>
-        </g>
-      )}
-      {node.priority !== undefined && !node.stub && (
-        <g transform={`translate(${-width / 2 - 13} 0)`} aria-hidden="true">
-          <rect x={-12} y={-8} width={24} height={16} rx={4} fill={COLOURS.leaf} stroke={COLOURS.paper} strokeWidth={2} />
-          <text textAnchor="middle" dominantBaseline="central" fontSize={11} fontWeight={800} fill={COLOURS.cream}>
-            P{node.priority}
           </text>
         </g>
       )}
