@@ -193,17 +193,18 @@ compared.
    right, one ply per column, Workshop art direction. A position reached by two move orders is drawn
    once; the other arrival is a stub "= …" that is not unfolded. Measured on Piemme78 (created on
    2026-01-01): 194 positions as White, 166 as Black, 15 plies deep, up to 10 replies at a position.
-3. **Three encodings, nothing else**: edge thickness = games through it over the last 12 months;
+3. **Two encodings, nothing else**: edge thickness = games through it over the last 12 months;
    a badge on a node = pending decisions there, showing the games that raised them ("37"); a pin on
-   a node = priority, with its rank. No deficit colour, no score: that is the flame graph, which
+   a node = priority, with its rank (the pin and the tint of the player's additions left the map on 2026-11-29, too
+   much on it for PMG; the legend keeps "your move", "moves to settle", "folded"). No deficit colour, no score: that is the flame graph, which
    says what the player does. Scores live in the pane. A board on hover, like the v1.
 4. **Folded beyond the 6th ply, and below 2 % of the side's games** ("+N" tab on the last visible
-   node, click unfolds, double click folds), except the paths to a badge or a pin, always open: the
+   node, click unfolds, double click folds), except the paths to a badge, a weak opening or a fresh addition, always open: the
    landing must say where to act without zooming. The share rule was added while building brick 1:
    by depth alone the six first plies still made 135 nodes and 56 leaves as White, fitted at 23 %
    and unreadable; with it, 49 nodes and 15 leaves, fitted at 71 %.
 5. **The header holds the two doors as figures**: "20 to settle" starts the session on the first
-   badge, "Priority 1" focuses the first pin. Clicking any node fills the pane.
+   badge, "Priority 1" focuses the first weak opening. Clicking any node fills the pane.
 6. **One pane, blocks by what the position carries**: board (repertoire green, played grey), the
    repertoire's moves, then only the blocks present: "To settle" (deviation facts, Keep / Stay on /
    Prepare an answer / Skip) and "Priority n" (verdict, "Prepare what follows", Lichess link). The
@@ -231,6 +232,11 @@ tree, the board's line included when it already left the repertoire (those moves
 player's move among them completes the addition on its own). "Extend from here" is on every
 position; "Prepare what follows" on a priority builds from its end. The accepted line is revealed
 and selected on return. Left: the priority verdict (engine) on the pane.
+
+**Where am I on the map** (PMG, 2026-11-29: "it is not clear at all where I am"): the path from Start to the
+selected position is drawn dark and thick, the selected pill gets a ring, its next moves stay as they were, and
+everything else fades (back in full under the pointer). At Start nothing fades. The rule is `emphasisOf` in
+`tree/fold.ts`.
 
 ## Path by use (PMG, 2026-11-16)
 

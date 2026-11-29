@@ -4,7 +4,7 @@ import { isPlayerMove } from '../domain/openingTree';
 import type { Side } from '../domain/playedGame';
 import { WorkshopBoard } from '../board/WorkshopBoard';
 import { COLOURS, REPERTOIRE } from '../workshop/theme';
-import { visibleNodes, type Folding } from './fold';
+import { emphasisOf, visibleNodes, type Emphasis, type Folding } from './fold';
 import { FONT_SIZE, layoutMap, PILL_HEIGHT, ROW, type PlacedNode } from './mapLayout';
 import { withPreview, type MapNode } from './repertoireMap';
 import { BOTTOM_BAR, useElementSize, usePanZoom, type Box } from './usePanZoom';
@@ -18,8 +18,6 @@ const NO_PREVIEW: readonly (readonly string[])[] = [];
 const NO_PINS: readonly string[] = [];
 // Plus sombre que le terracotta : le chiffre blanc y reste lisible (≥ 4,5:1).
 const BADGE = 'oklch(0.5 0.15 35)';
-// Les ajouts du joueur, teintés du vert du répertoire pour qu'il retrouve son travail.
-const ADDED = 'oklch(0.91 0.06 162)';
 
 interface RepertoireMapProps {
   root: MapNode;
@@ -238,24 +236,29 @@ export function RepertoireMap({ root: drawn, side, selected, onSelect, focus, lo
             transition: transform.animate ? 'transform 380ms cubic-bezier(0.22, 1, 0.36, 1)' : 'none',
           }}
         >
-          {layout.edges.map(({ from, to }) => (
-            <path
-              key={to.node.key}
-              d={edgePath(from, to)}
-              fill="none"
-              stroke={to.node.ghost ? COLOURS.kumquatDeep : to.node.stub ? COLOURS.sand : COLOURS.leafSoft}
-              strokeOpacity={to.node.stub || to.node.ghost ? 1 : 0.55}
-              strokeWidth={to.node.ghost ? 1.8 : 1 + 9 * Math.sqrt(to.node.games / maxGames)}
-              strokeDasharray={to.node.stub ? '3 4' : to.node.ghost ? '5 4' : undefined}
-              strokeLinecap="round"
-            />
-          ))}
+          {layout.edges.map(({ from, to }) => {
+            const emphasis = to.node.ghost ? 'plain' : emphasisOf(to.node.key, selected);
+            const width = 1 + 9 * Math.sqrt(to.node.games / maxGames);
+            return (
+              <path
+                key={to.node.key}
+                d={edgePath(from, to)}
+                fill="none"
+                stroke={to.node.ghost ? COLOURS.kumquatDeep : emphasis === 'trail' ? COLOURS.leaf : to.node.stub ? COLOURS.sand : COLOURS.leafSoft}
+                strokeOpacity={emphasis === 'faded' ? 0.2 : emphasis === 'trail' || to.node.stub || to.node.ghost ? 1 : 0.55}
+                strokeWidth={to.node.ghost ? 1.8 : emphasis === 'trail' ? Math.max(4, width) : width}
+                strokeDasharray={to.node.stub ? '3 4' : to.node.ghost ? '5 4' : undefined}
+                strokeLinecap="round"
+              />
+            );
+          })}
           {layout.nodes.map((placed) => (
             <Pill
               key={placed.node.key}
               placed={placed}
               side={side}
               selected={placed.node.key === selected}
+              emphasis={placed.node.ghost ? 'plain' : emphasisOf(placed.node.key, selected)}
               onClick={() => select(placed)}
               onDoubleClick={() => placed.node.children.length && !placed.hidden && close(placed.node.key)}
               onOpen={() => open(placed.node.key)}
@@ -311,6 +314,8 @@ export function RepertoireMap({ root: drawn, side, selected, onSelect, focus, lo
 }
 
 const FOCUS_STYLE = `
+  [data-faded] { opacity: 0.35; transition: opacity 150ms; }
+  [data-faded]:hover { opacity: 1; }
   [role='treeitem']:focus { outline: none; }
   [role='treeitem']:focus-visible > rect.pill, [data-unfold]:focus-visible > rect { stroke: ${COLOURS.kumquatDeep}; stroke-width: 3.5px; stroke-dasharray: none; }
 `;
@@ -338,37 +343,19 @@ function MapButton({ label, onClick, children }: { label: string; onClick: () =>
   );
 }
 
-/** Les trois encodages de la carte, et le repli. */
+/** Seuls les codes qui ne se devinent pas : l'épaisseur, le chemin et la construction se lisent sans légende. */
 function Legend() {
   return (
     <ul aria-label="Legend" className="flex flex-wrap items-center gap-x-4 gap-y-1 px-2 text-[12px] font-semibold" style={{ color: COLOURS.leafSoft }}>
-      <li className="flex items-center gap-1.5">
-        <span className="rounded px-1 text-[10px] font-extrabold" style={{ background: COLOURS.leaf, color: COLOURS.cream }}>
-          P1
-        </span>
-        weak opening, by rank
-      </li>
-      <li className="flex items-center gap-1.5">
-        <span className="grid h-[18px] min-w-[22px] place-items-center rounded-full px-1 text-[11px] font-extrabold text-white" style={{ background: COLOURS.terracotta }}>
-          n
-        </span>
-        moves to settle
-      </li>
       <li className="flex items-center gap-1.5">
         <span className="h-[14px] w-6 rounded-full" style={{ background: COLOURS.cream, boxShadow: `inset 0 0 0 1.5px ${REPERTOIRE}` }} />
         your move
       </li>
       <li className="flex items-center gap-1.5">
-        <span className="h-[14px] w-6 rounded-full" style={{ background: ADDED, boxShadow: `inset 0 0 0 1.5px ${REPERTOIRE}` }} />
-        your additions
-      </li>
-      <li className="flex items-center gap-1.5">
-        <span className="h-[14px] w-6 rounded-full" style={{ boxShadow: `inset 0 0 0 1.5px ${COLOURS.kumquatDeep}`, outline: `1px dashed ${COLOURS.kumquatDeep}`, outlineOffset: -1 }} />
-        being added
-      </li>
-      <li className="flex items-center gap-1.5">
-        <span className="h-[5px] w-6 rounded-full" style={{ background: COLOURS.leafSoft, opacity: 0.6 }} />
-        thicker = played more
+        <span className="grid h-[18px] min-w-[22px] place-items-center rounded-full px-1 text-[11px] font-extrabold text-white" style={{ background: BADGE }}>
+          n
+        </span>
+        moves to settle
       </li>
       <li className="flex items-center gap-1.5">
         <span className="rounded-full px-1.5 text-[11px] font-bold" style={{ background: COLOURS.sand, color: COLOURS.leaf }}>
@@ -391,6 +378,7 @@ interface PillProps {
   placed: PlacedNode;
   side: Side;
   selected: boolean;
+  emphasis: Emphasis;
   onClick: () => void;
   onDoubleClick: () => void;
   onOpen: () => void;
@@ -399,18 +387,18 @@ interface PillProps {
   register: (element: SVGGElement | null) => void;
 }
 
-function Pill({ placed, side, selected, onClick, onDoubleClick, onOpen, onHover, onLeave, register }: PillProps) {
+function Pill({ placed, side, selected, emphasis, onClick, onDoubleClick, onOpen, onHover, onLeave, register }: PillProps) {
   const { node, x, y, width, label, hidden } = placed;
   const mine = node.san !== null && isPlayerMove(side, node.ply);
   const ghost = node.ghost === true;
-  const fill = selected ? COLOURS.leaf : node.stub || ghost ? 'transparent' : node.added ? ADDED : mine ? COLOURS.cream : COLOURS.paper;
+  const fill = selected ? COLOURS.leaf : node.stub || ghost ? 'transparent' : mine ? COLOURS.cream : COLOURS.paper;
   const ink = selected ? COLOURS.cream : node.stub ? COLOURS.leafSoft : mine ? COLOURS.leaf : COLOURS.leafSoft;
   const stroke = ghost ? COLOURS.kumquatDeep : node.stub ? COLOURS.sand : mine ? REPERTOIRE : COLOURS.sand;
   const h = PILL_HEIGHT;
   const title = [
     node.san === null ? 'Starting position' : figurineLine(node.path),
     node.games ? `${node.games} ${node.games === 1 ? 'game' : 'games'}` : '',
-    node.priority !== undefined ? `priority ${node.priority}` : '',
+    node.priority !== undefined ? `weak opening ${node.priority}` : '',
     node.toSettle ? `${node.toSettle} ${node.toSettle === 1 ? 'move' : 'moves'} to settle` : '',
     hidden ? `${hidden} folded, press + to unfold` : '',
     ghost ? 'being added' : '',
@@ -423,6 +411,7 @@ function Pill({ placed, side, selected, onClick, onDoubleClick, onOpen, onHover,
       transform={`translate(${x} ${y})`}
       ref={register}
       role="treeitem"
+      data-faded={emphasis === 'faded' ? '' : undefined}
       aria-label={title}
       aria-selected={selected}
       tabIndex={selected ? 0 : -1}
@@ -446,6 +435,8 @@ function Pill({ placed, side, selected, onClick, onDoubleClick, onOpen, onHover,
       onPointerLeave={onLeave}
     >
       <rect x={-width / 2 - 4} y={-ROW / 2 + 1} width={width + 8} height={ROW - 2} fill="transparent" />
+      {/* Le vert foncé seul ne suffit pas : au bout d'un chemin du même vert, la pastille s'y fondait. */}
+      {selected && <rect x={-width / 2 - 4.5} y={-h / 2 - 4.5} width={width + 9} height={h + 9} rx={h / 2 + 4.5} fill="none" stroke={COLOURS.leaf} strokeWidth={2} />}
       <rect
         className="pill"
         x={-width / 2}
@@ -473,14 +464,6 @@ function Pill({ placed, side, selected, onClick, onDoubleClick, onOpen, onHover,
           <rect x={-11} y={-9} width={node.toSettle > 9 ? 28 : 22} height={18} rx={9} fill={BADGE} stroke={COLOURS.paper} strokeWidth={2} />
           <text x={node.toSettle > 9 ? 3 : 0} textAnchor="middle" dominantBaseline="central" fontSize={12} fontWeight={800} fill="white">
             {node.toSettle}
-          </text>
-        </g>
-      )}
-      {node.priority !== undefined && !node.stub && (
-        <g transform={`translate(${-width / 2 - 13} 0)`} aria-hidden="true">
-          <rect x={-12} y={-8} width={24} height={16} rx={4} fill={COLOURS.leaf} stroke={COLOURS.paper} strokeWidth={2} />
-          <text textAnchor="middle" dominantBaseline="central" fontSize={11} fontWeight={800} fill={COLOURS.cream}>
-            P{node.priority}
           </text>
         </g>
       )}
