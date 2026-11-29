@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import type { DraftMove } from '../domain/addition';
+import { draftStart, takeBack, type DraftMove } from '../domain/addition';
 import { draftAlongGame } from '../domain/gameAlong';
 import type { GameCheck } from '../domain/gameCheck';
 import { isPlayerMove } from '../domain/openingTree';
@@ -72,11 +72,15 @@ export interface Builder {
 
 export function useBuilder(origin: BuildOrigin, games: readonly PlayedGame[]): Builder {
   const { side, start, given, played, keep } = origin;
-  const [draft, setDraft] = useState<readonly DraftMove[]>(() => [
-    ...given.map((path): DraftMove => ({ path, source: 'habit' })),
-    ...(keep && played ? [{ path: [...start, played], source: 'habit' as const }] : []),
-  ]);
+  const [initial] = useState(() => draftStart(given, keep && played ? [...start, played] : undefined));
+  const [draft, setDraft] = useState<readonly DraftMove[]>(initial.draft);
   const [path, setPath] = useState<readonly string[]>(() => (draft.at(-1)?.path ?? start));
+  const [steps, setSteps] = useState<readonly number[]>(initial.steps);
+  const extend = (next: readonly DraftMove[]) => {
+    if (next.length === draft.length) return;
+    setSteps([...steps, draft.length]);
+    setDraft(next);
+  };
 
   const fen = useMemo(() => replayLine(path).fens[path.length], [path]);
   const playerToMove = (fen.split(' ')[1] === 'w') === (side === 'w');
@@ -97,7 +101,7 @@ export function useBuilder(origin: BuildOrigin, games: readonly PlayedGame[]): B
     const next = [...path, san];
     const key = next.join(' ');
     if (!draft.some((move) => move.path.join(' ') === key)) {
-      setDraft([...draft, { path: next, source: mine.has(san) ? 'habit' : 'level' }]);
+      extend([...draft, { path: next, source: mine.has(san) ? 'habit' : 'level' }]);
     }
     setPath(next);
   };
@@ -105,7 +109,7 @@ export function useBuilder(origin: BuildOrigin, games: readonly PlayedGame[]): B
   const playGame = (ply: number) => {
     const game = origin.game?.moves;
     if (!game) return;
-    setDraft(draftAlongGame(draft, game, start.length, ply));
+    extend(draftAlongGame(draft, game, start.length, ply));
     setPath(game.slice(0, Math.max(ply, start.length)));
   };
 
@@ -126,7 +130,7 @@ export function useBuilder(origin: BuildOrigin, games: readonly PlayedGame[]): B
     }
   };
 
-  const locked = given.length;
+  const back = takeBack(draft, steps, start);
   return {
     origin,
     start,
@@ -143,13 +147,12 @@ export function useBuilder(origin: BuildOrigin, games: readonly PlayedGame[]): B
     playGame,
     goTo: setPath,
     navigate,
-    undo:
-      draft.length > locked
-        ? () => {
-            const last = draft[draft.length - 1];
-            setDraft(draft.slice(0, -1));
-            setPath(last.path.slice(0, -1).length >= start.length ? last.path.slice(0, -1) : start);
-          }
-        : undefined,
+    undo: back
+      ? () => {
+          setDraft(back.draft);
+          setSteps(back.steps);
+          setPath(back.path);
+        }
+      : undefined,
   };
 }

@@ -35,6 +35,32 @@ export function draftLines(draft: readonly DraftMove[]): (readonly string[])[] {
   return draft.filter((_, index) => !keys.some((key) => key.startsWith(`${keys[index]} `))).map(({ path }) => path);
 }
 
+/**
+ * Le brouillon au départ d'une construction : les coups donnés, qu'« Undo » ne reprend pas, puis le coup gardé de la
+ * partie, qu'il reprend comme un geste.
+ */
+export function draftStart(given: readonly (readonly string[])[], kept: readonly string[] | undefined): { draft: DraftMove[]; steps: number[] } {
+  const draft = given.map((path): DraftMove => ({ path, source: 'habit' }));
+  if (!kept) return { draft, steps: [] };
+  return { draft: [...draft, { path: kept, source: 'habit' }], steps: [draft.length] };
+}
+
+/**
+ * « Undo » reprend le dernier geste entier : un coup joué sur l'échiquier, ou tous ceux qu'un clic sur la partie a
+ * ajoutés. `steps` garde, pour chaque geste, la longueur du brouillon juste avant lui ; ce qui précède le premier
+ * (les coups donnés) ne se reprend pas. L'échiquier revient où était le premier coup repris, jamais avant `start`.
+ */
+export function takeBack(
+  draft: readonly DraftMove[],
+  steps: readonly number[],
+  start: readonly string[],
+): { draft: readonly DraftMove[]; steps: readonly number[]; path: readonly string[] } | undefined {
+  const before = steps.at(-1);
+  if (before === undefined) return undefined;
+  const first = draft[before].path.slice(0, -1);
+  return { draft: draft.slice(0, before), steps: steps.slice(0, -1), path: first.length >= start.length ? first : start };
+}
+
 export function withAdditions(repertoire: Repertoire, additions: readonly Addition[]): Repertoire {
   const moves = new Map<string, readonly RepertoireMove[]>(repertoire.moves);
   for (const addition of additions) {

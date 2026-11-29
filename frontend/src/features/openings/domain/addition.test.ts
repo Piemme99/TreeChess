@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { Chess } from 'chess.js';
-import { draftLines, draftMoves, withAdditions, type DraftMove } from './addition';
+import { draftLines, draftMoves, draftStart, takeBack, withAdditions, type DraftMove } from './addition';
 import type { PlayedGame } from './playedGame';
 import { createRepertoire, repertoireMovesAt } from './repertoire';
 
@@ -35,5 +35,30 @@ describe('withAdditions', () => {
 
   it('ignores the additions made for the other side', () => {
     expect(withAdditions(repertoire, [{ side: 'w', addedAt: '2026-01-04', moves: draftMoves([move('e4')]) }])).toEqual(repertoire);
+  });
+});
+
+describe('takeBack', () => {
+  // 1.d4 ♘f6 donné, puis 2.c4 joué sur l'échiquier, puis un clic sur la partie qui ajoute 2…e6 3.♘c3 ♗b4.
+  const built = [move('d4 Nf6', 'habit'), move('d4 Nf6 c4'), move('d4 Nf6 c4 e6'), move('d4 Nf6 c4 e6 Nc3'), move('d4 Nf6 c4 e6 Nc3 Bb4')];
+  const lines = (moves: readonly DraftMove[]) => moves.map(({ path }) => path.join(' '));
+
+  it('takes back every move one click on the game added, then the move played before it', () => {
+    const once = takeBack(built, [1, 2], ['d4', 'Nf6']);
+    expect(once && lines(once.draft)).toEqual(['d4 Nf6', 'd4 Nf6 c4']);
+    expect(once?.path).toEqual(['d4', 'Nf6', 'c4']);
+    const twice = once && takeBack(once.draft, once.steps, ['d4', 'Nf6']);
+    expect(twice && lines(twice.draft)).toEqual(['d4 Nf6']);
+    expect(twice?.path).toEqual(['d4', 'Nf6']);
+  });
+
+  it('never takes back the moves the build was given, but takes back the move kept from the game', () => {
+    const given = [['e4', 'c5']];
+    const fresh = draftStart(given, undefined);
+    expect(takeBack(fresh.draft, fresh.steps, ['e4', 'c5'])).toBeUndefined();
+    const kept = draftStart(given, ['e4', 'c5', 'd4']);
+    const back = takeBack(kept.draft, kept.steps, ['e4', 'c5']);
+    expect(back && lines(back.draft)).toEqual(['e4 c5']);
+    expect(back && takeBack(back.draft, back.steps, ['e4', 'c5'])).toBeUndefined();
   });
 });
