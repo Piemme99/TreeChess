@@ -98,7 +98,12 @@ const storedAt = (url: string): ExplorerResult | undefined => {
   const kept = received.get(url);
   if (kept) return kept;
   const stored = localStorage.getItem(STORAGE + url);
-  return stored ? (JSON.parse(stored) as ExplorerResult) : undefined;
+  if (!stored) return undefined;
+  const parsed = JSON.parse(stored) as ExplorerResult;
+  // Gardé avant qu'on vérifie les réponses : une page HTML n'est pas une réponse de l'explorateur.
+  if (Array.isArray(parsed?.moves)) return parsed;
+  localStorage.removeItem(STORAGE + url);
+  return undefined;
 };
 
 /** Ce que l'explorateur a déjà répondu pour cette position, sans rien demander. */
