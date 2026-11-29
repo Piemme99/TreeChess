@@ -177,7 +177,7 @@ export function PositionPane(props: PositionPaneProps) {
           </div>
         )}
         <p className="order-7 hidden px-1 text-[12px] lg:block" style={{ color: COLOURS.leafSoft }}>
-          Keys: ← → ↑ ↓ move · + − fold
+          Keys: ← → ↑ ↓ move
         </p>
       </div>
     </aside>
