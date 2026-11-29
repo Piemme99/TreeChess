@@ -153,7 +153,7 @@ export function PositionPane(props: PositionPaneProps) {
             <GapCard gap={props.gap} onPrepare={onExtend} />
           </div>
         )}
-        {!props.recall?.asking && !props.gap && <Repertoire side={side} node={node} inRepertoire={inRepertoire} ply={ply} counted={prioritised && !settling} onMove={onMove} />}
+        {!props.recall?.asking && !props.gap && <Repertoire side={side} node={node} inRepertoire={inRepertoire} ply={ply} counted={prioritised && !settling && node.games === priority?.games} onMove={onMove} />}
         {props.gap ? null : !inRepertoire ? (
           <div className="order-5">
             <OffRepertoire path={path} node={node} facts={facts} onExtend={onExtend} onJump={onJump} />
