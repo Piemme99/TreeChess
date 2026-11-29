@@ -276,9 +276,12 @@ the POC replays PMG's fixture as if it came in.
 
 - **First day** (just imported, no game since): hero = **"Weak openings"**, one line of facts ("2 557 games ·
   repertoire: 194 positions as White, 166 as Black"), the three heaviest, each with **"Work on it"**.
-- **New games**: hero = "11 new games", "6 to settle", **"Check them"**, then one line per game: ! a mistake to
-  settle (the engine finds the move worse), ? an opponent move with no answer yet, · a move off the repertoire
-  that waits for nothing, ✓ prep followed. A game through a worked line says it.
+- **New games**: hero = "11 new games", "7 won, 4 lost · prep followed in 9 of 11", "6 to settle", **"Check them"**,
+  then one line per game (2026-11-29, `dayGames.ts`): left, how the opening went — ✓ "Prep followed" to the end of
+  the repertoire or until the opponent left it, ✗ "You left your prep: 3.♘c3, not 3.d4" (the engine's mark if it
+  finds the move worse), – no prep; right, the result as a pill (Won · Draw · Lost) and the colour played. A
+  "To settle" tag marks the games behind a decision, "Back in your review" a lapse met once. A game through a worked
+  line says it.
 - **Review due**: hero = "Review", "15 positions" → **"Start"**.
 - **Else**: hero = weak opening 1 → "Work on it"; the others to work sit in the row "More weak openings".
 - **Nothing left**: hero = "Nothing to do now" → "Browse your repertoire".

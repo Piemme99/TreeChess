@@ -27,6 +27,7 @@ import { COLOURS, FONT_FAMILY, raised, REPERTOIRE, SPRING, tile, ZOOM } from '..
 import { Toast } from '../workshop/Toast';
 import { useToast } from '../workshop/useToast';
 import { useWorkshopFont } from '../workshop/useWorkshopFont';
+import { dayTally, openingOutcome, type OpeningOutcome } from './dayGames';
 import { homeHero } from './hero';
 import { ImportScreen, SignInScreen } from './ImportScreen';
 import { SourceProvider } from '../source/SourceContext';
@@ -117,7 +118,7 @@ function Home({ onForget, syncing, synced, syncError }: { onForget: () => void; 
           </Hero>
         )}
         {hero === 'games' && (
-          <Hero title={`${dayGames.length} new ${dayGames.length === 1 ? 'game' : 'games'}`} facts={judging ? 'The engine is judging your moves…' : `${waiting} to settle`}>
+          <Hero title={`${dayGames.length} new ${dayGames.length === 1 ? 'game' : 'games'}`} facts={<DayFacts games={dayGames} waiting={waiting} judging={judging} />}>
             {/* Le bouton avant la liste : avec dix parties, il passerait sous l'écran du téléphone. */}
             {!judging && waiting > 0 && <Action to={checkHref}>Check them</Action>}
             <ul className="flex flex-col">
@@ -312,42 +313,78 @@ function WeakOpenings({ label, summary, ...props }: Parameters<typeof PriorityLi
   );
 }
 
-/** Une partie du jour en une ligne : préparation suivie, écart du joueur, ou ligne nouvelle de l'adversaire. */
+const RESULT: Record<PlayedGame['score'], { label: string; bg: string; fg: string }> = {
+  1: { label: 'Won', bg: REPERTOIRE, fg: 'white' },
+  0.5: { label: 'Draw', bg: COLOURS.sand, fg: COLOURS.leaf },
+  0: { label: 'Lost', bg: COLOURS.terracotta, fg: 'white' },
+};
+
+const OUTCOME: Record<OpeningOutcome, { icon: string; colour: string }> = {
+  followed: { icon: '✓', colour: REPERTOIRE },
+  'opponent-left': { icon: '✓', colour: REPERTOIRE },
+  'player-left': { icon: '✗', colour: COLOURS.terracotta },
+  'no-prep': { icon: '–', colour: COLOURS.leafSoft },
+};
+
+function DayFacts({ games, waiting, judging }: { games: readonly CheckedGame[]; waiting: number; judging: boolean }) {
+  const { won, drawn, lost, prepFollowed } = dayTally(games);
+  const results = [won && `${won} won`, drawn && `${drawn} drawn`, lost && `${lost} lost`].filter(Boolean).join(', ');
+  return (
+    <>
+      {results} · prep followed in {prepFollowed} of {games.length}
+      <span className="block">{judging ? 'The engine is judging your moves…' : `${waiting} to settle`}</span>
+    </>
+  );
+}
+
+/** Une partie du jour : à gauche l'issue de l'ouverture, à droite le résultat, chacun lisible d'un coup d'œil en colonne. */
 function GameLine({ checked, step, deviation, table, worked, lived }: { checked: CheckedGame; step?: SessionStep; deviation?: SessionStep; table: OpeningTable | null; worked: readonly WorkedLine[]; lived: readonly CheckedGame[] }) {
   const { game, check } = checked;
   const reached = check.kind === 'followed' ? check.plies : check.ply + 1;
   const name = openingName(table, game.moves.slice(0, Math.max(reached, 2)));
   const line = worked.find((candidate) => candidate.side === game.side && game.playedAt > candidate.since && isThrough(game, candidate.path));
+  const outcome = openingOutcome(check);
   const judgement = deviation?.verdict?.judgement;
   const mark = check.kind === 'left' && judgement ? JUDGEMENT_MARK[judgement] : '';
   const played = check.kind === 'followed' ? '' : figurineMove(check.played, check.ply + 1);
-  const left = check.kind === 'left' ? `you played ${played}${mark}, not ${figurineMove(check.planned[0], check.ply + 1)}` : '';
-  // ! une erreur à trancher, ? un coup adverse sans réponse, · un écart qui n'attend rien, ✓ la préparation suivie.
-  const [icon, colour, text] =
+  const [label, detail] =
     check.kind === 'followed'
-      ? ['✓', REPERTOIRE, check.plies ? `prep followed to move ${Math.ceil(check.plies / 2)}` : 'no prep here']
+      ? check.plies ? ['Prep followed', ` to move ${Math.ceil(check.plies / 2)}`] : ['No prep here', '']
       : check.kind === 'left'
-        ? step
-          ? ['!', COLOURS.terracotta, left]
-          : ['·', COLOURS.leafSoft, deviation ? left : `${left} · back in your review`]
-        : step
-          ? ['?', COLOURS.terracotta, `${played}, no answer yet`]
-          : ['·', COLOURS.leafSoft, `new line ${played}`];
+        ? ['You left your prep', `: ${played}${mark}, not ${figurineMove(check.planned[0], check.ply + 1)}`]
+        : ['Prep followed', ` until ${played}${step ? ', no answer yet' : ''}`];
+  const result = RESULT[game.score];
+  const { icon, colour } = OUTCOME[outcome];
   return (
-    <li className="flex flex-col py-2" style={{ borderTop: `1px solid ${COLOURS.sand}` }}>
-      <span className="flex items-baseline gap-2 text-[15px]">
-        <span aria-hidden="true" className="w-4 shrink-0 font-extrabold" style={{ color: colour }}>
-          {icon}
+    <li className="flex items-start gap-2.5 py-3" style={{ borderTop: `1px solid ${COLOURS.sand}` }}>
+      <span aria-hidden="true" className="w-4 shrink-0 text-center text-[16px] font-extrabold leading-snug" style={{ color: colour }}>
+        {icon}
+      </span>
+      <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+        <span className="text-[15px] font-bold leading-snug">{name}</span>
+        <span className="text-[14px] leading-snug">
+          <span className="font-semibold" style={{ color: colour }}>{label}</span>
+          {detail}
         </span>
-        <span className="min-w-0">
-          <span className="font-bold">{name}</span> <span style={{ color: COLOURS.leafSoft }}>· {game.side === 'w' ? 'White' : 'Black'} · {game.score === 1 ? 'won' : game.score === 0 ? 'lost' : 'draw'}</span>
-          <span className="block text-[14px]">
-            {text}
+        {(step || (check.kind === 'left' && !deviation)) && (
+          <span className="mt-0.5 flex text-[13px]" style={{ color: COLOURS.leafSoft }}>
+            {step ? (
+              <span className="rounded-full px-2 py-px text-[12px] font-bold" style={{ background: COLOURS.terracotta, color: 'white' }}>
+                To settle
+              </span>
+            ) : (
+              'Back in your review'
+            )}
           </span>
-          {line && <WorkedTag line={line} adherence={adherence(lived, line)} />}
+        )}
+        {line && <WorkedTag line={line} adherence={adherence(lived, line)} />}
+      </span>
+      <span className="mt-0.5 flex w-12 shrink-0 flex-col items-center gap-1 text-[12px]">
+        <span className="w-full rounded-full py-0.5 text-center font-bold" style={{ background: result.bg, color: result.fg }}>
+          {result.label}
         </span>
+        <span style={{ color: COLOURS.leafSoft }}>{game.side === 'w' ? 'White' : 'Black'}</span>
       </span>
     </li>
   );
 }
-
