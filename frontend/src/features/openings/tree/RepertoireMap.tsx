@@ -247,7 +247,7 @@ export function RepertoireMap({ root: drawn, side, selected, onSelect, focus, lo
                 stroke={to.node.ghost ? COLOURS.kumquatDeep : emphasis === 'trail' ? COLOURS.leaf : to.node.stub ? COLOURS.sand : COLOURS.leafSoft}
                 strokeOpacity={emphasis === 'faded' ? 0.2 : emphasis === 'trail' || to.node.stub || to.node.ghost ? 1 : 0.55}
                 strokeWidth={to.node.ghost ? 1.8 : emphasis === 'trail' ? Math.max(4, width) : width}
-                strokeDasharray={to.node.stub && emphasis !== 'trail' ? '3 4' : to.node.ghost ? '5 4' : undefined}
+                strokeDasharray={to.node.stub ? '3 4' : to.node.ghost ? '5 4' : undefined}
                 strokeLinecap="round"
               />
             );
@@ -315,7 +315,7 @@ export function RepertoireMap({ root: drawn, side, selected, onSelect, focus, lo
 
 const FOCUS_STYLE = `
   [data-faded] { opacity: 0.35; transition: opacity 150ms; }
-  [data-faded]:hover, [data-faded]:focus-within { opacity: 1; }
+  [data-faded]:hover { opacity: 1; }
   [role='treeitem']:focus { outline: none; }
   [role='treeitem']:focus-visible > rect.pill, [data-unfold]:focus-visible > rect { stroke: ${COLOURS.kumquatDeep}; stroke-width: 3.5px; stroke-dasharray: none; }
 `;
@@ -435,7 +435,7 @@ function Pill({ placed, side, selected, emphasis, onClick, onDoubleClick, onOpen
       onPointerLeave={onLeave}
     >
       <rect x={-width / 2 - 4} y={-ROW / 2 + 1} width={width + 8} height={ROW - 2} fill="transparent" />
-      {/* Un anneau autour du nœud choisi : le vert foncé seul se confondait avec les badges de priorité. */}
+      {/* Le vert foncé seul ne suffit pas : au bout d'un chemin du même vert, la pastille s'y fondait. */}
       {selected && <rect x={-width / 2 - 4.5} y={-h / 2 - 4.5} width={width + 9} height={h + 9} rx={h / 2 + 4.5} fill="none" stroke={COLOURS.leaf} strokeWidth={2} />}
       <rect
         className="pill"
