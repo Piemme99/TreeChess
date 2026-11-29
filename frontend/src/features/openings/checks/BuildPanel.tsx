@@ -1,7 +1,6 @@
 import { motion } from 'framer-motion';
 import { useMemo, type ReactNode } from 'react';
 import { draftLines, type DraftMove } from '../domain/addition';
-import { winChance } from '../domain/diagnosis';
 import { evaluationWords, figurineLine, figurineMove, formatCp } from '../domain/notation';
 import { isPlayerMove } from '../domain/openingTree';
 import { formatPercent } from '../flame/format';
@@ -227,12 +226,9 @@ function useLastJudgement(builder: Builder): Judgement | null {
 }
 
 function CandidateTable({ builder, candidates, onPoint, compact, planned }: { builder: Builder; candidates: Candidates; onPoint: (san: string | null) => void; compact: boolean; planned: ReadonlySet<string> }) {
-  const { rows, costly, here, explorer, pool } = candidates;
+  const { rows, costly, explorer, pool } = candidates;
   const poolLabel = usePoolLabel(pool);
   const engineFailed = useEngineFailed();
-  // La barre dit ce que vaut la position avec le meilleur coup du tableau : le même chiffre que sa ligne.
-  const engineRow = rows.filter((row) => row.engine && row.cp !== undefined)[0];
-  const bestCp = builder.playerToMove ? engineRow?.cp : undefined;
   const ply = builder.path.length + 1;
   const side = builder.origin.side === 'w' ? 'White' : 'Black';
   const all = [...rows, ...costly];
@@ -254,7 +250,7 @@ function CandidateTable({ builder, candidates, onPoint, compact, planned }: { bu
         <span className="whitespace-nowrap">{builder.playerToMove ? 'Your move' : 'Their move'}</span>
         <span className="ml-auto flex items-center gap-1.5 whitespace-nowrap">
           Engine
-          <EvalBar cp={bestCp ?? here?.cp} side={builder.origin.side} failed={engineFailed} />
+          <EngineValue cp={candidates.value?.cp} side={builder.origin.side} failed={engineFailed} />
         </span>
       </span>
       {explorer === 'missing' && <Muted>Lichess stats need a token (VITE_LICHESS_TOKEN in frontend/.env.local): engine and your games only.</Muted>}
@@ -445,26 +441,16 @@ function ShareBar({ share }: { share: number | undefined }) {
   );
 }
 
-/** La position vue par le moteur, comme la barre de Lichess, mais du côté du joueur : la part claire est sa chance. */
-function EvalBar({ cp: whiteCp, side, failed }: { cp: number | undefined; side: Side; failed: boolean }) {
+/** Ce que vaut la position, du côté du joueur ; la barre à côté de l'échiquier la montre en camps. */
+function EngineValue({ cp: whiteCp, side, failed }: { cp: number | undefined; side: Side; failed: boolean }) {
   // Du côté du joueur : un « −0.2 » lu par un joueur des Noirs doit vouloir dire « moins bien pour moi ».
   const cp = whiteCp === undefined ? undefined : side === 'w' ? whiteCp : -whiteCp;
-  const white = cp === undefined ? 0.5 : winChance(cp);
   return (
-    <span className="flex items-center gap-1.5" title={cp === undefined ? 'Engine: looking…' : `Engine, for you: ${formatCp(cp)}`}>
-      <span className="relative h-2.5 w-20 overflow-hidden rounded-full" style={{ background: COLOURS.leaf }}>
-        <motion.span
-          className="absolute inset-y-0 left-0 rounded-full"
-          style={{ background: COLOURS.cream }}
-          animate={{ width: `${white * 100}%` }}
-          transition={SPRING}
-        />
-      </span>
-      <span className="whitespace-nowrap tabular-nums">{cp === undefined ? (failed ? '—' : '…') : `${formatCp(cp)} (${evaluationWords(cp)})`}</span>
+    <span className="whitespace-nowrap tabular-nums" title={cp === undefined ? 'Engine: looking…' : `Engine, for you: ${formatCp(cp)}`}>
+      {cp === undefined ? (failed ? '—' : '…') : `${formatCp(cp)} (${evaluationWords(cp)})`}
     </span>
   );
 }
-
 
 function Move({ children }: { children: ReactNode }) {
   return <span className="whitespace-nowrap">{children}</span>;

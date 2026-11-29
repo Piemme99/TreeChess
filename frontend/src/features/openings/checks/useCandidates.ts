@@ -37,6 +37,8 @@ export interface Candidates {
   costly: Candidate[];
   /** Ce que vaut la position courante et le coup que jouerait le moteur. */
   here?: Evaluation & { san: string | null };
+  /** Ce que vaut la position : au trait du joueur, avec le meilleur coup du tableau, le même chiffre que sa ligne. */
+  value?: Evaluation;
   explorer: 'missing' | 'asking' | 'failed' | 'sign-in' | 'ready';
   /** D'où viennent les statistiques : les forts joueurs (coups du joueur) ou son niveau (réponses adverses). */
   pool: 'strong' | 'level';
@@ -108,10 +110,12 @@ export function useCandidates(builder: Builder): Candidates {
   const all = evaluated.map((row) => ({ ...row, engine: top === undefined ? row.engine : forMover(row.cp!) >= top - 5 }));
   // On ne recommande pas un coup moyen ou mauvais ; l'adversaire, lui, peut jouer ce qu'il veut.
   const costly = playerToMove ? all.filter((row) => row.judgement) : [];
+  const engineRow = playerToMove ? all.findIndex((row) => row.engine && row.cp !== undefined && !costly.includes(row)) : -1;
   return {
     rows: all.filter((row) => !costly.includes(row)),
     costly,
     here: here && { ...here, san: engineSan },
+    value: engineRow >= 0 ? evaluations.get(base[engineRow].fen) : here,
     explorer: explorer === undefined ? 'asking' : typeof explorer === 'string' ? explorer : 'ready',
     pool,
   };

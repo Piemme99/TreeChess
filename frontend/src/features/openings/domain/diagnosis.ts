@@ -3,6 +3,8 @@ import { Chess } from 'chess.js';
 export interface Evaluation {
   /** Centipions du point de vue des Blancs ; un mat vaut ±MATE_CP. */
   cp: number;
+  /** Les coups avant le mat, signés comme `cp` (positif : les Blancs matent) ; 0 sur une position déjà matée. */
+  mate?: number;
   /** Meilleur coup en UCI, absent en fin de partie. */
   best?: string;
 }

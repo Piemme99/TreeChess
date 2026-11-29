@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
+import { WithEvalBar } from '../board/EvalBar';
 import { PlayableBoard } from '../board/PlayableBoard';
 import { draftLines, draftMoves, type AddedMove } from '../domain/addition';
 import type { PlayedGame } from '../domain/playedGame';
@@ -104,7 +105,9 @@ export function BuildSession({ origin, games, repertoire, onAccept, onCancel, ch
         aria-label="Position"
         className={`flex flex-col gap-3 self-start ${stacked ? `-mx-2 lg:mx-auto lg:w-full lg:max-w-[16rem] ${SPLIT_BOARD}` : `lg:sticky ${nested ? 'lg:top-20' : 'lg:top-6'}`}`}
       >
-        <PlayableBoard path={builder.path} flipped={origin.side === 'b'} arrows={arrows} suggestions={suggestions} onMove={builder.play} />
+        <WithEvalBar evaluation={candidates.value} flipped={origin.side === 'b'}>
+          <PlayableBoard path={builder.path} flipped={origin.side === 'b'} arrows={arrows} suggestions={suggestions} onMove={builder.play} />
+        </WithEvalBar>
         <p className={`flex-wrap justify-center gap-x-3 gap-y-0.5 px-1 text-[11px] font-semibold ${stacked ? 'hidden lg:flex' : 'flex'}`} style={{ color: ARROW.neutral.colour }}>
           <Swatch colour={ARROW.repertoire.colour}>repertoire</Swatch>
           {engine && <Swatch colour={ARROW.engine.colour}>engine{agree && ' · your move'}</Swatch>}

@@ -26,6 +26,8 @@ named there may since have moved or gone; the layout below is the current one.
   - `addition.ts` — the moves a player played to build an addition, and the repertoire grown by them.
   - `judgement.ts` — a move graded like on Lichess (?!, ?, ??) from two evaluations.
   - `diagnosis.ts` — an engine evaluation, its winning chances (Lichess formula), UCI to SAN.
+  - `evalBar.ts` — the evaluation bar beside the board (Practice review, building a line): filled on the winning
+    chances, the lead written without sign at the end of the side ahead, like Chess.com.
   - `preparation.ts` — the Lichess explorer stats and the source of a repertoire move.
   - `level.ts` — the explorer level from the player's rating; `practice.ts` — the practice opponent's reply and
     when a practice game stops, what it leaves to settle; `analysis.ts` — the engine's judgement of each move of the player's in a game.
