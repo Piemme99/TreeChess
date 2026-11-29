@@ -20,6 +20,7 @@ import { lapseOf, opponentTurn, pastLastMove, practiceStep, reviewStart, startin
 import { gamesUntil } from '../domain/replay';
 import type { Repertoire } from '../domain/repertoire';
 import { ArrowBoard, type BoardArrow } from '../board/ArrowBoard';
+import { WithEvalBar } from '../board/EvalBar';
 import { useEvaluations } from '../services/engine';
 import { explore, lichessSignInUrl, useExplorerSignIn } from '../services/explorer';
 import { replayLine } from '../position/replay';
@@ -327,7 +328,9 @@ function PracticeReview({ side, path, from, end, repertoire, habits, day, onAdd,
       <div ref={boardRef} className={`flex scroll-mt-16 flex-col gap-2 ${BOARD_CELL}`}>
         <LineName path={path.slice(0, shown)} />
         <div className="-mx-2 lg:mx-0">
-          <ArrowBoard path={path.slice(0, shown)} flipped={side === 'b'} arrows={boardArrows} />
+          <WithEvalBar evaluation={evaluations.get(fens[shown])} flipped={side === 'b'} blind={blind}>
+            <ArrowBoard path={path.slice(0, shown)} flipped={side === 'b'} arrows={boardArrows} />
+          </WithEvalBar>
         </div>
         <MoveStrip path={path} shown={shown} badgesOf={badgesOf} onShow={setShown} />
         {shown > 0 && <ShownMove side={side} path={path} ply={shown - 1} badges={badgesOf(shown - 1)} evaluation={evaluations.get(fens[shown])} arrow={arrow} blind={blind} />}

@@ -17,7 +17,7 @@ const queue: Job[] = [];
 let worker: Worker | null = null;
 let ready = false;
 let running: Job | null = null;
-let last: { cp: number } | null = null;
+let last: { cp: number; mate?: number } | null = null;
 
 // Un téléphone qui ne fait pas tourner le build multithread ne le dit pas : sans réponse à `uci` dans ce délai,
 // on le déclare absent plutôt que de laisser « … » pour toujours.
@@ -58,13 +58,14 @@ function boot() {
       const match = data.match(/score (cp|mate) (-?\d+)/);
       if (match) {
         const value = Number(match[2]);
-        last = { cp: match[1] === 'cp' ? value : value > 0 ? MATE_CP : -MATE_CP };
+        last = match[1] === 'cp' ? { cp: value } : { cp: value > 0 ? MATE_CP : -MATE_CP, mate: value };
       }
     } else if (data.startsWith('bestmove') && running) {
       const job = running;
       running = null;
       const white = job.fen.split(' ')[1] === 'w' ? 1 : -1;
-      const evaluation = { cp: (last?.cp ?? 0) * white, best: data.split(' ')[1] };
+      const evaluation: Evaluation = { cp: (last?.cp ?? 0) * white, best: data.split(' ')[1] };
+      if (last?.mate !== undefined) evaluation.mate = last.mate * white;
       last = null;
       // Une recherche arrêtée n'a pas atteint sa profondeur : elle ne vaut pas d'être gardée.
       if (!job.cancelled) {
@@ -90,7 +91,7 @@ function pump() {
 // Une partie finie n'a pas besoin du moteur, et Stockfish répond mal sur une position sans coup légal.
 function terminal(fen: string): Evaluation | null {
   const chess = new Chess(fen);
-  if (chess.isCheckmate()) return { cp: chess.turn() === 'w' ? -MATE_CP : MATE_CP };
+  if (chess.isCheckmate()) return { cp: chess.turn() === 'w' ? -MATE_CP : MATE_CP, mate: 0 };
   if (chess.isDraw() || chess.isStalemate()) return { cp: 0 };
   return null;
 }
@@ -115,8 +116,9 @@ function fromCloud(fen: string): Promise<Evaluation | null> {
     if (!response?.ok) return null;
     const pv = ((await response.json().catch(() => null)) as CloudAnswer | null)?.pvs?.[0];
     if (!pv) return null;
-    const cp = pv.mate !== undefined ? (pv.mate > 0 ? MATE_CP : -MATE_CP) : (pv.cp ?? 0);
-    return { cp, best: standardCastling(fen, pv.moves.split(' ')[0]) };
+    const best = standardCastling(fen, pv.moves.split(' ')[0]);
+    if (pv.mate !== undefined) return { cp: pv.mate > 0 ? MATE_CP : -MATE_CP, mate: pv.mate, best };
+    return { cp: pv.cp ?? 0, best };
   };
   const next = cloudChain.then(ask, ask);
   cloudChain = next.catch(() => null);
