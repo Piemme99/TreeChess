@@ -138,7 +138,8 @@ JWT routes run under a 30 s request timeout, except `POST /api/v2/games/import`.
 
 ### 3.2 Player state (`internal/handlers/player_state.go`)
 
-One JSON value per key, per user, in `player_state.state`. Accepted keys: `additions`, `ignored-checks`,
+One JSON value per key, per user, in `player_state.state`. Accepted keys: `additions`, `causes` (the cause named for
+a game's decisive error, `{"lichess:abc": "clock"}`), `ignored-checks`,
 `kept-moves`, `removals`, `review`, `worked` (any other is 400). The body must be valid JSON and at most 1 MiB
 (413 beyond). A PUT replaces that key only (`state || jsonb_build_object(key, value)`), so two pages writing two keys
 do not overwrite each other. What each value means is in the openings README.

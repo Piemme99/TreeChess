@@ -321,6 +321,17 @@ player plays a move on the board ("✓ 3.♘xe5: you found your move", or "3.d4 
 Once per position, and only in the task: browsing the tree shows the card at once.
 Finding it changes nothing in Review: the game already counted the lapse.
 
+**Then the decisive error** (2026-12-06, brick 2 of #340, `checks/errorSteps.ts`). After the opening steps, one
+screen per new game (the last day played, as on Home) that is serious, not won, already analysed (`analysis/`) and
+whose decisive error has no cause yet, the latest game first; the bar says "1 of 2 · decisive error". The position
+before the error, the player to move, no arrow: "Move 34 · you had 1:21, you took 0:25 · Find a better move". The
+player plays a move on the board, or "Show me"; then the move played (terracotta arrow) and the engine's (kumquat),
+the winning chances before and after, what the opponent had after the move played (the engine's reply), the cause in
+one tap (Didn't look · Miscalculated · Misjudged · Didn't know · Clock, stored under `causes`, with Undo), and "Play it
+out on Lichess" (the game itself at that move for a Lichess game, the analysis board at the position for Chess.com).
+"Skip for now" leaves it without a cause: like any undecided check, it is let go once a newer day of games comes. A
+game still being analysed makes no step; the summary says it ("1 game is still being analysed").
+
 ### Screen 4 — Weak opening (use 1)
 
 The tree with `?task=weak&side=…&line=…`: the card (the score in large, the average and the games in small, "Prepare

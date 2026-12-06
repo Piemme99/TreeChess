@@ -2,6 +2,9 @@ import { MotionConfig } from 'framer-motion';
 import { useCallback, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router';
 import { BuildSession } from '../checks/BuildSession';
+import { DecisiveErrorStep } from '../checks/DecisiveErrorStep';
+import { CAUSES } from '../checks/errorSteps';
+import { useErrorSession } from '../checks/useErrorSession';
 import { originAt } from '../checks/useBuilder';
 import type { AddedMove, Addition } from '../domain/addition';
 import { levelLabel } from '../domain/level';
@@ -76,6 +79,10 @@ export function TreePage() {
   const { building, buildPath, build, follow, showLines, habits, shownPreview } = useBuilding({ walk, known, day: replay.day, toTop });
   const check = useCheckSession({ ...replayed, active: task === 'check', maps, walk, day: replay.day, show, pin, build, toTop });
   const { session, current } = check;
+  // Les nouvelles parties, celles du dernier jour joué comme sur Home : leurs erreurs décisives suivent les ouvertures.
+  const dayKeys = useMemo(() => (replay.index ? replayed.lived.filter(({ game }) => game.playedAt === replay.day).map(({ key }) => key) : []), [replayed.lived, replay.index, replay.day]);
+  const errors = useErrorSession(task === 'check' && check.over, dayKeys);
+  const errorStep = task === 'check' && check.over ? errors.current : undefined;
   const weak = useWeakTask({ active: task === 'weak', priorities, asked, walk, setParams, toTop });
   const scan = useGaps(repertoires, task === 'gap');
   const gapTask = useGapTask({ active: task === 'gap', scan, asked, walk, setParams, toTop });
@@ -192,7 +199,18 @@ export function TreePage() {
   };
   const header =
     task === 'check' ? (
-      <TaskBar title="Check" progress={check.over ? 'done' : session && current ? `${check.position} of ${session.queue.length} · as ${current.side === 'w' ? 'White' : 'Black'}` : undefined} />
+      <TaskBar
+        title="Check"
+        progress={
+          errorStep
+            ? `${errors.position} of ${errors.total} · decisive error`
+            : check.over
+              ? 'done'
+              : session && current
+                ? `${check.position} of ${session.queue.length} · as ${current.side === 'w' ? 'White' : 'Black'}`
+                : undefined
+        }
+      />
     ) : task === 'weak' ? (
       <TaskBar title="Weak opening" progress={weak.prepared ? 'done' : priorities.length ? `${weak.rank} of ${priorities.length}` : undefined} />
     ) : task === 'gap' ? (
@@ -200,8 +218,12 @@ export function TreePage() {
     ) : (
       <PageHeader wide replay={{ ...replay, reset, next: nextDay }} />
     );
-  const done = check.over ? (
-    <CheckSummary started={session !== null} settled={check.settled} skipped={check.skipped} returned={session?.returned ?? 0} left={steps.length} />
+  const done = check.over && errors.reading ? (
+    <p role="status" className="mx-auto mt-6 max-w-[30rem] px-1 text-[15px]" style={{ color: COLOURS.leafSoft }}>
+      The engine is reading your last games for their decisive error…
+    </p>
+  ) : check.over ? (
+    <CheckSummary started={session !== null} settled={check.settled} skipped={check.skipped} returned={session?.returned ?? 0} left={steps.length} errors={errors} />
   ) : weak.prepared !== null ? (
     <PreparedSummary moves={weak.prepared.moves} line={weak.prepared.line} onNext={weak.next} />
   ) : gapTask.prepared !== null ? (
@@ -216,7 +238,24 @@ export function TreePage() {
         {header}
         {task === 'weak' && weak.priority && !weak.onLine && !building && !done && <WeakWayBack rank={weak.rank} onBack={() => weak.goTo(weak.rank)} onNext={weak.next} />}
         {task === 'gap' && gapTask.gap && !gapTask.onLine && !building && !done && <WeakWayBack what="gap" rank={gapTask.rank} onBack={() => gapTask.goTo(gapTask.rank)} onNext={gapTask.next} />}
-        {done ? (
+        {errorStep ? (
+          <main>
+            <DecisiveErrorStep
+              key={errorStep.key}
+              step={errorStep}
+              wide={wide}
+              onCause={(cause) => {
+                errors.onCause(errorStep, cause);
+                toTop();
+                show({ text: `Cause noted: ${CAUSES.find((entry) => entry.cause === cause)!.label.toLowerCase()}`, undo: () => errors.onUndo(errorStep) });
+              }}
+              onSkip={() => {
+                errors.onSkip(errorStep);
+                toTop();
+              }}
+            />
+          </main>
+        ) : done ? (
           <main className="px-4">{done}</main>
         ) : wide ? (
           <main className="mx-auto flex max-w-[84rem] flex-col gap-4 px-8 pt-5 min-[100rem]:max-w-[160rem]">
@@ -256,7 +295,7 @@ export function TreePage() {
             </div>
           </main>
         )}
-        {!wide && !building && !done && (
+        {!wide && !building && !done && !errorStep && (
           <BottomBar onStart={path.length ? () => walk.walk([]) : undefined} onBack={path.length ? walk.back : undefined} onForward={asking ? undefined : walk.forward} onEnd={asking ? undefined : walk.toEnd} />
         )}
         <Toast toast={toast} onClose={close} />
