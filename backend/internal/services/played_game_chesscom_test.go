@@ -3,6 +3,7 @@ package services
 import (
 	"context"
 	"errors"
+	"fmt"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -25,7 +26,7 @@ const chesscomPGN = `[Event "Live Chess"]
 
 func chesscomGame(timeClass, white, black, whiteResult, blackResult string) ChesscomGame {
 	return ChesscomGame{
-		UUID: "uuid-1", PGN: chesscomPGN, TimeClass: timeClass, Rules: "chess", EndTime: 1767225600,
+		UUID: "uuid-1", PGN: chesscomPGN, TimeControl: "180+2", TimeClass: timeClass, Rules: "chess", EndTime: 1767225600,
 		White: chesscomPlayer{Username: white, Rating: 1163, Result: whiteResult},
 		Black: chesscomPlayer{Username: black, Rating: 1190, Result: blackResult},
 	}
@@ -34,8 +35,81 @@ func chesscomGame(timeClass, white, black, whiteResult, blackResult string) Ches
 func TestPlayedGameFromChesscom_ReadsTheMovesOfThePGN(t *testing.T) {
 	game, ok := PlayedGameFromChesscom(chesscomGame("blitz", "Piemme78", "rival", "win", "resigned"), "piemme78")
 	require.True(t, ok)
-	assert.Equal(t, models.FullGame{Source: "chesscom", SourceID: "uuid-1", Color: "white", Moves: "e4 c5 Nf3 d6 d4 cxd4 Nxd4", Score: 1, Rating: game.Rating, PlayedAt: "2026-01-01"}, game)
+	assert.Equal(t, "e4 c5 Nf3 d6 d4 cxd4 Nxd4", game.Moves)
+	assert.Equal(t, "white", game.Color)
+	assert.Equal(t, 1.0, game.Score)
+	assert.Equal(t, "2026-01-01", game.PlayedAt)
 	assert.Equal(t, 1163, *game.Rating)
+	assert.Equal(t, 1190, *game.OpponentRating)
+	assert.Equal(t, "blitz", *game.Speed)
+	assert.Nil(t, game.Clocks, "the last two moves have no clock")
+}
+
+func TestPlayedGameFromChesscom_KeepsEveryPlyWithItsClock(t *testing.T) {
+	cycle := []string{"Nf3", "Nf6", "Ng1", "Ng8"}
+	var pgn strings.Builder
+	pgn.WriteString("[Event \"Live Chess\"]\n[TimeControl \"600\"]\n\n")
+	want := make([]int, 0, 100)
+	for ply := 0; ply < 100; ply++ {
+		if ply%2 == 0 {
+			fmt.Fprintf(&pgn, "%d. ", ply/2+1)
+		} else {
+			fmt.Fprintf(&pgn, "%d... ", ply/2+1)
+		}
+		seconds := 600 - ply*3
+		fmt.Fprintf(&pgn, "%s {[%%clk 0:%02d:%02d.5]} ", cycle[ply%4], seconds/60, seconds%60)
+		want = append(want, seconds*100+50)
+	}
+	pgn.WriteString("1/2-1/2")
+	game := chesscomGame("rapid", "Piemme78", "rival", "repetition", "repetition")
+	game.PGN = pgn.String()
+	played, ok := PlayedGameFromChesscom(game, "Piemme78")
+	require.True(t, ok)
+	assert.Len(t, strings.Fields(played.Moves), 100)
+	assert.Equal(t, want, played.Clocks)
+}
+
+func TestPlayedGameFromChesscom_ImportsAPGNWithoutClocks(t *testing.T) {
+	game := chesscomGame("rapid", "Piemme78", "rival", "win", "resigned")
+	game.PGN = "1. e4 e5 2. Nf3 (2. f4 {[%clk 0:09:00]} exf4) 2... Nc6 1-0"
+	played, ok := PlayedGameFromChesscom(game, "Piemme78")
+	require.True(t, ok)
+	assert.Equal(t, "e4 e5 Nf3 Nc6", played.Moves)
+	assert.Nil(t, played.Clocks)
+}
+
+func TestPlayedGameFromChesscom_ReadsTheTimeControl(t *testing.T) {
+	cases := map[string][2]int{"600": {600, 0}, "900+10": {900, 10}, "180+2": {180, 2}}
+	for control, want := range cases {
+		game := chesscomGame("rapid", "Piemme78", "rival", "win", "resigned")
+		game.TimeControl = control
+		played, ok := PlayedGameFromChesscom(game, "Piemme78")
+		require.True(t, ok, control)
+		require.NotNil(t, played.Initial, control)
+		assert.Equal(t, want, [2]int{*played.Initial, *played.Increment}, control)
+	}
+	game := chesscomGame("rapid", "Piemme78", "rival", "win", "resigned")
+	game.TimeControl = "1/86400"
+	played, _ := PlayedGameFromChesscom(game, "Piemme78")
+	assert.Nil(t, played.Initial)
+}
+
+func TestPlayedGameFromChesscom_SaysHowTheGameEnded(t *testing.T) {
+	cases := []struct{ white, black, termination string }{
+		{"win", "checkmated", "checkmate"},
+		{"resigned", "win", "resignation"},
+		{"timeout", "win", "time"},
+		{"win", "abandoned", "abandonment"},
+		{"agreed", "agreed", "draw"},
+		{"timevsinsufficient", "timevsinsufficient", "draw"},
+		{"stalemate", "stalemate", "draw"},
+		{"win", "lose", "other"},
+	}
+	for _, c := range cases {
+		played, ok := PlayedGameFromChesscom(chesscomGame("rapid", "Piemme78", "rival", c.white, c.black), "Piemme78")
+		require.True(t, ok, c.white+" "+c.black)
+		assert.Equal(t, c.termination, *played.Termination, c.white+" "+c.black)
+	}
 }
 
 func TestPlayedGameFromChesscom_KeepsBlitzAndRapid_LeavesBulletAndDailyOut(t *testing.T) {

@@ -7,7 +7,9 @@ import (
 	"fmt"
 	"net/http"
 	"net/url"
+	"math"
 	"regexp"
+	"strconv"
 	"strings"
 	"time"
 
@@ -37,6 +39,7 @@ const standardStart = "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1"
 type ChesscomGame struct {
 	UUID         string         `json:"uuid"`
 	PGN          string         `json:"pgn"`
+	TimeControl  string         `json:"time_control"`
 	TimeClass    string         `json:"time_class"`
 	Rules        string         `json:"rules"`
 	EndTime      int64          `json:"end_time"`
@@ -58,12 +61,12 @@ func PlayedGameFromChesscom(game ChesscomGame, username string) (models.FullGame
 		return models.FullGame{}, false
 	}
 	var color string
-	var player chesscomPlayer
+	var player, opponent chesscomPlayer
 	switch {
 	case strings.EqualFold(game.White.Username, username):
-		color, player = "white", game.White
+		color, player, opponent = "white", game.White, game.Black
 	case strings.EqualFold(game.Black.Username, username):
-		color, player = "black", game.Black
+		color, player, opponent = "black", game.Black, game.White
 	default:
 		return models.FullGame{}, false
 	}
@@ -73,18 +76,61 @@ func PlayedGameFromChesscom(game ChesscomGame, username string) (models.FullGame
 	} else if chesscomDraws[player.Result] {
 		score = 0.5
 	}
-	full := models.FullGame{Source: "chesscom", SourceID: game.UUID, Color: color, Score: score}
-	return completeGame(full, movesOfPGN(game.PGN), nil, player.Rating, 0, time.Unix(game.EndTime, 0))
+	full := models.FullGame{
+		Source:      "chesscom",
+		SourceID:    game.UUID,
+		Color:       color,
+		Score:       score,
+		Speed:       &game.TimeClass,
+		Termination: chesscomTermination(game.White.Result, game.Black.Result),
+	}
+	full.Initial, full.Increment = chesscomTimeControl(game.TimeControl)
+	sans, clocks := movesOfPGN(game.PGN)
+	return completeGame(full, sans, clocks, player.Rating, opponent.Rating, time.Unix(game.EndTime, 0))
 }
 
-var (
-	pgnComment   = regexp.MustCompile(`\{[^}]*\}`)
-	pgnVariation = regexp.MustCompile(`\([^()]*\)`)
-	pgnNumber    = regexp.MustCompile(`^\d+\.+`)
-)
+// chesscomTimeControl lit « 600 » (10+0) ou « 900+10 » (15+10), en secondes ; nil pour une cadence par coup (« 1/86400 »).
+func chesscomTimeControl(control string) (*int, *int) {
+	base, extra, hasIncrement := strings.Cut(control, "+")
+	initial, err := strconv.Atoi(base)
+	if err != nil {
+		return nil, nil
+	}
+	increment := 0
+	if hasIncrement {
+		if increment, err = strconv.Atoi(extra); err != nil {
+			return nil, nil
+		}
+	}
+	return &initial, &increment
+}
 
-// movesOfPGN rend les coups en SAN du PGN d'une partie, sans en-têtes, horloges, lignes secondaires, numéros ni résultat.
-func movesOfPGN(pgn string) []string {
+// chesscomTermination se lit dans le résultat du perdant, ou de l'un des deux joueurs pour une nulle.
+func chesscomTermination(white, black string) *string {
+	result := white
+	if white == "win" {
+		result = black
+	}
+	termination := models.TerminationOther
+	switch {
+	case chesscomDraws[result]:
+		termination = models.TerminationDraw
+	case result == "checkmated":
+		termination = models.TerminationCheckmate
+	case result == "resigned":
+		termination = models.TerminationResignation
+	case result == "timeout":
+		termination = models.TerminationTime
+	case result == "abandoned":
+		termination = models.TerminationAbandonment
+	}
+	return &termination
+}
+
+// movesOfPGN rend les coups en SAN du PGN d'une partie, sans en-têtes, lignes secondaires, numéros ni résultat, et la
+// pendule après chaque coup lue dans ses commentaires `[%clk 0:09:58.5]`, en centisecondes ; nil si un coup n'a pas la
+// sienne. Lu en une passe, sans expression régulière : l'import en lit plus de 6 000 d'affilée.
+func movesOfPGN(pgn string) ([]string, []int) {
 	var text strings.Builder
 	for _, line := range strings.Split(pgn, "\n") {
 		if !strings.HasPrefix(strings.TrimSpace(line), "[") {
@@ -92,20 +138,93 @@ func movesOfPGN(pgn string) []string {
 			text.WriteString(" ")
 		}
 	}
-	body := pgnComment.ReplaceAllString(text.String(), " ")
-	for pgnVariation.MatchString(body) {
-		body = pgnVariation.ReplaceAllString(body, " ")
-	}
+	body := text.String()
 	var sans []string
-	for _, token := range strings.Fields(body) {
-		token = pgnNumber.ReplaceAllString(token, "")
-		switch {
-		case token == "", token == "1-0", token == "0-1", token == "1/2-1/2", token == "*", strings.HasPrefix(token, "$"):
-			continue
+	var clocks []int
+	depth := 0
+	for i := 0; i < len(body); {
+		switch body[i] {
+		case '{':
+			end := strings.IndexByte(body[i:], '}')
+			if end < 0 {
+				end = len(body) - i
+			}
+			if depth == 0 && len(sans) > 0 && len(clocks) == len(sans)-1 {
+				if clock, ok := clockOfComment(body[i+1 : i+end]); ok {
+					clocks = append(clocks, clock)
+				}
+			}
+			i += end + 1
+		case '(':
+			depth++
+			i++
+		case ')':
+			if depth > 0 {
+				depth--
+			}
+			i++
+		case ' ', '\t', '\r':
+			i++
+		default:
+			end := i
+			for end < len(body) && !strings.ContainsRune(" \t\r{}()", rune(body[end])) {
+				end++
+			}
+			if san := sanOfToken(body[i:end]); depth == 0 && san != "" {
+				sans = append(sans, san)
+			}
+			i = end
 		}
-		sans = append(sans, token)
 	}
-	return sans
+	if len(clocks) != len(sans) {
+		clocks = nil
+	}
+	return sans, clocks
+}
+
+// sanOfToken retire le numéro d'un coup (« 12. », « 12... ») ; vide pour un résultat ou une annotation ($1).
+func sanOfToken(token string) string {
+	digits := 0
+	for digits < len(token) && token[digits] >= '0' && token[digits] <= '9' {
+		digits++
+	}
+	if digits > 0 && digits < len(token) && token[digits] == '.' {
+		token = strings.TrimLeft(token[digits:], ".")
+	}
+	switch {
+	case token == "", token == "1-0", token == "0-1", token == "1/2-1/2", token == "*", token[0] == '$':
+		return ""
+	}
+	return token
+}
+
+// clockOfComment lit `[%clk 1:02:03.4]` (heures facultatives) en centisecondes.
+func clockOfComment(comment string) (int, bool) {
+	_, after, found := strings.Cut(comment, "[%clk ")
+	if !found {
+		return 0, false
+	}
+	value, _, found := strings.Cut(after, "]")
+	if !found {
+		return 0, false
+	}
+	parts := strings.Split(strings.TrimSpace(value), ":")
+	if len(parts) < 2 || len(parts) > 3 {
+		return 0, false
+	}
+	seconds, err := strconv.ParseFloat(parts[len(parts)-1], 64)
+	if err != nil || seconds < 0 {
+		return 0, false
+	}
+	total := seconds
+	for i, unit := range []float64{60, 3600}[:len(parts)-1] {
+		n, err := strconv.Atoi(parts[len(parts)-2-i])
+		if err != nil || n < 0 {
+			return 0, false
+		}
+		total += float64(n) * unit
+	}
+	return int(math.Round(total * 100)), true
 }
 
 // ChesscomGames lit l'API publique de Chess.com : elle ne demande pas de compte, n'importe quel pseudo se lit.

@@ -91,12 +91,18 @@ JWT routes run under a 30 s request timeout, except `POST /api/v2/games/import`.
   plies replay legally through `notnil/chess` (`AlgebraicNotation.Decode`: 8 s for PMG's 6 380 Chess.com games,
   2 min 40 with `Game.MoveStr`). A Chess.com score comes from the player's `result` (`win`; `agreed`, `repetition`,
   `stalemate`, `insufficient`, `50move`, `timevsinsufficient` are draws; anything else a loss), its moves from the
-  PGN without clocks. Stored: colour, every ply as space-separated SAN, score (1, ½, 0
-  for the player), the player's rating, the day of the last move (UTC). Lichess games also keep the clock after each
-  ply (`clocks`, dropped unless there is one per ply), the time control (`clock.initial`, `clock.increment`), the
-  `speed`, the opponent's rating and how the game ended: no `winner` is `draw` whatever the status, else `mate` →
-  `checkmate`, `resign` → `resignation`, `outoftime` → `time`, `timeout` (the opponent left) → `abandonment`,
-  anything else `other`. Saved by batches of 100; `imported` counts
+  PGN. Stored: colour, every ply as space-separated SAN, score (1, ½, 0
+  for the player), the player's rating, the day of the last move (UTC). Both sources also keep the clock after each
+  ply (`clocks`, dropped unless there is one per ply), the time control, the speed, the opponent's rating and how the
+  game ended.
+  - Lichess: `clocks`, `clock.initial` / `clock.increment`, `speed`; no `winner` is `draw` whatever the status, else
+    `mate` → `checkmate`, `resign` → `resignation`, `outoftime` → `time`, `timeout` (the opponent left) →
+    `abandonment`, anything else `other`.
+  - Chess.com: the `[%clk H:MM:SS.s]` comment after each move of the PGN, `time_control` (`600` is 10+0, `900+10`
+    is 15+10), `time_class`; the end is read in the loser's `result` (either player's for a draw): a draw kind →
+    `draw`, `checkmated` → `checkmate`, `resigned` → `resignation`, `timeout` → `time`, `abandoned` →
+    `abandonment`, anything else `other`. The PGN is read in one pass without regular expressions (variations
+    dropped): parsing and validating PMG's 6 380 games stays under 10 s. Saved by batches of 100; `imported` counts
   only new games (duplicates do not), and the frontend reloads the games when it is above 0.
 - Import state: `{status: "none"|"running"|"done"|"failed", imported, error?, startedAt, finishedAt?, firstDoneAt?,
   chesscom?}` (`chesscom`: the linked Chess.com username).
