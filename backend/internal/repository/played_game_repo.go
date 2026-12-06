@@ -43,6 +43,10 @@ func (r *PostgresPlayedGameRepo) SaveGames(ctx context.Context, userID string, g
 			   moves = EXCLUDED.moves, clocks = EXCLUDED.clocks, time_initial = EXCLUDED.time_initial,
 			   time_increment = EXCLUDED.time_increment, speed = EXCLUDED.speed, termination = EXCLUDED.termination,
 			   opponent_rating = EXCLUDED.opponent_rating
+			 WHERE (played_games.moves, played_games.clocks, played_games.time_initial, played_games.time_increment,
+			   played_games.speed, played_games.termination, played_games.opponent_rating)
+			   IS DISTINCT FROM (EXCLUDED.moves, EXCLUDED.clocks, EXCLUDED.time_initial, EXCLUDED.time_increment,
+			   EXCLUDED.speed, EXCLUDED.termination, EXCLUDED.opponent_rating)
 			 RETURNING xmax = 0`,
 			userID, game.Source, game.SourceID, game.Color, game.Moves, game.Score, game.Rating, game.PlayedAt,
 			game.Clocks, game.Initial, game.Increment, game.Speed, game.Termination, game.OpponentRating,
@@ -51,7 +55,8 @@ func (r *PostgresPlayedGameRepo) SaveGames(ctx context.Context, userID string, g
 	results := r.pool.SendBatch(ctx, batch)
 	added := 0
 	for range games {
-		// xmax nul : la ligne vient d'être insérée, pas mise à jour. Aucune ligne : une partie d'un compte Chess.com retiré.
+		// xmax nul : la ligne vient d'être insérée, pas mise à jour. Aucune ligne : une partie connue inchangée (chaque
+		// visite relit le mois Chess.com en cours), ou d'un compte Chess.com retiré.
 		var inserted bool
 		err := results.QueryRow().Scan(&inserted)
 		if errors.Is(err, pgx.ErrNoRows) {

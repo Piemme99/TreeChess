@@ -335,7 +335,7 @@ func (r readFrom) since(last string) time.Time {
 }
 
 // dayBefore rend la veille de la partie la plus récente d'une source : une partie commencée avant minuit et finie
-// après est relue, les doublons sont écartés à l'enregistrement.
+// après est relue, une partie connue n'est pas doublée à l'enregistrement.
 func dayBefore(last string) (time.Time, bool) {
 	day, err := time.Parse("2006-01-02", last)
 	if err != nil {
