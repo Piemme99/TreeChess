@@ -606,6 +606,23 @@ that matters least to him. Research synthesis: `docs/road-to-2000.md`.
    serious games; (4) the weekly plan and checkpoints. Rejected: the diagnosis before the Check (PMG already has
    it in `docs/road-to-2000-pmg.md`; the habit of reviewing each game is what he lacks).
 
+## Game analysis (brick 2 of #340, 2026-12-06)
+
+Once the games are loaded and the new ones imported, the browser reads the serious games (initial time ≥ 10 min)
+played since the repertoire's birth (`GET /api/v2/games/full?since=`) and their stored analyses, then analyses the
+missing ones, the latest first, and stores each (`analysis/gameAnalyses.ts`). A game is analysed once: another device
+or a later visit reads it. A device whose engine does not start analyses nothing. `decisiveError` (`domain/fullGame.ts`)
+then names the decisive error of a game not won.
+
+**Setting, measured on PMG's games** (25 serious games, 1 910 positions, against the study's native Stockfish at
+120 000 nodes): **120 000 nodes, 1 thread**, its own engine worker (`analysis/analyser.ts`), hash cleared per game.
+It finds the study's decisive error in 14 of 16 games not won — the study's own engine at 250 000 nodes does no
+better (14/16): the two misses are each two blunders of nearly the same size, both flagged. On one thread the same
+game gives the same analysis every time; on 4 threads two runs differed on ~92 % of positions and moved a decisive
+error. Time in Chromium on the NAS (8 low-power cores): 120 ms a position, **11 s for a 90-ply game**; a phone is
+expected 1.5–3× slower (not measured). Each position waits until the player's own board has nothing left to evaluate.
+Lichess's cloud evaluations are not used here: one fixed setting keeps the verdicts comparable.
+
 ## Later
 
 - **Engine signal on the whole tree**: priorities sorted into "a move to change" and "a position to work on".

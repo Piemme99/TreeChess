@@ -3,7 +3,8 @@ import { useSyncExternalStore } from 'react';
 import { api } from '../../../services/api';
 import type { Evaluation } from '../domain/diagnosis';
 import type { FullGame } from '../domain/fullGame';
-import { analyseInBackground, engineStarted } from '../services/engine';
+import { terminal } from '../services/engine';
+import { analysePositions, analyserStarted } from './analyser';
 import { ANALYSIS_ENGINE } from './engineSetting';
 import { toAnalyse, usableAnalyses, type StoredAnalysis } from './toAnalyse';
 
@@ -54,16 +55,14 @@ const fullGameOf = (game: ApiFullGame): FullGame => ({
   playedAt: game.playedAt,
 });
 
-async function analyse(game: FullGame): Promise<Evaluation[]> {
+function analyse(game: FullGame): Promise<Evaluation[]> {
   const chess = new Chess();
   const fens = [chess.fen()];
   for (const san of game.moves) {
     chess.move(san);
     fens.push(chess.fen());
   }
-  const positions: Evaluation[] = [];
-  for (const fen of fens) positions.push(await analyseInBackground(fen, ANALYSIS_ENGINE.nodes));
-  return positions;
+  return analysePositions(fens, terminal);
 }
 
 async function run(id: string, since: string) {
@@ -81,7 +80,7 @@ async function run(id: string, since: string) {
   const todo = toAnalyse(games, analyses);
   publish({ games: new Map(games.map((game) => [game.key, game])), analyses, waiting: todo.length });
   // Un téléphone sans moteur lit les analyses faites ailleurs et n'en commence aucune.
-  if (!todo.length || (await engineStarted()) === 'failed') return;
+  if (!todo.length || !(await analyserStarted())) return;
   for (const [done, game] of todo.entries()) {
     const positions = await analyse(game);
     if (scope !== id) return;
