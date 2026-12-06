@@ -264,7 +264,7 @@ func TestAuth_DeleteAccount_CascadesData(t *testing.T) {
 
 	recState := ts.DoRequest(testhelpers.AuthRequest(http.MethodPut, "/api/v2/state/additions", []byte(`["e4"]`), session.Token))
 	require.Equal(t, http.StatusNoContent, recState.Code)
-	_, err := repos.PlayedGame.SaveGames(ctx, user.ID, []models.PlayedGame{{
+	_, err := repos.PlayedGame.SaveGames(ctx, user.ID, []models.FullGame{{
 		Source: "lichess", SourceID: "abcd1234", Color: "white", Moves: "e4 e5", Score: 1, PlayedAt: "2026-11-01",
 	}})
 	require.NoError(t, err)

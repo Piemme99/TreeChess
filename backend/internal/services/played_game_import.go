@@ -22,10 +22,8 @@ import (
 var ErrLichessNotLinked = errors.New("lichess account not linked")
 
 const (
-	// L'arbre des ouvertures lit 24 coups ; au-delà, la vue d'une ligne lit où la partie se décide.
-	playedGameMaxPlies = 80
-	playedGameBatch    = 100
-	playedGameTimeout  = 20 * time.Minute
+	playedGameBatch   = 100
+	playedGameTimeout = 20 * time.Minute
 )
 
 // Le bullet est trop rapide pour suivre une préparation : il est laissé de côté, comme dans les parties de démo.
@@ -40,7 +38,12 @@ type LichessExportedGame struct {
 	LastMoveAt int64  `json:"lastMoveAt"`
 	Winner     string `json:"winner"`
 	Moves      string `json:"moves"`
-	Players    struct {
+	Clocks     []int  `json:"clocks"`
+	Clock      *struct {
+		Initial   int `json:"initial"`
+		Increment int `json:"increment"`
+	} `json:"clock"`
+	Players struct {
 		White lichessExportedPlayer `json:"white"`
 		Black lichessExportedPlayer `json:"black"`
 	} `json:"players"`
@@ -54,24 +57,24 @@ type lichessExportedPlayer struct {
 }
 
 // PlayedGameFromLichess garde une partie d'échecs standard en blitz, rapide ou classique, finie, jouée par
-// `username`, réduite à ses 80 premiers demi-coups validés ; false sinon.
-func PlayedGameFromLichess(game LichessExportedGame, username string) (models.PlayedGame, bool) {
+// `username`, entière et validée coup par coup ; false sinon.
+func PlayedGameFromLichess(game LichessExportedGame, username string) (models.FullGame, bool) {
 	if game.Variant != "standard" || !playedGameSpeeds[game.Speed] {
-		return models.PlayedGame{}, false
+		return models.FullGame{}, false
 	}
 	switch game.Status {
 	case "created", "started", "aborted", "noStart", "unknownFinish":
-		return models.PlayedGame{}, false
+		return models.FullGame{}, false
 	}
 	var color string
-	var player lichessExportedPlayer
+	var player, opponent lichessExportedPlayer
 	switch {
 	case strings.EqualFold(game.Players.White.User.Name, username):
-		color, player = "white", game.Players.White
+		color, player, opponent = "white", game.Players.White, game.Players.Black
 	case strings.EqualFold(game.Players.Black.User.Name, username):
-		color, player = "black", game.Players.Black
+		color, player, opponent = "black", game.Players.Black, game.Players.White
 	default:
-		return models.PlayedGame{}, false
+		return models.FullGame{}, false
 	}
 
 	score := 0.5
@@ -80,16 +83,45 @@ func PlayedGameFromLichess(game LichessExportedGame, username string) (models.Pl
 	} else if game.Winner != "" {
 		score = 0
 	}
-	return newPlayedGame("lichess", game.ID, color, strings.Fields(game.Moves), score, player.Rating, time.UnixMilli(game.LastMoveAt))
+	full := models.FullGame{
+		Source:      "lichess",
+		SourceID:    game.ID,
+		Color:       color,
+		Score:       score,
+		Speed:       &game.Speed,
+		Termination: lichessTermination(game.Status, game.Winner),
+	}
+	if game.Clock != nil {
+		full.Initial, full.Increment = &game.Clock.Initial, &game.Clock.Increment
+	}
+	return completeGame(full, strings.Fields(game.Moves), game.Clocks, player.Rating, opponent.Rating, time.UnixMilli(game.LastMoveAt))
 }
 
-// newPlayedGame réduit une partie à ses 80 premiers demi-coups, tous validés ; false si elle n'en a aucun de légal.
-func newPlayedGame(source, id, color string, sans []string, score float64, rating int, endedAt time.Time) (models.PlayedGame, bool) {
-	if len(sans) > playedGameMaxPlies {
-		sans = sans[:playedGameMaxPlies]
+// lichessTermination : sans vainqueur, c'est une nulle, quel que soit le statut (pat, temps contre matériel
+// insuffisant, nulle réclamée après un départ).
+func lichessTermination(status, winner string) *string {
+	termination := models.TerminationOther
+	switch {
+	case winner == "":
+		termination = models.TerminationDraw
+	case status == "mate":
+		termination = models.TerminationCheckmate
+	case status == "resign":
+		termination = models.TerminationResignation
+	case status == "outoftime":
+		termination = models.TerminationTime
+	case status == "timeout":
+		// « timeout » chez Lichess : l'adversaire a quitté la partie et le vainqueur l'a réclamée.
+		termination = models.TerminationAbandonment
 	}
+	return &termination
+}
+
+// completeGame ajoute à une partie ses coups, tous validés, ses pendules et le classement des deux joueurs ; false si
+// elle n'a aucun coup ou un coup illégal. Des pendules qui ne comptent pas un temps par demi-coup ne sont pas gardées.
+func completeGame(game models.FullGame, sans []string, clocks []int, rating, opponentRating int, endedAt time.Time) (models.FullGame, bool) {
 	if len(sans) == 0 {
-		return models.PlayedGame{}, false
+		return models.FullGame{}, false
 	}
 	// Decode ne rend qu'un coup légal ; Game.MoveStr le revaliderait et chercherait l'issue de la partie à chaque coup,
 	// ce qui multiplie par 19 le temps d'un import (2 min 40 au lieu de 8 s pour les 6 380 parties Chess.com de PMG).
@@ -97,30 +129,34 @@ func newPlayedGame(source, id, color string, sans []string, score float64, ratin
 	for _, san := range sans {
 		move, err := chess.AlgebraicNotation{}.Decode(position, san)
 		if err != nil {
-			return models.PlayedGame{}, false
+			return models.FullGame{}, false
 		}
 		position = position.Update(move)
 	}
-	var kept *int
-	if rating > 0 {
-		kept = &rating
+	game.Moves = strings.Join(sans, " ")
+	if len(clocks) == len(sans) {
+		game.Clocks = clocks
 	}
-	return models.PlayedGame{
-		Source:   source,
-		SourceID: id,
-		Color:    color,
-		Moves:    strings.Join(sans, " "),
-		Score:    score,
-		Rating:   kept,
-		PlayedAt: endedAt.UTC().Format("2006-01-02"),
-	}, true
+	game.Rating = positive(rating)
+	game.OpponentRating = positive(opponentRating)
+	game.PlayedAt = endedAt.UTC().Format("2006-01-02")
+	return game, true
+}
+
+func positive(n int) *int {
+	if n <= 0 {
+		return nil
+	}
+	return &n
 }
 
 // PlayedGameStore garde les parties importées et l'état de l'import.
 type PlayedGameStore interface {
-	SaveGames(ctx context.Context, userID string, games []models.PlayedGame) (int, error)
+	SaveGames(ctx context.Context, userID string, games []models.FullGame) (int, error)
 	LastPlayedOn(ctx context.Context, userID, source string) (string, error)
 	ListGames(ctx context.Context, userID string) ([]models.PlayedGame, error)
+	FullGames(ctx context.Context, userID string, keys []models.GameKey) ([]models.FullGame, error)
+	SeriousGamesSince(ctx context.Context, userID, day string) ([]models.FullGame, error)
 	GetImport(ctx context.Context, userID string) (*models.PlayedGameImport, error)
 	StartImport(ctx context.Context, userID string) (bool, error)
 	UpdateProgress(ctx context.Context, userID string, imported int) error
@@ -181,6 +217,16 @@ func (s *PlayedGameImportService) Status(ctx context.Context, userID string) (*m
 
 func (s *PlayedGameImportService) Games(ctx context.Context, userID string) ([]models.PlayedGame, error) {
 	return s.store.ListGames(ctx, userID)
+}
+
+// FullGames rend les parties entières désignées par leurs clés, dans l'ordre de la liste des parties.
+func (s *PlayedGameImportService) FullGames(ctx context.Context, userID string, keys []models.GameKey) ([]models.FullGame, error) {
+	return s.store.FullGames(ctx, userID, keys)
+}
+
+// SeriousGamesSince rend les parties sérieuses entières jouées depuis `day` (AAAA-MM-JJ) compris.
+func (s *PlayedGameImportService) SeriousGamesSince(ctx context.Context, userID, day string) ([]models.FullGame, error) {
+	return s.store.SeriousGamesSince(ctx, userID, day)
 }
 
 func (s *PlayedGameImportService) run(userID, username, token string) {
@@ -274,11 +320,11 @@ type gameSaver struct {
 	store    PlayedGameStore
 	ctx      context.Context
 	userID   string
-	batch    []models.PlayedGame
+	batch    []models.FullGame
 	imported int
 }
 
-func (g *gameSaver) add(game models.PlayedGame) error {
+func (g *gameSaver) add(game models.FullGame) error {
 	g.batch = append(g.batch, game)
 	if len(g.batch) >= playedGameBatch {
 		return g.flush()
@@ -315,7 +361,7 @@ func (l *LichessGameExport) StreamGames(ctx context.Context, username, token str
 	query.Set("finished", "true")
 	query.Set("moves", "true")
 	query.Set("tags", "false")
-	query.Set("clocks", "false")
+	query.Set("clocks", "true")
 	query.Set("evals", "false")
 	query.Set("opening", "false")
 	// Du plus ancien au plus récent : un import coupé en route ne laisse pas de trou avant la partie la plus récente

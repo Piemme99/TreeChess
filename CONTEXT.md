@@ -170,6 +170,8 @@ know*, *clock*. It is the player's own word, not the engine's.
 ### Serious game
 
 A rapid game or slower (10+0 and 15+10 for PMG), with or without increment: the
+initial time is 10 minutes or more, so 5+5 is not one even though Lichess calls it
+rapid. Standard chess only, from either source. The
 games the player means to play well, and the only ones the
 [decisive error](#decisive-error), the [weak points](#weak-point) and the
 [weekly plan](#weekly-plan) read. Blitz is checked for its opening only.

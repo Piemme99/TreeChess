@@ -25,7 +25,7 @@ func NewPostgresPlayedGameRepo(pool *pgxpool.Pool) *PostgresPlayedGameRepo {
 }
 
 // SaveGames enregistre un lot de parties et rend combien sont nouvelles ; une partie déjà importée est laissée telle quelle.
-func (r *PostgresPlayedGameRepo) SaveGames(ctx context.Context, userID string, games []models.PlayedGame) (int, error) {
+func (r *PostgresPlayedGameRepo) SaveGames(ctx context.Context, userID string, games []models.FullGame) (int, error) {
 	if len(games) == 0 {
 		return 0, nil
 	}
@@ -33,11 +33,14 @@ func (r *PostgresPlayedGameRepo) SaveGames(ctx context.Context, userID string, g
 	for _, game := range games {
 		// Une partie Chess.com n'entre que si le compte est encore lié : un import en cours ne ramène pas celles d'un compte retiré.
 		batch.Queue(
-			`INSERT INTO played_games (user_id, source, source_id, color, moves, score, rating, played_at)
-			 SELECT $1::uuid, $2::varchar, $3::varchar, $4::varchar, $5::text, $6::real, $7::integer, $8::date
+			`INSERT INTO played_games (user_id, source, source_id, color, moves, score, rating, played_at,
+			   clocks, time_initial, time_increment, speed, termination, opponent_rating)
+			 SELECT $1::uuid, $2::varchar, $3::varchar, $4::varchar, $5::text, $6::real, $7::integer, $8::date,
+			   $9::integer[], $10::integer, $11::integer, $12::varchar, $13::varchar, $14::integer
 			 WHERE $2::varchar <> 'chesscom' OR EXISTS (SELECT 1 FROM chesscom_accounts WHERE user_id = $1::uuid FOR KEY SHARE)
 			 ON CONFLICT (user_id, source, source_id) DO NOTHING`,
 			userID, game.Source, game.SourceID, game.Color, game.Moves, game.Score, game.Rating, game.PlayedAt,
+			game.Clocks, game.Initial, game.Increment, game.Speed, game.Termination, game.OpponentRating,
 		)
 	}
 	results := r.pool.SendBatch(ctx, batch)
@@ -70,6 +73,7 @@ func (r *PostgresPlayedGameRepo) LastPlayedOn(ctx context.Context, userID, sourc
 	return *day, nil
 }
 
+// ListGames rend les parties telles que l'app les lit depuis le début : leurs 80 premiers demi-coups, sans pendules.
 func (r *PostgresPlayedGameRepo) ListGames(ctx context.Context, userID string) ([]models.PlayedGame, error) {
 	rows, err := r.pool.Query(ctx,
 		`SELECT source, source_id, color, moves, score, rating, to_char(played_at, 'YYYY-MM-DD')
@@ -85,6 +89,66 @@ func (r *PostgresPlayedGameRepo) ListGames(ctx context.Context, userID string) (
 		var game models.PlayedGame
 		if err := rows.Scan(&game.Source, &game.SourceID, &game.Color, &game.Moves, &game.Score, &game.Rating, &game.PlayedAt); err != nil {
 			return nil, fmt.Errorf("scan played game: %w", err)
+		}
+		game.Moves = firstPlies(game.Moves, models.PlayedGameListPlies)
+		games = append(games, game)
+	}
+	return games, rows.Err()
+}
+
+func firstPlies(moves string, count int) string {
+	end := 0
+	for range count {
+		next := strings.IndexByte(moves[end:], ' ')
+		if next < 0 {
+			return moves
+		}
+		end += next + 1
+	}
+	return moves[:end-1]
+}
+
+const fullGameColumns = `source, source_id, color, moves, clocks, time_initial, time_increment, speed, termination,
+	score, rating, opponent_rating, to_char(played_at, 'YYYY-MM-DD')`
+
+// FullGames rend les parties entières du joueur parmi `keys`, dans l'ordre de la liste des parties.
+func (r *PostgresPlayedGameRepo) FullGames(ctx context.Context, userID string, keys []models.GameKey) ([]models.FullGame, error) {
+	sources := make([]string, len(keys))
+	ids := make([]string, len(keys))
+	for i, key := range keys {
+		sources[i], ids[i] = key.Source, key.SourceID
+	}
+	return r.fullGames(ctx,
+		`SELECT `+fullGameColumns+` FROM played_games
+		 WHERE user_id = $1 AND (source, source_id) IN (SELECT * FROM unnest($2::text[], $3::text[]))
+		 ORDER BY played_at, seq`,
+		userID, sources, ids,
+	)
+}
+
+// SeriousGamesSince rend les parties sérieuses entières du joueur jouées depuis `day` compris.
+func (r *PostgresPlayedGameRepo) SeriousGamesSince(ctx context.Context, userID, day string) ([]models.FullGame, error) {
+	return r.fullGames(ctx,
+		`SELECT `+fullGameColumns+` FROM played_games
+		 WHERE user_id = $1 AND played_at >= $2::date AND time_initial >= $3
+		 ORDER BY played_at, seq`,
+		userID, day, models.SeriousGameMinInitial,
+	)
+}
+
+func (r *PostgresPlayedGameRepo) fullGames(ctx context.Context, query string, args ...any) ([]models.FullGame, error) {
+	rows, err := r.pool.Query(ctx, query, args...)
+	if err != nil {
+		return nil, fmt.Errorf("list full games: %w", err)
+	}
+	defer rows.Close()
+	games := []models.FullGame{}
+	for rows.Next() {
+		var game models.FullGame
+		if err := rows.Scan(&game.Source, &game.SourceID, &game.Color, &game.Moves, &game.Clocks, &game.Initial,
+			&game.Increment, &game.Speed, &game.Termination, &game.Score, &game.Rating, &game.OpponentRating, &game.PlayedAt,
+		); err != nil {
+			return nil, fmt.Errorf("scan full game: %w", err)
 		}
 		games = append(games, game)
 	}

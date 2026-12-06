@@ -165,6 +165,12 @@ func (db *DB) runMigrations() error {
 		// Le jour du premier import réussi : le répertoire naît ce jour-là, les imports suivants n'y touchent pas.
 		`ALTER TABLE played_game_imports ADD COLUMN IF NOT EXISTS first_done_at TIMESTAMPTZ`,
 		`UPDATE played_game_imports SET first_done_at = finished_at WHERE first_done_at IS NULL AND status = 'done'`,
+		// Les parties gardées jusqu'au bout, avec ce que lit le diagnostic ; nulles pour celles importées avant.
+		// clocks : centisecondes restant au joueur qui vient de jouer, une par demi-coup ; time_* en secondes.
+		`ALTER TABLE played_games ADD COLUMN IF NOT EXISTS clocks INTEGER[],
+			ADD COLUMN IF NOT EXISTS time_initial INTEGER, ADD COLUMN IF NOT EXISTS time_increment INTEGER,
+			ADD COLUMN IF NOT EXISTS speed VARCHAR(10), ADD COLUMN IF NOT EXISTS termination VARCHAR(12),
+			ADD COLUMN IF NOT EXISTS opponent_rating INTEGER`,
 		// Le compte Chess.com dont les parties s'ajoutent à celles de Lichess : un pseudo, sans connexion (API publique).
 		`CREATE TABLE IF NOT EXISTS chesscom_accounts (
 			user_id UUID PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,

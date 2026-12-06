@@ -149,6 +149,7 @@ func registerRoutes(e *echo.Echo, db *repository.DB, svc *appServices) {
 	protected.DELETE("/api/v2/games/chesscom", svc.playedGames.UnlinkChesscom)
 	protected.GET("/api/v2/games/import", svc.playedGames.ImportStatus)
 	protected.GET("/api/v2/games", svc.playedGames.List)
+	protected.GET("/api/v2/games/full", svc.playedGames.FullGames)
 	protected.GET("/api/v2/state", handlers.GetPlayerStateHandler(svc.playerState))
 	protected.PUT("/api/v2/state/:key", handlers.PutPlayerStateHandler(svc.playerState))
 }

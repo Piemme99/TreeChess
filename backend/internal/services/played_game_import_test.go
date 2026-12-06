@@ -51,16 +51,64 @@ func TestPlayedGameFromLichess_ScoresFromThePlayersSide(t *testing.T) {
 	assert.Equal(t, "2026-01-01", drawn.PlayedAt)
 }
 
-func TestPlayedGameFromLichess_KeepsTheFirst80Plies(t *testing.T) {
+func TestPlayedGameFromLichess_KeepsEveryPlyWithItsClock(t *testing.T) {
 	// Les cavaliers vont et viennent : 100 demi-coups légaux.
 	cycle := []string{"Nf3", "Nf6", "Ng1", "Ng8"}
 	moves := make([]string, 0, 100)
+	clocks := make([]int, 0, 100)
 	for len(moves) < 100 {
 		moves = append(moves, cycle[len(moves)%4])
+		clocks = append(clocks, 60000-len(clocks)*100)
 	}
-	game, ok := PlayedGameFromLichess(lichessGame("rapid", "Piemme78", "rival", "", strings.Join(moves, " ")), "Piemme78")
+	lichess := lichessGame("rapid", "Piemme78", "rival", "", strings.Join(moves, " "))
+	lichess.Clocks = clocks
+	game, ok := PlayedGameFromLichess(lichess, "Piemme78")
 	require.True(t, ok)
-	assert.Len(t, strings.Fields(game.Moves), 80)
+	assert.Len(t, strings.Fields(game.Moves), 100)
+	assert.Equal(t, clocks, game.Clocks)
+}
+
+func TestPlayedGameFromLichess_DropsClocksThatDoNotMatchThePlies(t *testing.T) {
+	lichess := lichessGame("rapid", "Piemme78", "rival", "white", "e4 e5 Nf3")
+	lichess.Clocks = []int{60000, 60000}
+	game, ok := PlayedGameFromLichess(lichess, "Piemme78")
+	require.True(t, ok)
+	assert.Nil(t, game.Clocks)
+}
+
+func TestPlayedGameFromLichess_KeepsTheTimeControlAndTheOpponentsRating(t *testing.T) {
+	lichess := lichessGame("rapid", "rival", "Piemme78", "white", "e4 e5")
+	lichess.Clock = &struct {
+		Initial   int `json:"initial"`
+		Increment int `json:"increment"`
+	}{Initial: 900, Increment: 10}
+	game, ok := PlayedGameFromLichess(lichess, "Piemme78")
+	require.True(t, ok)
+	assert.Equal(t, 900, *game.Initial)
+	assert.Equal(t, 10, *game.Increment)
+	assert.Equal(t, "rapid", *game.Speed)
+	assert.Equal(t, 1790, *game.Rating)
+	assert.Equal(t, 1810, *game.OpponentRating)
+}
+
+func TestPlayedGameFromLichess_SaysHowTheGameEnded(t *testing.T) {
+	cases := []struct{ status, winner, termination string }{
+		{"mate", "white", "checkmate"},
+		{"resign", "black", "resignation"},
+		{"outoftime", "black", "time"},
+		{"outoftime", "", "draw"}, // le temps contre un matériel insuffisant pour mater
+		{"timeout", "white", "abandonment"},
+		{"stalemate", "", "draw"},
+		{"draw", "", "draw"},
+		{"cheat", "white", "other"},
+	}
+	for _, c := range cases {
+		lichess := lichessGame("rapid", "Piemme78", "rival", c.winner, "e4 e5")
+		lichess.Status = c.status
+		game, ok := PlayedGameFromLichess(lichess, "Piemme78")
+		require.True(t, ok, c.status)
+		assert.Equal(t, c.termination, *game.Termination, c.status+" "+c.winner)
+	}
 }
 
 func TestPlayedGameFromLichess_LeavesOutWhatIsNotAPlayedGame(t *testing.T) {
@@ -79,7 +127,7 @@ func TestPlayedGameFromLichess_LeavesOutWhatIsNotAPlayedGame(t *testing.T) {
 type fakePlayedGameStore struct {
 	mu       sync.Mutex
 	last     map[string]string
-	saved    []models.PlayedGame
+	saved    []models.FullGame
 	progress []int
 	failure  *string
 	running  bool
@@ -88,7 +136,7 @@ type fakePlayedGameStore struct {
 	born     bool
 }
 
-func (f *fakePlayedGameStore) SaveGames(_ context.Context, _ string, games []models.PlayedGame) (int, error) {
+func (f *fakePlayedGameStore) SaveGames(_ context.Context, _ string, games []models.FullGame) (int, error) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	added := 0
@@ -108,6 +156,12 @@ func (f *fakePlayedGameStore) LastPlayedOn(_ context.Context, _, source string) 
 	return f.last[source], nil
 }
 func (f *fakePlayedGameStore) ListGames(context.Context, string) ([]models.PlayedGame, error) {
+	return nil, nil
+}
+func (f *fakePlayedGameStore) FullGames(context.Context, string, []models.GameKey) ([]models.FullGame, error) {
+	return f.saved, nil
+}
+func (f *fakePlayedGameStore) SeriousGamesSince(context.Context, string, string) ([]models.FullGame, error) {
 	return f.saved, nil
 }
 func (f *fakePlayedGameStore) GetImport(context.Context, string) (*models.PlayedGameImport, error) {
@@ -204,6 +258,7 @@ func TestLichessGameExport_StreamGames_ReadsTheNDJSONExportWithTheToken(t *testi
 		assert.Equal(t, "Bearer secret", r.Header.Get("Authorization"))
 		assert.Equal(t, "blitz,rapid,classical", r.URL.Query().Get("perfType"))
 		assert.Equal(t, "dateAsc", r.URL.Query().Get("sort"), "an interrupted import must leave no gap before its newest game")
+		assert.Equal(t, "true", r.URL.Query().Get("clocks"))
 		_, _ = w.Write([]byte(`{"id":"a","variant":"standard","speed":"blitz","moves":"e4 e5"}` + "\n\n" + `{"id":"b","variant":"standard","speed":"rapid","moves":"d4"}` + "\n"))
 	}))
 	defer server.Close()
@@ -231,7 +286,7 @@ func TestPlayedGameImportService_Run_CountsOnlyTheGamesItDidNotHave(t *testing.T
 	fresh := known
 	fresh.ID = "fresh"
 	store := &fakePlayedGameStore{last: map[string]string{"lichess": "2026-11-15"}}
-	_, _ = store.SaveGames(context.Background(), "u1", []models.PlayedGame{{SourceID: "known"}})
+	_, _ = store.SaveGames(context.Background(), "u1", []models.FullGame{{SourceID: "known"}})
 	NewPlayedGameImportService(store, fakeStreamer{games: []LichessExportedGame{known, fresh}}, fakeChesscom{}).run("u1", "Piemme78", "token")
 	assert.Equal(t, []int{1}, store.progress)
 }

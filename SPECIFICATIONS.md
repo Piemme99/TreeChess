@@ -61,7 +61,8 @@ All JSON. Errors are `{"error": "message"}`, sometimes with a machine-readable `
 | GET | `/api/v2/games/import` | JWT | global | State of the last import, `{"status":"none"}` if never run |
 | PUT | `/api/v2/games/chesscom` | JWT | import | `{"username"}`: links a Chess.com account and starts the import (§3.1) |
 | DELETE | `/api/v2/games/chesscom` | JWT | global | Forgets the Chess.com account and its games, 204; 409 while an import runs |
-| GET | `/api/v2/games` | JWT | global | `{"games": [...]}`, every imported game |
+| GET | `/api/v2/games` | JWT | global | `{"games": [...]}`, every imported game, cut at 80 plies |
+| GET | `/api/v2/games/full` | JWT | global | `?keys=` or `?since=`: whole games with clocks (§3.1) |
 | GET | `/api/v2/state` | JWT | global | `{"state": {key: value, ...}}`, `{}` when nothing is stored |
 | PUT | `/api/v2/state/:key` | JWT | global | Replaces one key (§3.2), 204 |
 
@@ -78,7 +79,7 @@ JWT routes run under a 30 s request timeout, except `POST /api/v2/games/import`.
   start while one is running returns the running state; a `running` import with no progress for 5 min reads as
   `failed` ("the import stopped before the end") and can be restarted.
 - Reads `GET https://lichess.org/api/games/user/{username}` (NDJSON, `perfType=blitz,rapid,classical`, finished
-  games, oldest first) with the player's token. The first import reads everything; the next ones read from the day
+  games, oldest first, `clocks=true`) with the player's token. The first import reads everything; the next ones read from the day
   before the most recent stored game, duplicates dropped by the primary key.
 - Then, when the player linked a Chess.com account, reads its monthly archives on the public API (no account, no
   token: `GET https://api.chess.com/pub/player/{username}/games/archives`, then each `…/games/{YYYY}/{MM}`, with a
@@ -86,12 +87,16 @@ JWT routes run under a 30 s request timeout, except `POST /api/v2/games/import`.
   stored Chess.com game. Each source has its own "most recent game": a newer Chess.com game must not skip Lichess
   games. One source failing does not undo the other; the error names it.
 - Keeps a game only if it is standard chess (Chess.com: `rules` `chess`, standard start), blitz/rapid/classical
-  (Chess.com: blitz/rapid; daily is left out), finished, played by that username, and its first
-  80 plies replay legally through `notnil/chess` (`AlgebraicNotation.Decode`: 8 s for PMG's 6 380 Chess.com games,
+  (Chess.com: blitz/rapid; daily is left out), finished, played by that username, and all its
+  plies replay legally through `notnil/chess` (`AlgebraicNotation.Decode`: 8 s for PMG's 6 380 Chess.com games,
   2 min 40 with `Game.MoveStr`). A Chess.com score comes from the player's `result` (`win`; `agreed`, `repetition`,
   `stalemate`, `insufficient`, `50move`, `timevsinsufficient` are draws; anything else a loss), its moves from the
-  PGN without clocks. Stored: colour, those plies as space-separated SAN, score (1, ½, 0
-  for the player), the player's rating, the day of the last move (UTC). Saved by batches of 100; `imported` counts
+  PGN without clocks. Stored: colour, every ply as space-separated SAN, score (1, ½, 0
+  for the player), the player's rating, the day of the last move (UTC). Lichess games also keep the clock after each
+  ply (`clocks`, dropped unless there is one per ply), the time control (`clock.initial`, `clock.increment`), the
+  `speed`, the opponent's rating and how the game ended: no `winner` is `draw` whatever the status, else `mate` →
+  `checkmate`, `resign` → `resignation`, `outoftime` → `time`, `timeout` (the opponent left) → `abandonment`,
+  anything else `other`. Saved by batches of 100; `imported` counts
   only new games (duplicates do not), and the frontend reloads the games when it is above 0.
 - Import state: `{status: "none"|"running"|"done"|"failed", imported, error?, startedAt, finishedAt?, firstDoneAt?,
   chesscom?}` (`chesscom`: the linked Chess.com username).
@@ -101,9 +106,18 @@ JWT routes run under a 30 s request timeout, except `POST /api/v2/games/import`.
   `firstDoneAt` is the end of the first successful import: the repertoire is born that day and later imports do not
   move it.
 - `GET /api/v2/games` returns games ordered by `played_at`, then arrival `seq`. Each is
-  `{source, id, color, moves, score, rating?, playedAt}` with `source` `lichess` or `chesscom` and `id` the game id
+  `{source, id, color, moves, score, rating?, playedAt}`, `moves` cut to the first 80 plies (what the opening tree
+  reads; the whole game is in `/api/v2/games/full`) with `source` `lichess` or `chesscom` and `id` the game id
   there (Chess.com: its `uuid`). Older Chess.com games arriving later shift the ranks, so the frontend keys set-aside
   checks on `source:id`; those stored by rank before Chess.com existed are read as the rank among Lichess games.
+- `GET /api/v2/games/full` returns whole games, in the same order, for either `?keys=lichess:abc,chesscom:uuid`
+  (at most 200, duplicates ignored, unknown or another player's keys left out) or `?since=YYYY-MM-DD` (the player's
+  serious games played on or after that day: `time_initial` ≥ 600 s, any increment). Giving both or neither, a
+  malformed key or day is 400. Each game is `{source, id, color, moves, clocks, initial, increment, speed,
+  termination, score, rating, opponentRating, playedAt}`; the fields below `moves` that the import did not store
+  (games imported before them) are `null`. `clocks`: centiseconds left on the mover's clock after each ply;
+  `initial`, `increment`: seconds; `termination`: `checkmate`, `resignation`, `time`, `draw`, `abandonment`,
+  `other`.
 
 ### 3.2 Player state (`internal/handlers/player_state.go`)
 
@@ -205,11 +219,18 @@ CREATE TABLE played_games (
     source    VARCHAR(20) NOT NULL,          -- 'lichess' | 'chesscom'
     source_id VARCHAR(40) NOT NULL,          -- Lichess game id, Chess.com uuid
     color     VARCHAR(5) NOT NULL,           -- 'white' | 'black'
-    moves     TEXT NOT NULL,                 -- up to 80 SAN plies, space-separated
+    moves     TEXT NOT NULL,                 -- SAN plies, space-separated (up to 80 for games imported before clocks)
     score     REAL NOT NULL,                 -- 1, 0.5, 0 for the player
     rating    INTEGER,
     played_at DATE NOT NULL,
     seq       BIGSERIAL,                     -- arrival order, keeps ranks stable
+    -- null for games imported before they existed:
+    clocks          INTEGER[],               -- centiseconds left after each ply, one per ply
+    time_initial    INTEGER,                 -- seconds
+    time_increment  INTEGER,                 -- seconds
+    speed           VARCHAR(10),             -- 'blitz' | 'rapid' | 'classical'
+    termination     VARCHAR(12),             -- 'checkmate' | 'resignation' | 'time' | 'draw' | 'abandonment' | 'other'
+    opponent_rating INTEGER,
     PRIMARY KEY (user_id, source, source_id)
 );
 

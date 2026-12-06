@@ -51,11 +51,11 @@ type chesscomPlayer struct {
 	Result   string `json:"result"`
 }
 
-// PlayedGameFromChesscom garde une partie d'échecs standard en blitz ou en rapide jouée par `username`, réduite à ses
-// 80 premiers demi-coups validés ; false sinon.
-func PlayedGameFromChesscom(game ChesscomGame, username string) (models.PlayedGame, bool) {
+// PlayedGameFromChesscom garde une partie d'échecs standard en blitz ou en rapide jouée par `username`, entière et
+// validée coup par coup ; false sinon.
+func PlayedGameFromChesscom(game ChesscomGame, username string) (models.FullGame, bool) {
 	if game.Rules != "chess" || !chesscomTimeClasses[game.TimeClass] || (game.InitialSetup != "" && game.InitialSetup != standardStart) {
-		return models.PlayedGame{}, false
+		return models.FullGame{}, false
 	}
 	var color string
 	var player chesscomPlayer
@@ -65,7 +65,7 @@ func PlayedGameFromChesscom(game ChesscomGame, username string) (models.PlayedGa
 	case strings.EqualFold(game.Black.Username, username):
 		color, player = "black", game.Black
 	default:
-		return models.PlayedGame{}, false
+		return models.FullGame{}, false
 	}
 	score := 0.0
 	if player.Result == "win" {
@@ -73,7 +73,8 @@ func PlayedGameFromChesscom(game ChesscomGame, username string) (models.PlayedGa
 	} else if chesscomDraws[player.Result] {
 		score = 0.5
 	}
-	return newPlayedGame("chesscom", game.UUID, color, movesOfPGN(game.PGN), score, player.Rating, time.Unix(game.EndTime, 0))
+	full := models.FullGame{Source: "chesscom", SourceID: game.UUID, Color: color, Score: score}
+	return completeGame(full, movesOfPGN(game.PGN), nil, player.Rating, 0, time.Unix(game.EndTime, 0))
 }
 
 var (
