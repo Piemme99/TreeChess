@@ -7,8 +7,7 @@ import { MATE_CP, type Evaluation } from '../domain/diagnosis';
 
 interface Job {
   fen: string;
-  /** La limite de recherche, telle que l'attend `go` : `depth 18`, `nodes 120000`. */
-  limit: string;
+  depth: number;
   resolve: (evaluation: Evaluation) => void;
   cancelled: boolean;
 }
@@ -30,11 +29,14 @@ const fail = () => {
   failed = true;
   worker?.terminate();
   worker = null;
+  // Plus rien ne viendra : ce qui attendait le moteur ne doit pas attendre pour toujours.
+  running = null;
+  queue.length = 0;
   listeners.forEach((listener) => listener());
   idle.splice(0).forEach((resolve) => resolve());
 };
 
-const keyOf = (fen: string, limit: string) => `${limit}|${fen}`;
+const keyOf = (fen: string, depth: number) => `${depth}|${fen}`;
 
 function boot() {
   // Sans worker (tests, rendu serveur), les évaluations n'arrivent jamais : la vue reste en attente.
@@ -71,7 +73,7 @@ function boot() {
       last = null;
       // Une recherche arrêtée n'a pas atteint sa profondeur : elle ne vaut pas d'être gardée.
       if (!job.cancelled) {
-        cache.set(keyOf(job.fen, job.limit), evaluation);
+        cache.set(keyOf(job.fen, job.depth), evaluation);
         job.resolve(evaluation);
       }
       pump();
@@ -90,7 +92,7 @@ function pump() {
   }
   running = job;
   worker!.postMessage(`position fen ${job.fen}`);
-  worker!.postMessage(`go ${job.limit}`);
+  worker!.postMessage(`go depth ${job.depth}`);
 }
 
 // Une partie finie n'a pas besoin du moteur, et Stockfish répond mal sur une position sans coup légal.
@@ -138,19 +140,18 @@ function standardCastling(fen: string, uci: string): string {
 }
 
 function request(fen: string, depth: number, onDone: (evaluation: Evaluation) => void): Job | null {
-  const limit = `depth ${depth}`;
-  const known = cache.get(keyOf(fen, limit)) ?? terminal(fen);
+  const known = cache.get(keyOf(fen, depth)) ?? terminal(fen);
   if (known) {
     onDone(known);
     return null;
   }
   // Sans worker, pas de nuage non plus : les tests restent hors réseau.
   if (typeof Worker === 'undefined') return null;
-  const job: Job = { fen, limit, resolve: onDone, cancelled: false };
+  const job: Job = { fen, depth, resolve: onDone, cancelled: false };
   fromCloud(fen).then((cloud) => {
     if (job.cancelled) return;
     if (cloud) {
-      cache.set(keyOf(fen, limit), cloud);
+      cache.set(keyOf(fen, depth), cloud);
       onDone(cloud);
       return;
     }
@@ -173,7 +174,7 @@ const idle: (() => void)[] = [];
 
 /** Se résout quand les évaluations demandées par les pages sont toutes faites (tout de suite s'il n'y en a pas). */
 export function whenEngineIdle(): Promise<void> {
-  if (!running && queue.every((job) => job.cancelled)) return Promise.resolve();
+  if (failed || (!running && queue.every((job) => job.cancelled))) return Promise.resolve();
   return new Promise((resolve) => idle.push(resolve));
 }
 
