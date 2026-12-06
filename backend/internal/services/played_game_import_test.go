@@ -9,6 +9,7 @@ import (
 	"strings"
 	"sync"
 	"testing"
+	"time"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -134,6 +135,8 @@ type fakePlayedGameStore struct {
 	chesscom string
 	state    *models.PlayedGameImport
 	born     bool
+	// fullGames : un import a déjà lu les parties en entier.
+	fullGames bool
 }
 
 func (f *fakePlayedGameStore) SaveGames(_ context.Context, _ string, games []models.FullGame) (int, error) {
@@ -185,6 +188,9 @@ func (f *fakePlayedGameStore) FinishImport(_ context.Context, _ string, _ int, f
 	f.failure = &failure
 	f.born = born
 	return nil
+}
+func (f *fakePlayedGameStore) FullGamesDone(context.Context, string) (bool, error) {
+	return f.fullGames, nil
 }
 func (f *fakePlayedGameStore) ChesscomUsername(context.Context, string) (string, error) {
 	return f.chesscom, nil
@@ -275,9 +281,28 @@ func TestLichessGameExport_StreamGames_ReadsTheNDJSONExportWithTheToken(t *testi
 func TestPlayedGameImportService_Run_ReadsOnlyFromTheDayBeforeTheLastKnownLichessGame(t *testing.T) {
 	var since int64 = -1
 	// Une partie Chess.com plus récente ne fait pas sauter les parties Lichess d'entre-temps.
-	store := &fakePlayedGameStore{last: map[string]string{"lichess": "2026-11-15", "chesscom": "2026-11-20"}}
+	store := &fakePlayedGameStore{last: map[string]string{"lichess": "2026-11-15", "chesscom": "2026-11-20"}, fullGames: true}
 	NewPlayedGameImportService(store, fakeStreamer{since: &since}, fakeChesscom{}).run("u1", "Piemme78", "token")
 	assert.Equal(t, int64(1794614400000), since) // 14 novembre 2026, 00:00 UTC
+}
+
+func TestPlayedGameImportService_Run_RereadsTheLast12MonthsOfGamesImportedBeforeTheyWereKeptInFull(t *testing.T) {
+	var lichessSince int64
+	var chesscomSince time.Time
+	store := &fakePlayedGameStore{last: map[string]string{"lichess": "2026-11-15", "chesscom": "2026-11-20"}, chesscom: "Piemme78"}
+	svc := NewPlayedGameImportService(store, fakeStreamer{since: &lichessSince}, fakeChesscom{since: &chesscomSince})
+	svc.now = func() time.Time { return time.Date(2026, 12, 6, 9, 30, 0, 0, time.UTC) }
+	svc.run("u1", "Piemme78", "token")
+	refreshFrom := time.Date(2025, 12, 6, 9, 30, 0, 0, time.UTC)
+	assert.Equal(t, refreshFrom.UnixMilli(), lichessSince)
+	assert.Equal(t, refreshFrom, chesscomSince)
+}
+
+func TestPlayedGameImportService_Run_ReadsEverythingForANewPlayer(t *testing.T) {
+	var since int64 = -1
+	store := &fakePlayedGameStore{}
+	NewPlayedGameImportService(store, fakeStreamer{since: &since}, fakeChesscom{}).run("u1", "Piemme78", "token")
+	assert.Zero(t, since)
 }
 
 func TestPlayedGameImportService_Run_CountsOnlyTheGamesItDidNotHave(t *testing.T) {

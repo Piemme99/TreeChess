@@ -24,6 +24,8 @@ var ErrLichessNotLinked = errors.New("lichess account not linked")
 const (
 	playedGameBatch   = 100
 	playedGameTimeout = 20 * time.Minute
+	// Les parties importées avant d'être gardées en entier sont relues sur cette durée, une fois.
+	fullGamesRefreshMonths = 12
 )
 
 // Le bullet est trop rapide pour suivre une préparation : il est laissé de côté, comme dans les parties de démo.
@@ -160,8 +162,10 @@ type PlayedGameStore interface {
 	GetImport(ctx context.Context, userID string) (*models.PlayedGameImport, error)
 	StartImport(ctx context.Context, userID string) (bool, error)
 	UpdateProgress(ctx context.Context, userID string, imported int) error
-	// FinishImport : `born` dit que les parties Lichess sont toutes là, de quoi faire naître le répertoire.
+	// FinishImport : `born` dit que les parties Lichess sont toutes là, de quoi faire naître le répertoire. Un import
+	// sans échec marque les parties comme lues en entier.
 	FinishImport(ctx context.Context, userID string, imported int, failure string, born bool) error
+	FullGamesDone(ctx context.Context, userID string) (bool, error)
 	ChesscomUsername(ctx context.Context, userID string) (string, error)
 	// LinkChesscom garde le compte Chess.com du joueur ; false s'il en a déjà un autre.
 	LinkChesscom(ctx context.Context, userID, username string) (bool, error)
@@ -178,10 +182,11 @@ type PlayedGameImportService struct {
 	store    PlayedGameStore
 	streamer LichessGameStreamer
 	chesscom ChesscomGames
+	now      func() time.Time
 }
 
 func NewPlayedGameImportService(store PlayedGameStore, streamer LichessGameStreamer, chesscom ChesscomGames) *PlayedGameImportService {
-	return &PlayedGameImportService{store: store, streamer: streamer, chesscom: chesscom}
+	return &PlayedGameImportService{store: store, streamer: streamer, chesscom: chesscom, now: time.Now}
 }
 
 // Start lance l'import des parties Lichess du joueur, puis Chess.com s'il en a donné le compte, en tâche de fond ; un
@@ -235,8 +240,14 @@ func (s *PlayedGameImportService) run(userID, username, token string) {
 	defer cancel()
 
 	saver := &gameSaver{store: s.store, ctx: ctx, userID: userID}
+	done, err := s.store.FullGamesDone(ctx, userID)
+	if err != nil {
+		// Relire 12 mois de trop ne coûte que du temps : les parties connues sont mises à jour, pas doublées.
+		slog.Error("played game import: cannot read the full games mark", "user", userID, "error", err)
+	}
+	reader := readFrom{refresh: !done, now: s.now()}
 	var failed []string
-	lichessErr := s.fromLichess(ctx, saver, username, token)
+	lichessErr := s.fromLichess(ctx, saver, reader, username, token)
 	if lichessErr != nil {
 		slog.Error("played game import failed", "user", userID, "source", "lichess", "error", lichessErr)
 		failed = append(failed, "Lichess")
@@ -248,7 +259,7 @@ func (s *PlayedGameImportService) run(userID, username, token string) {
 		failed = append(failed, "Chess.com")
 	}
 	if chesscom != "" {
-		if err := s.fromChesscom(ctx, saver, chesscom); err != nil {
+		if err := s.fromChesscom(ctx, saver, reader, chesscom); err != nil {
 			slog.Error("played game import failed", "user", userID, "source", "chesscom", "error", err)
 			failed = append(failed, "Chess.com")
 		}
@@ -263,13 +274,13 @@ func (s *PlayedGameImportService) run(userID, username, token string) {
 	}
 }
 
-func (s *PlayedGameImportService) fromLichess(ctx context.Context, saver *gameSaver, username, token string) error {
+func (s *PlayedGameImportService) fromLichess(ctx context.Context, saver *gameSaver, reader readFrom, username, token string) error {
 	last, err := s.store.LastPlayedOn(ctx, saver.userID, "lichess")
 	if err != nil {
 		return err
 	}
 	var since int64
-	if day, ok := dayBefore(last); ok {
+	if day := reader.since(last); !day.IsZero() {
 		since = day.UnixMilli()
 	}
 	err = s.streamer.StreamGames(ctx, username, token, since, func(game LichessExportedGame) error {
@@ -284,16 +295,12 @@ func (s *PlayedGameImportService) fromLichess(ctx context.Context, saver *gameSa
 	return saver.flush()
 }
 
-func (s *PlayedGameImportService) fromChesscom(ctx context.Context, saver *gameSaver, username string) error {
+func (s *PlayedGameImportService) fromChesscom(ctx context.Context, saver *gameSaver, reader readFrom, username string) error {
 	last, err := s.store.LastPlayedOn(ctx, saver.userID, "chesscom")
 	if err != nil {
 		return err
 	}
-	var since time.Time
-	if day, ok := dayBefore(last); ok {
-		since = day
-	}
-	err = s.chesscom.StreamGames(ctx, username, since, func(game ChesscomGame) error {
+	err = s.chesscom.StreamGames(ctx, username, reader.since(last), func(game ChesscomGame) error {
 		if played, ok := PlayedGameFromChesscom(game, username); ok {
 			return saver.add(played)
 		}
@@ -303,6 +310,26 @@ func (s *PlayedGameImportService) fromChesscom(ctx context.Context, saver *gameS
 		return err
 	}
 	return saver.flush()
+}
+
+// readFrom dit d'où relire une source.
+type readFrom struct {
+	// refresh : les parties connues ont pu être importées coupées, sans pendules ; les 12 derniers mois sont relus.
+	refresh bool
+	now     time.Time
+}
+
+// since rend le jour d'où relire une source dont la partie la plus récente est du jour `last` ; zéro pour tout lire,
+// quand elle n'en a aucune.
+func (r readFrom) since(last string) time.Time {
+	day, ok := dayBefore(last)
+	if !ok {
+		return time.Time{}
+	}
+	if yearAgo := r.now.UTC().AddDate(0, -fullGamesRefreshMonths, 0); r.refresh && yearAgo.Before(day) {
+		return yearAgo
+	}
+	return day
 }
 
 // dayBefore rend la veille de la partie la plus récente d'une source : une partie commencée avant minuit et finie
@@ -315,7 +342,8 @@ func dayBefore(last string) (time.Time, bool) {
 	return day.AddDate(0, 0, -1), true
 }
 
-// gameSaver enregistre les parties par lots et compte, toutes sources confondues, celles qui sont nouvelles.
+// gameSaver enregistre les parties par lots et compte, toutes sources confondues, celles qui sont nouvelles ; une partie
+// connue relue par le rafraîchissement n'en est pas une.
 type gameSaver struct {
 	store    PlayedGameStore
 	ctx      context.Context

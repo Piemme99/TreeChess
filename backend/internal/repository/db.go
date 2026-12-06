@@ -171,6 +171,9 @@ func (db *DB) runMigrations() error {
 			ADD COLUMN IF NOT EXISTS time_initial INTEGER, ADD COLUMN IF NOT EXISTS time_increment INTEGER,
 			ADD COLUMN IF NOT EXISTS speed VARCHAR(10), ADD COLUMN IF NOT EXISTS termination VARCHAR(12),
 			ADD COLUMN IF NOT EXISTS opponent_rating INTEGER`,
+		// La fin du premier import qui a lu les parties en entier : nulle, le prochain import relit 12 mois pour compléter
+		// celles importées avant (coupées à 80 demi-coups, sans pendules).
+		`ALTER TABLE played_game_imports ADD COLUMN IF NOT EXISTS full_games_at TIMESTAMPTZ`,
 		// Le compte Chess.com dont les parties s'ajoutent à celles de Lichess : un pseudo, sans connexion (API publique).
 		`CREATE TABLE IF NOT EXISTS chesscom_accounts (
 			user_id UUID PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,

@@ -24,7 +24,8 @@ func NewPostgresPlayedGameRepo(pool *pgxpool.Pool) *PostgresPlayedGameRepo {
 	return &PostgresPlayedGameRepo{pool: pool}
 }
 
-// SaveGames enregistre un lot de parties et rend combien sont nouvelles ; une partie déjà importée est laissée telle quelle.
+// SaveGames enregistre un lot de parties et rend combien sont nouvelles. Une partie déjà importée reçoit ses coups et
+// les champs ajoutés depuis, jamais sa couleur, son score, son jour ni son ordre d'arrivée, dont dépend son rang.
 func (r *PostgresPlayedGameRepo) SaveGames(ctx context.Context, userID string, games []models.FullGame) (int, error) {
 	if len(games) == 0 {
 		return 0, nil
@@ -38,7 +39,11 @@ func (r *PostgresPlayedGameRepo) SaveGames(ctx context.Context, userID string, g
 			 SELECT $1::uuid, $2::varchar, $3::varchar, $4::varchar, $5::text, $6::real, $7::integer, $8::date,
 			   $9::integer[], $10::integer, $11::integer, $12::varchar, $13::varchar, $14::integer
 			 WHERE $2::varchar <> 'chesscom' OR EXISTS (SELECT 1 FROM chesscom_accounts WHERE user_id = $1::uuid FOR KEY SHARE)
-			 ON CONFLICT (user_id, source, source_id) DO NOTHING`,
+			 ON CONFLICT (user_id, source, source_id) DO UPDATE SET
+			   moves = EXCLUDED.moves, clocks = EXCLUDED.clocks, time_initial = EXCLUDED.time_initial,
+			   time_increment = EXCLUDED.time_increment, speed = EXCLUDED.speed, termination = EXCLUDED.termination,
+			   opponent_rating = EXCLUDED.opponent_rating
+			 RETURNING xmax = 0`,
 			userID, game.Source, game.SourceID, game.Color, game.Moves, game.Score, game.Rating, game.PlayedAt,
 			game.Clocks, game.Initial, game.Increment, game.Speed, game.Termination, game.OpponentRating,
 		)
@@ -46,12 +51,19 @@ func (r *PostgresPlayedGameRepo) SaveGames(ctx context.Context, userID string, g
 	results := r.pool.SendBatch(ctx, batch)
 	added := 0
 	for range games {
-		tag, err := results.Exec()
+		// xmax nul : la ligne vient d'être insérée, pas mise à jour. Aucune ligne : une partie d'un compte Chess.com retiré.
+		var inserted bool
+		err := results.QueryRow().Scan(&inserted)
+		if errors.Is(err, pgx.ErrNoRows) {
+			continue
+		}
 		if err != nil {
 			_ = results.Close()
 			return 0, fmt.Errorf("save played games: %w", err)
 		}
-		added += int(tag.RowsAffected())
+		if inserted {
+			added++
+		}
 	}
 	if err := results.Close(); err != nil {
 		return 0, fmt.Errorf("save played games: %w", err)
@@ -206,6 +218,22 @@ func (r *PostgresPlayedGameRepo) UpdateProgress(ctx context.Context, userID stri
 	return nil
 }
 
+// FullGamesDone dit si un import a déjà lu les parties du joueur en entier jusqu'au bout.
+func (r *PostgresPlayedGameRepo) FullGamesDone(ctx context.Context, userID string) (bool, error) {
+	var done bool
+	err := r.pool.QueryRow(ctx,
+		`SELECT full_games_at IS NOT NULL FROM played_game_imports WHERE user_id = $1`, userID,
+	).Scan(&done)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return false, nil
+	}
+	if err != nil {
+		return false, fmt.Errorf("get full games mark: %w", err)
+	}
+	return done, nil
+}
+
+// FinishImport : un import fini sans échec pose la marque des parties lues en entier.
 func (r *PostgresPlayedGameRepo) FinishImport(ctx context.Context, userID string, imported int, failure string, born bool) error {
 	status := models.PlayedGameImportDone
 	var message *string
@@ -216,7 +244,8 @@ func (r *PostgresPlayedGameRepo) FinishImport(ctx context.Context, userID string
 	if _, err := r.pool.Exec(ctx,
 		`UPDATE played_game_imports
 		 SET status = $2, imported = $3, error = $4, updated_at = NOW(), finished_at = NOW(),
-		     first_done_at = CASE WHEN $5 THEN COALESCE(first_done_at, NOW()) ELSE first_done_at END
+		     first_done_at = CASE WHEN $5 THEN COALESCE(first_done_at, NOW()) ELSE first_done_at END,
+		     full_games_at = CASE WHEN $2 = 'done' THEN COALESCE(full_games_at, NOW()) ELSE full_games_at END
 		 WHERE user_id = $1`,
 		userID, status, imported, message, born,
 	); err != nil {
