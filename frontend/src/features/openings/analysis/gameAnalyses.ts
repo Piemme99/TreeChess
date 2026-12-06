@@ -28,9 +28,13 @@ export interface GameAnalyses {
   analyses: ReadonlyMap<string, Evaluation[]>;
   /** Parties encore à analyser sur cet appareil. */
   waiting: number;
+  /** Les parties et leurs analyses gardées sont lues. */
+  loaded: boolean;
+  /** Le moteur de cet appareil analyse en ce moment : faux s'il ne démarre pas. */
+  analysing: boolean;
 }
 
-const EMPTY: GameAnalyses = { games: new Map(), analyses: new Map(), waiting: 0 };
+const EMPTY: GameAnalyses = { games: new Map(), analyses: new Map(), waiting: 0, loaded: false, analysing: false };
 let snapshot = EMPTY;
 let scope = '';
 let since = '';
@@ -79,7 +83,7 @@ async function run(id: string) {
   if (scope !== id) return;
   const analyses = usableAnalyses(games, stored, ANALYSIS_ENGINE.name);
   const todo = toAnalyse(games, analyses);
-  publish({ games: new Map(games.map((game) => [game.key, game])), analyses, waiting: todo.length });
+  publish({ games: new Map(games.map((game) => [game.key, game])), analyses, waiting: todo.length, loaded: true, analysing: todo.length > 0 });
   // Un téléphone sans moteur lit les analyses faites ailleurs et n'en commence aucune.
   if (!todo.length || !(await analyserStarted())) return;
   for (const [done, game] of todo.entries()) {
@@ -111,6 +115,7 @@ export function startGameAnalyses(id: string, from: string) {
     .catch(() => undefined)
     .finally(() => {
       running = null;
+      if (scope === id) publish({ ...snapshot, loaded: true, analysing: false });
       if (again) {
         again = false;
         startGameAnalyses(scope, since);

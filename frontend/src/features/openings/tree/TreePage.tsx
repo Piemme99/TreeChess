@@ -218,7 +218,11 @@ export function TreePage() {
     ) : (
       <PageHeader wide replay={{ ...replay, reset, next: nextDay }} />
     );
-  const done = check.over ? (
+  const done = check.over && errors.reading ? (
+    <p role="status" className="mx-auto mt-6 max-w-[30rem] px-1 text-[15px]" style={{ color: COLOURS.leafSoft }}>
+      The engine is reading your last games for their decisive error…
+    </p>
+  ) : check.over ? (
     <CheckSummary started={session !== null} settled={check.settled} skipped={check.skipped} returned={session?.returned ?? 0} left={steps.length} errors={errors} />
   ) : weak.prepared !== null ? (
     <PreparedSummary moves={weak.prepared.moves} line={weak.prepared.line} onNext={weak.next} />

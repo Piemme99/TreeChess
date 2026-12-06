@@ -4,6 +4,7 @@ import { ArrowBoard } from '../board/ArrowBoard';
 import { PlayableBoard } from '../board/PlayableBoard';
 import { uciToSan } from '../domain/diagnosis';
 import { figurineMove } from '../domain/notation';
+import { formatShortDay } from '../replay/formatDay';
 import { COLOURS, ENGINE, SPRING, tile } from '../workshop/theme';
 import { CAUSES, errorPositions, lichessUrl, type Cause, type ErrorStep } from './errorSteps';
 
@@ -53,7 +54,7 @@ export function DecisiveErrorStep({ step, wide, onCause, onSkip }: { step: Error
   const card = (
     <section aria-label="Decisive error" className="flex flex-col gap-3 rounded-2xl px-4 py-3.5 text-[14px]" style={{ background: COLOURS.paper, boxShadow: `inset 0 0 0 1.5px ${COLOURS.terracotta}` }}>
       <span className="text-[12px] font-bold uppercase tracking-[0.06em]" style={{ color: COLOURS.terracotta }}>
-        Decisive error · {game.score === 0 ? 'lost' : 'drawn'} as {game.side === 'w' ? 'White' : 'Black'} · {game.playedAt}
+        Decisive error · {game.score === 0 ? 'lost' : 'drawn'} as {game.side === 'w' ? 'White' : 'Black'} · {formatShortDay(game.playedAt)}
       </span>
       <p className="text-[15px] leading-snug">
         Move {Math.ceil(ply / 2)}
@@ -85,7 +86,13 @@ export function DecisiveErrorStep({ step, wide, onCause, onSkip }: { step: Error
         <>
           {tried !== null && (
             <p role="status" className="text-[15px] font-semibold leading-snug" style={{ color: found ? ENGINE : COLOURS.terracotta }}>
-              {found ? `✓ ${figurineMove(tried, ply)}: the engine's move.` : tried === error.played ? `${figurineMove(tried, ply)} again: the move you played.` : `${figurineMove(tried, ply)} is not the engine's move.`}
+              {found
+                ? `✓ ${figurineMove(tried, ply)}: the engine's move.`
+                : tried === error.played
+                  ? `${figurineMove(tried, ply)} again: the move you played.`
+                  : best
+                    ? `${figurineMove(tried, ply)} is not the engine's move.`
+                    : `You tried ${figurineMove(tried, ply)}.`}
             </p>
           )}
           <p className="text-[15px] leading-snug">
