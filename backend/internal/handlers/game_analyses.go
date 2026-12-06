@@ -7,6 +7,7 @@ import (
 	"io"
 	"net/http"
 	"regexp"
+	"strings"
 
 	"github.com/labstack/echo/v5"
 
@@ -53,6 +54,9 @@ func GetGameAnalysesHandler(store GameAnalysisStore) echo.HandlerFunc {
 func PutGameAnalysisHandler(store GameAnalysisStore) echo.HandlerFunc {
 	return func(c *echo.Context) error {
 		keys, parseErr := gameKeys(c.Param("source") + ":" + c.Param("id"))
+		if parseErr == "" && strings.Contains(c.Param("id"), ",") {
+			parseErr = "one game at a time"
+		}
 		if parseErr != "" {
 			return BadRequestResponse(c, parseErr)
 		}

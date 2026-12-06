@@ -56,7 +56,8 @@ func (r *PostgresGameAnalysisRepo) SaveAnalysis(ctx context.Context, userID stri
 	if err != nil {
 		return fmt.Errorf("save game analysis: %w", err)
 	}
-	// Une seule requête : le compte des coups et l'écriture voient la même partie, même si un import la complète entre-temps.
+	// Une seule requête : le compte des coups et l'écriture lisent la même version de la partie. Un import qui la complète
+	// ensuite laisse une analyse trop courte, que l'app reconnaît (positions ≠ coups + 1) et refait.
 	var plies int
 	var saved bool
 	err = r.pool.QueryRow(ctx,
