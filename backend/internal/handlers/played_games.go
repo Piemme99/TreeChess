@@ -124,7 +124,8 @@ func (h *PlayedGames) FullGames(c *echo.Context) error {
 	case (rawKeys == "") == (since == ""):
 		return BadRequestResponse(c, "give either keys or since")
 	case since != "":
-		if _, parseErr := time.Parse(time.DateOnly, since); parseErr != nil {
+		// Postgres ne connaît pas l'an 0, que Go accepte.
+		if day, parseErr := time.Parse(time.DateOnly, since); parseErr != nil || day.Year() < 1 {
 			return BadRequestResponse(c, "since must be a day, YYYY-MM-DD")
 		}
 		games, err = h.svc.SeriousGamesSince(ctx, userID, since)

@@ -99,16 +99,17 @@ JWT routes run under a 30 s request timeout, except `POST /api/v2/games/import`.
   `stalemate`, `insufficient`, `50move`, `timevsinsufficient` are draws; anything else a loss), its moves from the
   PGN. Stored: colour, every ply as space-separated SAN, score (1, ½, 0
   for the player), the player's rating, the day of the last move (UTC). Both sources also keep the clock after each
-  ply (`clocks`, dropped unless there is one per ply), the time control, the speed, the opponent's rating and how the
-  game ended.
-  - Lichess: `clocks`, `clock.initial` / `clock.increment`, `speed`; no `winner` is `draw` whatever the status, else
+  ply (`clocks`, not kept unless there is one per ply), the time control, the speed, the opponent's rating and how
+  the game ended.
+  - Lichess: `clocks` (one more after a resignation, a loss on time or an agreed draw: the clock of the side to move,
+    dropped), `clock.initial` / `clock.increment`, `speed`; no `winner` is `draw` whatever the status, else
     `mate` → `checkmate`, `resign` → `resignation`, `outoftime` → `time`, `timeout` (the opponent left) →
     `abandonment`, anything else `other`.
   - Chess.com: the `[%clk H:MM:SS.s]` comment after each move of the PGN, `time_control` (`600` is 10+0, `900+10`
     is 15+10), `time_class`; the end is read in the loser's `result` (either player's for a draw): a draw kind →
     `draw`, `checkmated` → `checkmate`, `resigned` → `resignation`, `timeout` → `time`, `abandoned` →
     `abandonment`, anything else `other`. The PGN is read in one pass without regular expressions (variations
-    dropped): parsing and validating PMG's 6 380 games stays under 10 s. Saved by batches of 100; `imported` counts
+    dropped), so reading whole games costs no more than the first 80 plies did. Saved by batches of 100; `imported` counts
   only new games (refreshed ones do not), and the frontend reloads the games when it is above 0.
 - Import state: `{status: "none"|"running"|"done"|"failed", imported, error?, startedAt, finishedAt?, firstDoneAt?,
   chesscom?}` (`chesscom`: the linked Chess.com username).
@@ -125,7 +126,8 @@ JWT routes run under a 30 s request timeout, except `POST /api/v2/games/import`.
 - `GET /api/v2/games/full` returns whole games, in the same order, for either `?keys=lichess:abc,chesscom:uuid`
   (at most 200, duplicates ignored, unknown or another player's keys left out) or `?since=YYYY-MM-DD` (the player's
   serious games played on or after that day: `time_initial` ≥ 600 s, any increment). Giving both or neither, a
-  malformed key or day is 400. Each game is `{source, id, color, moves, clocks, initial, increment, speed,
+  malformed key or day is 400. `frontend/nginx.prod.conf` raises the request line limit to 16 KB for 200 Chess.com
+  keys. Each game is `{source, id, color, moves, clocks, initial, increment, speed,
   termination, score, rating, opponentRating, playedAt}`; the fields below `moves` that the import did not store
   (games imported before them) are `null`. `clocks`: centiseconds left on the mover's clock after each ply;
   `initial`, `increment`: seconds; `termination`: `checkmate`, `resignation`, `time`, `draw`, `abandonment`,

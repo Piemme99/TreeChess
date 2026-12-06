@@ -121,6 +121,8 @@ func lichessTermination(status, winner string) *string {
 
 // completeGame ajoute à une partie ses coups, tous validés, ses pendules et le classement des deux joueurs ; false si
 // elle n'a aucun coup ou un coup illégal. Des pendules qui ne comptent pas un temps par demi-coup ne sont pas gardées.
+// Lichess en donne une de plus après un abandon, une perte au temps ou une nulle d'accord : celle du joueur au trait
+// quand la partie s'arrête, laissée de côté.
 func completeGame(game models.FullGame, sans []string, clocks []int, rating, opponentRating int, endedAt time.Time) (models.FullGame, bool) {
 	if len(sans) == 0 {
 		return models.FullGame{}, false
@@ -136,8 +138,8 @@ func completeGame(game models.FullGame, sans []string, clocks []int, rating, opp
 		position = position.Update(move)
 	}
 	game.Moves = strings.Join(sans, " ")
-	if len(clocks) == len(sans) {
-		game.Clocks = clocks
+	if len(clocks) == len(sans) || len(clocks) == len(sans)+1 {
+		game.Clocks = clocks[:len(sans)]
 	}
 	game.Rating = positive(rating)
 	game.OpponentRating = positive(opponentRating)
