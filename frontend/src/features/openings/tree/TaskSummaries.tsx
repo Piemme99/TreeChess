@@ -6,11 +6,25 @@ import { TaskDone } from '../workshop/Task';
 import { COLOURS, tile } from '../workshop/theme';
 
 /** La fin de Check : ce qui a été réglé, remis à plus tard, ou est revenu, et ce qui reste à trancher. */
-export function CheckSummary({ started, settled, skipped, returned, left }: { started: boolean; settled: number; skipped: number; returned: number; left: number }) {
+export function CheckSummary({ started, settled, skipped, returned, left, errors }: {
+  started: boolean;
+  settled: number;
+  skipped: number;
+  returned: number;
+  left: number;
+  errors: { total: number; named: number; analysing: number };
+}) {
+  const named = `${errors.named} decisive ${errors.named === 1 ? 'error' : 'errors'} looked at`;
   return (
-    <TaskDone title={started ? (settled ? `${settled} settled` : 'Nothing settled') : 'Nothing to settle'}>
+    <TaskDone title={settled ? `${settled} settled` : errors.named ? named : started || errors.total ? 'Nothing settled' : 'Nothing to settle'}>
+      {settled > 0 && errors.named > 0 && <p>{named}</p>}
       {skipped > 0 && <p>{skipped} skipped for later</p>}
       {returned > 0 && <p>{returned} {returned === 1 ? 'game' : 'games'} left the repertoire again further on</p>}
+      {errors.analysing > 0 && (
+        <p>
+          {errors.analysing} {errors.analysing === 1 ? 'game is' : 'games are'} still being analysed: come back in a few minutes for {errors.analysing === 1 ? 'its' : 'their'} decisive error.
+        </p>
+      )}
       <p>{left ? `${left} still to settle, marked in your repertoire.` : 'Come back after your next games.'}</p>
     </TaskDone>
   );

@@ -32,6 +32,8 @@ export interface DecisiveError {
   played: string;
   /** Le coup du moteur, en UCI. */
   best?: string;
+  /** Ce que l'adversaire pouvait jouer après l'erreur, selon le moteur, en UCI. */
+  threat?: string;
   /** Chances de gain du joueur, sur 0–1, avant et après son coup. */
   before: number;
   after: number;
@@ -58,7 +60,7 @@ export function decisiveError(game: FullGame, positions: readonly Evaluation[]):
   if (!worst) return null;
   const { ply, lost } = worst;
   const before = game.side === 'w' ? winChance(positions[ply].cp) : 1 - winChance(positions[ply].cp);
-  return { ply, played: game.moves[ply], best: positions[ply].best, before, after: before - lost, ...clockOf(game, ply) };
+  return { ply, played: game.moves[ply], best: positions[ply].best, threat: positions[ply + 1].best, before, after: before - lost, ...clockOf(game, ply) };
 }
 
 function clockOf(game: FullGame, ply: number): Pick<DecisiveError, 'clockBefore' | 'timeTaken'> {
