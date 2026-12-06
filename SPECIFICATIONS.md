@@ -318,6 +318,10 @@ backup rotation: `backups/v1-final.sql.gz` (#262) and `backups/legacy-auth-final
   Worker (`frontend/src/features/openings/services/engine.ts`, `services/stockfishConfig.ts`). Threads: up to 4 on desktop (cores − 1),
   1 on mobile (2 with ≥ 6 cores). Multi-threading needs `SharedArrayBuffer`, hence the COOP/COEP headers set in
   `vite.config.ts` and `nginx.prod.conf`. Evaluations are cached in memory by `depth|fen`; nothing is stored.
+- **Game analysis** (`frontend/src/features/openings/analysis/`): a second worker, 1 thread, hash 32 MB,
+  `ucinewgame` per game, `go nodes 120000` on every position, no cloud eval; each position waits until the first
+  worker is idle. Results are stored with `PUT /api/v2/analyses/…` under the engine string `sf18-lite/n120k-t1`
+  (§3.3); an analysis under another string is redone.
 - **Lichess cloud eval** (`https://lichess.org/api/cloud-eval`, `multiPv=1`) is asked first for every position;
   Stockfish runs only when Lichess does not know it. After a 429 the cloud is skipped for 60 s.
 - **Lichess analysis board** links (`https://lichess.org/analysis/pgn/…`) open a game or a line for deeper study.
