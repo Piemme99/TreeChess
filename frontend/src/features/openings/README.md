@@ -437,7 +437,7 @@ hero card. No replay for a signed-in player: "Next day" and "Reset" stay in the 
    import from every game up to it. Decisions, additions, review and worked lines stay in the browser, one set per
    source (`workshop/storage.ts`).
 2. **New games at each visit** (done): once per load of the app, the server reads Lichess from the day before
-   the last known game (`since`), duplicates dropped; Home says "Looking for new games on Lichess…". The new games
+   the last known game (`since`), known games updated, never doubled; Home says "Looking for new games on Lichess…". The new games
    are those of the last day played since the import (`lastDayPlayed`), like a replay day in the demo; the import
    day stays the day of the first import (`first_done_at`), and games keep their rank (`seq`) so decisions on them
    hold.

@@ -80,7 +80,14 @@ JWT routes run under a 30 s request timeout, except `POST /api/v2/games/import`.
   `failed` ("the import stopped before the end") and can be restarted.
 - Reads `GET https://lichess.org/api/games/user/{username}` (NDJSON, `perfType=blitz,rapid,classical`, finished
   games, oldest first, `clocks=true`) with the player's token. The first import reads everything; the next ones read from the day
-  before the most recent stored game, duplicates dropped by the primary key.
+  before the most recent stored game. A game already stored gets its moves and the fields below again when they differ
+  (an upsert on the primary key), never its colour, score, day or `seq`, so its rank in the games list does not move.
+- Refresh: games imported before they were kept whole are cut at 80 plies, without clocks. While
+  `played_game_imports.full_games_at` is null (every player at the first boot with it), each source is read from
+  12 months ago, or from the day before its most recent game when that is earlier. The import that ends without a
+  failure sets it; an interrupted or failed one leaves it, and the next import refreshes again: a source that
+  keeps failing (a closed Chess.com account) makes every import re-read 12 months, at no cost but time. Older games
+  stay as they are.
 - Then, when the player linked a Chess.com account, reads its monthly archives on the public API (no account, no
   token: `GET https://api.chess.com/pub/player/{username}/games/archives`, then each `…/games/{YYYY}/{MM}`, with a
   `User-Agent` naming Kumquat): every month the first time, then from the month of the day before the most recent
@@ -104,7 +111,7 @@ JWT routes run under a 30 s request timeout, except `POST /api/v2/games/import`.
     `draw`, `checkmated` → `checkmate`, `resigned` → `resignation`, `timeout` → `time`, `abandoned` →
     `abandonment`, anything else `other`. The PGN is read in one pass without regular expressions (variations
     dropped), so reading whole games costs no more than the first 80 plies did. Saved by batches of 100; `imported` counts
-  only new games (duplicates do not), and the frontend reloads the games when it is above 0.
+  only new games (refreshed ones do not), and the frontend reloads the games when it is above 0.
 - Import state: `{status: "none"|"running"|"done"|"failed", imported, error?, startedAt, finishedAt?, firstDoneAt?,
   chesscom?}` (`chesscom`: the linked Chess.com username).
 - `PUT /api/v2/games/chesscom` checks the username's shape and asks `GET …/pub/player/{username}`: unknown → 404
@@ -250,7 +257,8 @@ CREATE TABLE played_game_imports (
     started_at    TIMESTAMPTZ NOT NULL DEFAULT NOW(),
     updated_at    TIMESTAMPTZ NOT NULL DEFAULT NOW(),
     finished_at   TIMESTAMPTZ,
-    first_done_at TIMESTAMPTZ                -- backfilled from finished_at for existing 'done' rows
+    first_done_at TIMESTAMPTZ,               -- backfilled from finished_at for existing 'done' rows
+    full_games_at TIMESTAMPTZ                -- first import that ended without failure since games are kept whole
 );
 
 CREATE TABLE chesscom_accounts (           -- a username only: Chess.com's API is public

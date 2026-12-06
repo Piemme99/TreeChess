@@ -160,3 +160,63 @@ func idsOf(games []models.FullGame) []string {
 	}
 	return ids
 }
+
+func TestPlayedGames_Refresh_CompletesKnownGamesWithoutMovingTheirRank(t *testing.T) {
+	testDB.TruncateAll(t)
+	repos := testDB.Repos()
+	ctx := context.Background()
+	user := testhelpers.SeedUser(t, repos, "pia")
+	whole := fullGame("first", 100, 600, 0, "rapid")
+	cut := models.FullGame{
+		Source: "lichess", SourceID: "first", Color: "white", Score: 0, Rating: whole.Rating, PlayedAt: whole.PlayedAt,
+		Moves: strings.Join(strings.Fields(whole.Moves)[:80], " "),
+	}
+	second := models.FullGame{Source: "lichess", SourceID: "second", Color: "black", Moves: "e4 e5", Score: 1, PlayedAt: whole.PlayedAt}
+	added, err := repos.PlayedGame.SaveGames(ctx, user.ID, []models.FullGame{cut, second})
+	require.NoError(t, err)
+	require.Equal(t, 2, added)
+	before, err := repos.PlayedGame.ListGames(ctx, user.ID)
+	require.NoError(t, err)
+
+	reread := whole
+	reread.Color, reread.Score, reread.PlayedAt = "black", 1, "2026-11-30"
+	added, err = repos.PlayedGame.SaveGames(ctx, user.ID, []models.FullGame{second, reread})
+	require.NoError(t, err)
+	assert.Zero(t, added, "a refreshed game is not a new one")
+
+	after, err := repos.PlayedGame.ListGames(ctx, user.ID)
+	require.NoError(t, err)
+	assert.Equal(t, before, after, "the games list and its ranks do not move")
+	games, err := repos.PlayedGame.FullGames(ctx, user.ID, []models.GameKey{{Source: "lichess", SourceID: "first"}})
+	require.NoError(t, err)
+	require.Len(t, games, 1)
+	assert.Equal(t, whole, games[0], "moves and new fields completed; colour, score and day untouched")
+}
+
+func TestPlayedGames_FullGamesMark_IsSetOnlyByAnImportThatSucceeded(t *testing.T) {
+	testDB.TruncateAll(t)
+	repos := testDB.Repos()
+	ctx := context.Background()
+	user := testhelpers.SeedUser(t, repos, "pia")
+	done := func() bool {
+		marked, err := repos.PlayedGame.FullGamesDone(ctx, user.ID)
+		require.NoError(t, err)
+		return marked
+	}
+	assert.False(t, done())
+
+	_, err := repos.PlayedGame.StartImport(ctx, user.ID)
+	require.NoError(t, err)
+	assert.False(t, done(), "an import still running (or killed midway) leaves the refresh to the next one")
+	require.NoError(t, repos.PlayedGame.FinishImport(ctx, user.ID, 0, "Chess.com did not send all your games.", true))
+	assert.False(t, done(), "a source that failed is read again in full next time")
+
+	_, err = repos.PlayedGame.StartImport(ctx, user.ID)
+	require.NoError(t, err)
+	require.NoError(t, repos.PlayedGame.FinishImport(ctx, user.ID, 0, "", true))
+	assert.True(t, done())
+
+	_, err = repos.PlayedGame.StartImport(ctx, user.ID)
+	require.NoError(t, err)
+	assert.True(t, done(), "later imports read only new games")
+}

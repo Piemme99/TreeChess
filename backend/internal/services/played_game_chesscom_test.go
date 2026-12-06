@@ -211,7 +211,7 @@ func (f fakeChesscom) StreamGames(_ context.Context, _ string, since time.Time, 
 
 func TestPlayedGameImportService_Run_AddsTheChesscomGamesAfterTheLichessOnes(t *testing.T) {
 	var since time.Time
-	store := &fakePlayedGameStore{last: map[string]string{"lichess": "2026-11-15", "chesscom": "2026-09-01"}, chesscom: "Piemme78"}
+	store := &fakePlayedGameStore{last: map[string]string{"lichess": "2026-11-15", "chesscom": "2026-09-01"}, chesscom: "Piemme78", fullGames: true}
 	lichess := lichessGame("blitz", "Piemme78", "rival", "white", "e4 e5")
 	svc := NewPlayedGameImportService(store, fakeStreamer{games: []LichessExportedGame{lichess}}, fakeChesscom{games: []ChesscomGame{chesscomGame("rapid", "Piemme78", "rival", "win", "resigned")}, since: &since})
 	svc.run("u1", "Piemme78", "token")
