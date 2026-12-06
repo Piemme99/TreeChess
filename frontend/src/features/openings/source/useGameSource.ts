@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { api } from '../../../services/api';
 import { getApiErrorMessage } from '../../../shared/utils/apiError';
 import { useAuthStore } from '../../../stores/authStore';
+import { startGameAnalyses } from '../analysis/gameAnalyses';
 import { useImported } from '../home/useImported';
 import { mergeSaved, uploadStored } from '../workshop/storage';
 import { DEMO_SOURCE, importedSource, type GameSource, type ImportedGame } from './gameSource';
@@ -100,11 +101,16 @@ export function useGameSource() {
     if (!ready || !user || refreshed.has(user.id)) return;
     refreshed.add(user.id);
     setSyncing(true);
+    // Une fois par chargement, après la synchro : la partie qu'elle vient d'apporter s'analyse la première.
+    const done = () => {
+      setSyncing(false);
+      if (cached) startGameAnalyses(cached.source.id, cached.source.start);
+    };
     const poll = async () => {
       const { data } = await api.get<ImportState>('/v2/games/import');
       setSynced(data.imported);
       if (data.status === 'running') {
-        window.setTimeout(() => void poll().catch(() => setSyncing(false)), 1000);
+        window.setTimeout(() => void poll().catch(done), 1000);
         return;
       }
       // Même un import en partie raté a pu ajouter des parties : on les montre, avec ce qui a manqué.
@@ -113,12 +119,12 @@ export function useGameSource() {
         cached = null;
         await load();
       }
-      setSyncing(false);
+      done();
     };
     api
       .post<ImportState>('/v2/games/import')
       .then(poll)
-      .catch(() => setSyncing(false));
+      .catch(done);
   }, [ready, user, load]);
 
   return { state, syncing, synced, syncError, startImport, tryDemo: () => setDemo(true), leaveDemo: () => setDemo(false) };

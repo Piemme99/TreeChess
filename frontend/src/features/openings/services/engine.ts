@@ -29,7 +29,11 @@ const fail = () => {
   failed = true;
   worker?.terminate();
   worker = null;
+  // Plus rien ne viendra : ce qui attendait le moteur ne doit pas attendre pour toujours.
+  running = null;
+  queue.length = 0;
   listeners.forEach((listener) => listener());
+  idle.splice(0).forEach((resolve) => resolve());
 };
 
 const keyOf = (fen: string, depth: number) => `${depth}|${fen}`;
@@ -82,14 +86,17 @@ function pump() {
   if (!ready || running) return;
   let job = queue.shift();
   while (job?.cancelled) job = queue.shift();
-  if (!job) return;
+  if (!job) {
+    idle.splice(0).forEach((resolve) => resolve());
+    return;
+  }
   running = job;
   worker!.postMessage(`position fen ${job.fen}`);
   worker!.postMessage(`go depth ${job.depth}`);
 }
 
 // Une partie finie n'a pas besoin du moteur, et Stockfish répond mal sur une position sans coup légal.
-function terminal(fen: string): Evaluation | null {
+export function terminal(fen: string): Evaluation | null {
   const chess = new Chess(fen);
   if (chess.isCheckmate()) return { cp: chess.turn() === 'w' ? -MATE_CP : MATE_CP, mate: 0 };
   if (chess.isDraw() || chess.isStalemate()) return { cp: 0 };
@@ -160,6 +167,15 @@ function cancel(job: Job) {
   job.cancelled = true;
   // La recherche en cours bloquerait la file jusqu'à sa profondeur : on l'arrête.
   if (running === job) worker?.postMessage('stop');
+}
+
+// L'analyse des parties attend que l'échiquier du joueur n'ait plus rien à évaluer.
+const idle: (() => void)[] = [];
+
+/** Se résout quand les évaluations demandées par les pages sont toutes faites (tout de suite s'il n'y en a pas). */
+export function whenEngineIdle(): Promise<void> {
+  if (failed || (!running && queue.every((job) => job.cancelled))) return Promise.resolve();
+  return new Promise((resolve) => idle.push(resolve));
 }
 
 /** Stockfish n'a pas pu démarrer sur cet appareil : seules les positions connues du nuage Lichess auront une évaluation. */
