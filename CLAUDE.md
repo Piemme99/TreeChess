@@ -106,6 +106,10 @@ GitHub Issues on `Piemme99/TreeChess`, via `gh`. Triage labels: `needs-triage`, 
 - **Every push to `main` deploys to production** once its CI is green (`ci.yml` → `deploy.yml`). Roll back by running
   the Deploy workflow by hand with an earlier commit.
 - On `agent/*` branches (AFK sessions): commit before emitting the completion signal.
+- **Review, then merge.** Once a PR's CI is green, ask a fresh reviewer agent for a review, giving it only the diff
+  and the issue, not your own reading of it. Fix the blocking findings (re-review if the fix is not trivial), then
+  squash-merge yourself without asking PMG. Merging deploys to production. After a merge, fetch `origin/main` before
+  branching the next PR.
 
 ## Autonomy & reporting
 
