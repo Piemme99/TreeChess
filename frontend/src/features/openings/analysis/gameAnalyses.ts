@@ -28,11 +28,16 @@ export interface GameAnalyses {
   analyses: ReadonlyMap<string, Evaluation[]>;
   /** Parties encore à analyser sur cet appareil. */
   waiting: number;
+  /** Les parties et leurs analyses gardées sont lues. */
+  loaded: boolean;
+  /** Le moteur de cet appareil analyse en ce moment : faux s'il ne démarre pas. */
+  analysing: boolean;
 }
 
-const EMPTY: GameAnalyses = { games: new Map(), analyses: new Map(), waiting: 0 };
+const EMPTY: GameAnalyses = { games: new Map(), analyses: new Map(), waiting: 0, loaded: false, analysing: false };
 let snapshot = EMPTY;
 let scope = '';
+let since = '';
 let running: Promise<void> | null = null;
 let again = false;
 const listeners = new Set<() => void>();
@@ -65,7 +70,7 @@ function analyse(game: FullGame): Promise<Evaluation[]> {
   return analysePositions(fens, terminal);
 }
 
-async function run(id: string, since: string) {
+async function run(id: string) {
   const { data } = await api.get<{ games: ApiFullGame[] }>('/v2/games/full', { params: { since } });
   if (scope !== id) return;
   const games = data.games.map(fullGameOf);
@@ -78,7 +83,7 @@ async function run(id: string, since: string) {
   if (scope !== id) return;
   const analyses = usableAnalyses(games, stored, ANALYSIS_ENGINE.name);
   const todo = toAnalyse(games, analyses);
-  publish({ games: new Map(games.map((game) => [game.key, game])), analyses, waiting: todo.length });
+  publish({ games: new Map(games.map((game) => [game.key, game])), analyses, waiting: todo.length, loaded: true, analysing: todo.length > 0 });
   // Un téléphone sans moteur lit les analyses faites ailleurs et n'en commence aucune.
   if (!todo.length || !(await analyserStarted())) return;
   for (const [done, game] of todo.entries()) {
@@ -87,6 +92,7 @@ async function run(id: string, since: string) {
     const [source, sourceId] = [game.key.slice(0, game.key.indexOf(':')), game.key.slice(game.key.indexOf(':') + 1)];
     // Gardée ou non, l'analyse sert dès maintenant ; ratée, elle sera refaite à la prochaine visite.
     await api.put(`/v2/analyses/${source}/${encodeURIComponent(sourceId)}`, { engine: ANALYSIS_ENGINE.name, positions }).catch(() => undefined);
+    if (scope !== id) return;
     publish({ ...snapshot, analyses: new Map(snapshot.analyses).set(game.key, positions), waiting: todo.length - done - 1 });
   }
 }
@@ -95,22 +101,24 @@ async function run(id: string, since: string) {
  * Analyse en tâche de fond les parties sérieuses du joueur jouées depuis `since` qui n'ont pas d'analyse gardée, la plus
  * récente d'abord, et les garde sur le serveur. Rappelée après un import, elle reprend une fois la passe en cours finie.
  */
-export function startGameAnalyses(id: string, since: string) {
+export function startGameAnalyses(id: string, from: string) {
   if (scope !== id) {
     scope = id;
     publish(EMPTY);
   }
+  since = from;
   if (running) {
     again = true;
     return;
   }
-  running = run(id, since)
+  running = run(id)
     .catch(() => undefined)
     .finally(() => {
       running = null;
-      if (again && scope === id) {
+      if (scope === id) publish({ ...snapshot, loaded: true, analysing: false });
+      if (again) {
         again = false;
-        startGameAnalyses(id, since);
+        startGameAnalyses(scope, since);
       }
     });
 }

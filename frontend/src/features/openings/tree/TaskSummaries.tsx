@@ -12,7 +12,7 @@ export function CheckSummary({ started, settled, skipped, returned, left, errors
   skipped: number;
   returned: number;
   left: number;
-  errors: { total: number; named: number; analysing: number };
+  errors: { total: number; named: number };
 }) {
   const named = `${errors.named} decisive ${errors.named === 1 ? 'error' : 'errors'} looked at`;
   return (
@@ -20,11 +20,6 @@ export function CheckSummary({ started, settled, skipped, returned, left, errors
       {settled > 0 && errors.named > 0 && <p>{named}</p>}
       {skipped > 0 && <p>{skipped} skipped for later</p>}
       {returned > 0 && <p>{returned} {returned === 1 ? 'game' : 'games'} left the repertoire again further on</p>}
-      {errors.analysing > 0 && (
-        <p>
-          {errors.analysing} {errors.analysing === 1 ? 'game is' : 'games are'} still being analysed: come back in a few minutes for {errors.analysing === 1 ? 'its' : 'their'} decisive error.
-        </p>
-      )}
       <p>{left ? `${left} still to settle, marked in your repertoire.` : 'Come back after your next games.'}</p>
     </TaskDone>
   );

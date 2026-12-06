@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useGameAnalyses } from '../analysis/gameAnalyses';
 import { readStored, writeStored } from '../workshop/storage';
-import { errorSteps, type Cause, type ErrorStep } from './errorSteps';
+import { errorSteps, stillReading, type Cause, type ErrorStep } from './errorSteps';
 
 /** Les causes nommées, par clé de partie : gardées avec les autres décisions du joueur. */
 function useCauses() {
@@ -27,27 +27,28 @@ export function useOpenErrors(keys: readonly string[]): ErrorStep[] {
 }
 
 /**
- * Après les ouvertures, le Check passe aux erreurs décisives des nouvelles parties (`keys`), une par écran. La liste
- * se fige quand cette partie commence : nommer une cause ou passer ne la fait pas bouger.
+ * Après les ouvertures, le Check passe aux erreurs décisives des nouvelles parties (`keys`), une par écran. La liste se
+ * fige une fois les analyses du jour connues : nommer une cause, passer ou une analyse finie ensuite ne la font pas
+ * bouger, et le bilan ne laisse pas place à une erreur sous les yeux du joueur.
  */
 export function useErrorSession(active: boolean, keys: readonly string[]) {
-  const { games, analyses, waiting } = useGameAnalyses();
+  const { games, analyses, loaded, analysing } = useGameAnalyses();
   const { causes, name } = useCauses();
   const open = useMemo(() => errorSteps(keys, games, analyses, causes), [keys, games, analyses, causes]);
+  const reading = stillReading(keys, games, analyses, { loaded, analysing });
   const [frozen, setFrozen] = useState<readonly ErrorStep[] | null>(null);
-  if (active && frozen === null && open.length) setFrozen(open);
+  if (active && frozen === null && !reading) setFrozen(open);
   const queue = frozen ?? [];
   const [done, setDone] = useState<ReadonlyMap<string, Cause | null>>(new Map());
   const current = queue.find((step) => !done.has(step.key));
   const mark = (key: string, cause: Cause | null) => setDone((known) => new Map(known).set(key, cause));
-  // Une partie sérieuse du jour encore en cours d'analyse ici : le Check le dit plutôt que de l'oublier sans un mot.
-  const analysing = keys.filter((key) => games.has(key) && !analyses.has(key)).length;
   return {
     current,
+    /** Les analyses du jour ne sont pas encore toutes là : le Check attend avant son bilan. */
+    reading: active && frozen === null,
     position: current ? queue.indexOf(current) + 1 : 0,
     total: queue.length,
     named: [...done.values()].filter(Boolean).length,
-    analysing: waiting ? analysing : 0,
     onCause: (step: ErrorStep, cause: Cause) => {
       name(step.key, cause);
       mark(step.key, cause);

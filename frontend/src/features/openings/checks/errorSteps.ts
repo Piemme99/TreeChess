@@ -40,6 +40,20 @@ export function errorSteps(
   return steps;
 }
 
+/**
+ * Le Check attend avant son bilan tant qu'une nouvelle partie peut encore avoir une erreur décisive : sérieuse, pas
+ * gagnée, en cours d'analyse sur cet appareil. Un appareil qui n'analyse pas ne fait pas attendre.
+ */
+export function stillReading(
+  keys: readonly string[],
+  games: ReadonlyMap<string, FullGame>,
+  analyses: ReadonlyMap<string, unknown>,
+  { loaded, analysing }: { loaded: boolean; analysing: boolean },
+): boolean {
+  if (!loaded) return true;
+  return analysing && keys.some((key) => games.has(key) && games.get(key)!.score !== 1 && !analyses.has(key));
+}
+
 /** Les FEN avant et après l'erreur, pour nommer les coups du moteur. */
 export function errorPositions(step: ErrorStep): { before: string; after: string } {
   const chess = new Chess();
