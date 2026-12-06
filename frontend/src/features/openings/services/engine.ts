@@ -15,8 +15,6 @@ interface Job {
 
 const cache = new Map<string, Evaluation>();
 const queue: Job[] = [];
-// L'analyse des parties passe après les positions que le joueur regarde : l'échiquier n'attend jamais qu'elle.
-const background: Job[] = [];
 let worker: Worker | null = null;
 let ready = false;
 let running: Job | null = null;
@@ -33,6 +31,7 @@ const fail = () => {
   worker?.terminate();
   worker = null;
   listeners.forEach((listener) => listener());
+  idle.splice(0).forEach((resolve) => resolve());
 };
 
 const keyOf = (fen: string, limit: string) => `${limit}|${fen}`;
@@ -56,7 +55,6 @@ function boot() {
     } else if (data === 'readyok') {
       window.clearTimeout(timer);
       ready = true;
-      listeners.forEach((listener) => listener());
       pump();
     } else if (data.startsWith('info depth') && data.includes(' score ')) {
       const match = data.match(/score (cp|mate) (-?\d+)/);
@@ -84,17 +82,19 @@ function boot() {
 
 function pump() {
   if (!ready || running) return;
-  const next = () => queue.shift() ?? background.shift();
-  let job = next();
-  while (job?.cancelled) job = next();
-  if (!job) return;
+  let job = queue.shift();
+  while (job?.cancelled) job = queue.shift();
+  if (!job) {
+    idle.splice(0).forEach((resolve) => resolve());
+    return;
+  }
   running = job;
   worker!.postMessage(`position fen ${job.fen}`);
   worker!.postMessage(`go ${job.limit}`);
 }
 
 // Une partie finie n'a pas besoin du moteur, et Stockfish répond mal sur une position sans coup légal.
-function terminal(fen: string): Evaluation | null {
+export function terminal(fen: string): Evaluation | null {
   const chess = new Chess(fen);
   if (chess.isCheckmate()) return { cp: chess.turn() === 'w' ? -MATE_CP : MATE_CP, mate: 0 };
   if (chess.isDraw() || chess.isStalemate()) return { cp: 0 };
@@ -168,33 +168,13 @@ function cancel(job: Job) {
   if (running === job) worker?.postMessage('stop');
 }
 
-/**
- * Évalue une position pour l'analyse d'une partie, à `nodes` nœuds, sans le nuage Lichess : un réglage fixe rend les
- * verdicts comparables d'une partie à l'autre. Passe après les positions que le joueur regarde.
- */
-export function analyseInBackground(fen: string, nodes: number): Promise<Evaluation> {
-  const known = terminal(fen);
-  if (known) return Promise.resolve(known);
-  return new Promise((resolve) => {
-    boot();
-    background.push({ fen, limit: `nodes ${nodes}`, resolve, cancelled: false });
-    pump();
-  });
-}
+// L'analyse des parties attend que l'échiquier du joueur n'ait plus rien à évaluer.
+const idle: (() => void)[] = [];
 
-/** Le moteur, une fois démarré : `ready`, ou `failed` s'il ne démarre pas sur cet appareil (sans worker : `failed`). */
-export function engineStarted(): Promise<'ready' | 'failed'> {
-  boot();
-  if (typeof Worker === 'undefined' || failed) return Promise.resolve('failed');
-  if (ready) return Promise.resolve('ready');
-  return new Promise((resolve) => {
-    const listener = () => {
-      if (!ready && !failed) return;
-      listeners.delete(listener);
-      resolve(ready ? 'ready' : 'failed');
-    };
-    listeners.add(listener);
-  });
+/** Se résout quand les évaluations demandées par les pages sont toutes faites (tout de suite s'il n'y en a pas). */
+export function whenEngineIdle(): Promise<void> {
+  if (!running && queue.every((job) => job.cancelled)) return Promise.resolve();
+  return new Promise((resolve) => idle.push(resolve));
 }
 
 /** Stockfish n'a pas pu démarrer sur cet appareil : seules les positions connues du nuage Lichess auront une évaluation. */
