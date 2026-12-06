@@ -69,6 +69,7 @@ func TestPutGameAnalysisHandler_RefusesWhatIsNotAnAnalysis(t *testing.T) {
 		assert.Equal(t, http.StatusBadRequest, putAnalysis(t, store, "/api/v2/analyses/lichess/abcd1234", body).Code, name)
 	}
 	assert.Equal(t, http.StatusBadRequest, putAnalysis(t, store, "/api/v2/analyses/chess24/abcd1234", `{"engine":"sf","positions":[{"cp":0}]}`).Code)
+	assert.Equal(t, http.StatusBadRequest, putAnalysis(t, store, "/api/v2/analyses/lichess/abc,lichess:def", `{"engine":"sf","positions":[{"cp":0}]}`).Code)
 	assert.Empty(t, store.saved)
 }
 
