@@ -93,7 +93,8 @@ JWT routes run under a 30 s request timeout, except `POST /api/v2/games/import`.
   `stalemate`, `insufficient`, `50move`, `timevsinsufficient` are draws; anything else a loss), its moves from the
   PGN without clocks. Stored: colour, every ply as space-separated SAN, score (1, ½, 0
   for the player), the player's rating, the day of the last move (UTC). Lichess games also keep the clock after each
-  ply (`clocks`, dropped unless there is one per ply), the time control (`clock.initial`, `clock.increment`), the
+  ply (`clocks`; Lichess sends one more after a resignation, a loss on time or an agreed draw, the clock of the side
+  to move, which is dropped; clocks that still do not count one per ply are not kept), the time control (`clock.initial`, `clock.increment`), the
   `speed`, the opponent's rating and how the game ended: no `winner` is `draw` whatever the status, else `mate` →
   `checkmate`, `resign` → `resignation`, `outoftime` → `time`, `timeout` (the opponent left) → `abandonment`,
   anything else `other`. Saved by batches of 100; `imported` counts
@@ -113,7 +114,8 @@ JWT routes run under a 30 s request timeout, except `POST /api/v2/games/import`.
 - `GET /api/v2/games/full` returns whole games, in the same order, for either `?keys=lichess:abc,chesscom:uuid`
   (at most 200, duplicates ignored, unknown or another player's keys left out) or `?since=YYYY-MM-DD` (the player's
   serious games played on or after that day: `time_initial` ≥ 600 s, any increment). Giving both or neither, a
-  malformed key or day is 400. Each game is `{source, id, color, moves, clocks, initial, increment, speed,
+  malformed key or day is 400. `frontend/nginx.prod.conf` raises the request line limit to 16 KB for 200 Chess.com
+  keys. Each game is `{source, id, color, moves, clocks, initial, increment, speed,
   termination, score, rating, opponentRating, playedAt}`; the fields below `moves` that the import did not store
   (games imported before them) are `null`. `clocks`: centiseconds left on the mover's clock after each ply;
   `initial`, `increment`: seconds; `termination`: `checkmate`, `resignation`, `time`, `draw`, `abandonment`,

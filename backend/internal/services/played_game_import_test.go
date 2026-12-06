@@ -68,6 +68,16 @@ func TestPlayedGameFromLichess_KeepsEveryPlyWithItsClock(t *testing.T) {
 	assert.Equal(t, clocks, game.Clocks)
 }
 
+func TestPlayedGameFromLichess_KeepsOneClockPerPlyAfterAResignation(t *testing.T) {
+	// Lichess ajoute la pendule du joueur au trait quand la partie s'arrête sans coup final.
+	lichess := lichessGame("rapid", "Piemme78", "rival", "white", "e4 e5 Nf3")
+	lichess.Status = "resign"
+	lichess.Clocks = []int{60000, 59800, 59500, 59000}
+	game, ok := PlayedGameFromLichess(lichess, "Piemme78")
+	require.True(t, ok)
+	assert.Equal(t, []int{60000, 59800, 59500}, game.Clocks)
+}
+
 func TestPlayedGameFromLichess_DropsClocksThatDoNotMatchThePlies(t *testing.T) {
 	lichess := lichessGame("rapid", "Piemme78", "rival", "white", "e4 e5 Nf3")
 	lichess.Clocks = []int{60000, 60000}
