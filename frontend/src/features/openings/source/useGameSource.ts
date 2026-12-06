@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { api } from '../../../services/api';
 import { getApiErrorMessage } from '../../../shared/utils/apiError';
 import { useAuthStore } from '../../../stores/authStore';
+import { startGameAnalyses } from '../analysis/gameAnalyses';
 import { useImported } from '../home/useImported';
 import { mergeSaved, uploadStored } from '../workshop/storage';
 import { DEMO_SOURCE, importedSource, type GameSource, type ImportedGame } from './gameSource';
@@ -120,6 +121,12 @@ export function useGameSource() {
       .then(poll)
       .catch(() => setSyncing(false));
   }, [ready, user, load]);
+
+  // Les parties sérieuses arrivées depuis la naissance du répertoire s'analysent en tâche de fond, après la synchro.
+  const analysed = ready && !syncing ? state.source : null;
+  useEffect(() => {
+    if (analysed) startGameAnalyses(analysed.id, analysed.start);
+  }, [analysed]);
 
   return { state, syncing, synced, syncError, startImport, tryDemo: () => setDemo(true), leaveDemo: () => setDemo(false) };
 }

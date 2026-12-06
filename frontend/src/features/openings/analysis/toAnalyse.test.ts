@@ -1,0 +1,37 @@
+import { describe, expect, it } from 'vitest';
+import type { FullGame } from '../domain/fullGame';
+import { toAnalyse, usableAnalyses } from './toAnalyse';
+
+const game = (id: string, initial: number, plies = 2): FullGame => ({
+  key: `lichess:${id}`,
+  side: 'w',
+  moves: ['e4', 'e5', 'Nf3', 'Nc6'].slice(0, plies),
+  initial,
+  increment: 0,
+  score: 0,
+  playedAt: '2026-12-01',
+});
+
+describe('toAnalyse', () => {
+  it('analyses the serious games still without an analysis, the newest first', () => {
+    const games = [game('old', 600), game('blitz', 180), game('done', 900), game('new', 600)];
+    expect(toAnalyse(games, new Map([['lichess:done', []]])).map((g) => g.key)).toEqual(['lichess:new', 'lichess:old']);
+  });
+});
+
+describe('usableAnalyses', () => {
+  it('redoes a game analysed with another engine setting, or for other moves', () => {
+    const games = [game('same', 600), game('other', 600), game('longer', 600, 4)];
+    const positions = [{ cp: 0 }, { cp: 10 }, { cp: 20 }];
+    const usable = usableAnalyses(
+      games,
+      [
+        { source: 'lichess', id: 'same', engine: 'sf/a', positions },
+        { source: 'lichess', id: 'other', engine: 'sf/b', positions },
+        { source: 'lichess', id: 'longer', engine: 'sf/a', positions },
+      ],
+      'sf/a',
+    );
+    expect([...usable.keys()]).toEqual(['lichess:same']);
+  });
+});

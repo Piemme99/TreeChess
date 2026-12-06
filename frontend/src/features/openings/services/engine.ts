@@ -7,13 +7,16 @@ import { MATE_CP, type Evaluation } from '../domain/diagnosis';
 
 interface Job {
   fen: string;
-  depth: number;
+  /** La limite de recherche, telle que l'attend `go` : `depth 18`, `nodes 120000`. */
+  limit: string;
   resolve: (evaluation: Evaluation) => void;
   cancelled: boolean;
 }
 
 const cache = new Map<string, Evaluation>();
 const queue: Job[] = [];
+// L'analyse des parties passe après les positions que le joueur regarde : l'échiquier n'attend jamais qu'elle.
+const background: Job[] = [];
 let worker: Worker | null = null;
 let ready = false;
 let running: Job | null = null;
@@ -32,7 +35,7 @@ const fail = () => {
   listeners.forEach((listener) => listener());
 };
 
-const keyOf = (fen: string, depth: number) => `${depth}|${fen}`;
+const keyOf = (fen: string, limit: string) => `${limit}|${fen}`;
 
 function boot() {
   // Sans worker (tests, rendu serveur), les évaluations n'arrivent jamais : la vue reste en attente.
@@ -53,6 +56,7 @@ function boot() {
     } else if (data === 'readyok') {
       window.clearTimeout(timer);
       ready = true;
+      listeners.forEach((listener) => listener());
       pump();
     } else if (data.startsWith('info depth') && data.includes(' score ')) {
       const match = data.match(/score (cp|mate) (-?\d+)/);
@@ -69,7 +73,7 @@ function boot() {
       last = null;
       // Une recherche arrêtée n'a pas atteint sa profondeur : elle ne vaut pas d'être gardée.
       if (!job.cancelled) {
-        cache.set(keyOf(job.fen, job.depth), evaluation);
+        cache.set(keyOf(job.fen, job.limit), evaluation);
         job.resolve(evaluation);
       }
       pump();
@@ -80,12 +84,13 @@ function boot() {
 
 function pump() {
   if (!ready || running) return;
-  let job = queue.shift();
-  while (job?.cancelled) job = queue.shift();
+  const next = () => queue.shift() ?? background.shift();
+  let job = next();
+  while (job?.cancelled) job = next();
   if (!job) return;
   running = job;
   worker!.postMessage(`position fen ${job.fen}`);
-  worker!.postMessage(`go depth ${job.depth}`);
+  worker!.postMessage(`go ${job.limit}`);
 }
 
 // Une partie finie n'a pas besoin du moteur, et Stockfish répond mal sur une position sans coup légal.
@@ -133,18 +138,19 @@ function standardCastling(fen: string, uci: string): string {
 }
 
 function request(fen: string, depth: number, onDone: (evaluation: Evaluation) => void): Job | null {
-  const known = cache.get(keyOf(fen, depth)) ?? terminal(fen);
+  const limit = `depth ${depth}`;
+  const known = cache.get(keyOf(fen, limit)) ?? terminal(fen);
   if (known) {
     onDone(known);
     return null;
   }
   // Sans worker, pas de nuage non plus : les tests restent hors réseau.
   if (typeof Worker === 'undefined') return null;
-  const job: Job = { fen, depth, resolve: onDone, cancelled: false };
+  const job: Job = { fen, limit, resolve: onDone, cancelled: false };
   fromCloud(fen).then((cloud) => {
     if (job.cancelled) return;
     if (cloud) {
-      cache.set(keyOf(fen, depth), cloud);
+      cache.set(keyOf(fen, limit), cloud);
       onDone(cloud);
       return;
     }
@@ -160,6 +166,35 @@ function cancel(job: Job) {
   job.cancelled = true;
   // La recherche en cours bloquerait la file jusqu'à sa profondeur : on l'arrête.
   if (running === job) worker?.postMessage('stop');
+}
+
+/**
+ * Évalue une position pour l'analyse d'une partie, à `nodes` nœuds, sans le nuage Lichess : un réglage fixe rend les
+ * verdicts comparables d'une partie à l'autre. Passe après les positions que le joueur regarde.
+ */
+export function analyseInBackground(fen: string, nodes: number): Promise<Evaluation> {
+  const known = terminal(fen);
+  if (known) return Promise.resolve(known);
+  return new Promise((resolve) => {
+    boot();
+    background.push({ fen, limit: `nodes ${nodes}`, resolve, cancelled: false });
+    pump();
+  });
+}
+
+/** Le moteur, une fois démarré : `ready`, ou `failed` s'il ne démarre pas sur cet appareil (sans worker : `failed`). */
+export function engineStarted(): Promise<'ready' | 'failed'> {
+  boot();
+  if (typeof Worker === 'undefined' || failed) return Promise.resolve('failed');
+  if (ready) return Promise.resolve('ready');
+  return new Promise((resolve) => {
+    const listener = () => {
+      if (!ready && !failed) return;
+      listeners.delete(listener);
+      resolve(ready ? 'ready' : 'failed');
+    };
+    listeners.add(listener);
+  });
 }
 
 /** Stockfish n'a pas pu démarrer sur cet appareil : seules les positions connues du nuage Lichess auront une évaluation. */
