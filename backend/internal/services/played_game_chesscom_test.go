@@ -34,7 +34,7 @@ func chesscomGame(timeClass, white, black, whiteResult, blackResult string) Ches
 func TestPlayedGameFromChesscom_ReadsTheMovesOfThePGN(t *testing.T) {
 	game, ok := PlayedGameFromChesscom(chesscomGame("blitz", "Piemme78", "rival", "win", "resigned"), "piemme78")
 	require.True(t, ok)
-	assert.Equal(t, models.PlayedGame{Source: "chesscom", SourceID: "uuid-1", Color: "white", Moves: "e4 c5 Nf3 d6 d4 cxd4 Nxd4", Score: 1, Rating: game.Rating, PlayedAt: "2026-01-01"}, game)
+	assert.Equal(t, models.FullGame{Source: "chesscom", SourceID: "uuid-1", Color: "white", Moves: "e4 c5 Nf3 d6 d4 cxd4 Nxd4", Score: 1, Rating: game.Rating, PlayedAt: "2026-01-01"}, game)
 	assert.Equal(t, 1163, *game.Rating)
 }
 

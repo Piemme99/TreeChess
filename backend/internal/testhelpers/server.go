@@ -58,6 +58,9 @@ func SetupTestServer(t *testing.T, repos *Repos) *TestServer {
 	protected.POST("/api/auth/account/deletion", oauthHandler.StartAccountDeletion)
 	protected.GET("/api/v2/state", handlers.GetPlayerStateHandler(repos.PlayerState))
 	protected.PUT("/api/v2/state/:key", handlers.PutPlayerStateHandler(repos.PlayerState))
+	playedGames := handlers.NewPlayedGames(services.NewPlayedGameImportService(repos.PlayedGame, nil, nil), repos.User)
+	protected.GET("/api/v2/games", playedGames.List)
+	protected.GET("/api/v2/games/full", playedGames.FullGames)
 
 	return &TestServer{
 		Echo:    e,
