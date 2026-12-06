@@ -24,6 +24,7 @@ type Repos struct {
 	OpeningExplorerCache *repository.PostgresOpeningExplorerCacheRepo
 	PlayedGame           *repository.PostgresPlayedGameRepo
 	PlayerState          *repository.PostgresPlayerStateRepo
+	GameAnalysis         *repository.PostgresGameAnalysisRepo
 }
 
 // TestDB wraps a testcontainer PostgreSQL instance with a connection pool and repos.
@@ -115,7 +116,7 @@ func (tdb *TestDB) TruncateAll(t *testing.T) {
 	_, err := tdb.Pool.Exec(ctx,
 		`TRUNCATE TABLE
 			refresh_tokens, opening_explorer_cache,
-			played_games, played_game_imports, chesscom_accounts, player_state, users
+			game_analyses, played_games, played_game_imports, chesscom_accounts, player_state, users
 		CASCADE`)
 	if err != nil {
 		t.Fatalf("TruncateAll: %v", err)
@@ -131,6 +132,7 @@ func (tdb *TestDB) Repos() *Repos {
 			OpeningExplorerCache: repository.NewPostgresOpeningExplorerCacheRepo(tdb.Pool),
 			PlayedGame:           repository.NewPostgresPlayedGameRepo(tdb.Pool),
 			PlayerState:          repository.NewPostgresPlayerStateRepo(tdb.Pool),
+			GameAnalysis:         repository.NewPostgresGameAnalysisRepo(tdb.Pool),
 		}
 	}
 	return tdb.repos

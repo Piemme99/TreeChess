@@ -61,6 +61,8 @@ func SetupTestServer(t *testing.T, repos *Repos) *TestServer {
 	playedGames := handlers.NewPlayedGames(services.NewPlayedGameImportService(repos.PlayedGame, nil, nil), repos.User)
 	protected.GET("/api/v2/games", playedGames.List)
 	protected.GET("/api/v2/games/full", playedGames.FullGames)
+	protected.GET("/api/v2/analyses", handlers.GetGameAnalysesHandler(repos.GameAnalysis))
+	protected.PUT("/api/v2/analyses/:source/:id", handlers.PutGameAnalysisHandler(repos.GameAnalysis))
 
 	return &TestServer{
 		Echo:    e,
