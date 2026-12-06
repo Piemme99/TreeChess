@@ -10,6 +10,17 @@ const BOOT_TIMEOUT = 20_000;
 let worker: Worker | null = null;
 let started: Promise<boolean> | null = null;
 let onLine: ((line: string) => void) | null = null;
+let abort: ((error: Error) => void) | null = null;
+
+// Un worker qui plante en cours de route : la recherche en cours échoue, le prochain appel en redémarre un.
+function crash() {
+  worker?.terminate();
+  worker = null;
+  started = null;
+  onLine = null;
+  abort?.(new Error('engine crashed'));
+  abort = null;
+}
 
 /** Le moteur d'analyse, démarré une fois ; `false` s'il ne démarre pas sur cet appareil. */
 function start(): Promise<boolean> {
@@ -27,6 +38,7 @@ function start(): Promise<boolean> {
     worker.onerror = () => {
       window.clearTimeout(timer);
       resolve(false);
+      crash();
     };
     worker.onmessage = ({ data }: MessageEvent) => {
       if (typeof data !== 'string') return;
@@ -45,7 +57,8 @@ function start(): Promise<boolean> {
 }
 
 function search(fen: string): Promise<Evaluation> {
-  return new Promise((resolve) => {
+  return new Promise((resolve, reject) => {
+    abort = reject;
     let last: { cp: number; mate?: number } | null = null;
     onLine = (line) => {
       if (line.startsWith('info depth') && line.includes(' score ')) {
@@ -56,6 +69,7 @@ function search(fen: string): Promise<Evaluation> {
         }
       } else if (line.startsWith('bestmove')) {
         onLine = null;
+        abort = null;
         const white = fen.split(' ')[1] === 'w' ? 1 : -1;
         const best = line.split(' ')[1];
         const evaluation: Evaluation = { cp: (last?.cp ?? 0) * white };

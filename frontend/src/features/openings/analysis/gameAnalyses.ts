@@ -33,6 +33,7 @@ export interface GameAnalyses {
 const EMPTY: GameAnalyses = { games: new Map(), analyses: new Map(), waiting: 0 };
 let snapshot = EMPTY;
 let scope = '';
+let since = '';
 let running: Promise<void> | null = null;
 let again = false;
 const listeners = new Set<() => void>();
@@ -65,7 +66,7 @@ function analyse(game: FullGame): Promise<Evaluation[]> {
   return analysePositions(fens, terminal);
 }
 
-async function run(id: string, since: string) {
+async function run(id: string) {
   const { data } = await api.get<{ games: ApiFullGame[] }>('/v2/games/full', { params: { since } });
   if (scope !== id) return;
   const games = data.games.map(fullGameOf);
@@ -87,6 +88,7 @@ async function run(id: string, since: string) {
     const [source, sourceId] = [game.key.slice(0, game.key.indexOf(':')), game.key.slice(game.key.indexOf(':') + 1)];
     // Gardée ou non, l'analyse sert dès maintenant ; ratée, elle sera refaite à la prochaine visite.
     await api.put(`/v2/analyses/${source}/${encodeURIComponent(sourceId)}`, { engine: ANALYSIS_ENGINE.name, positions }).catch(() => undefined);
+    if (scope !== id) return;
     publish({ ...snapshot, analyses: new Map(snapshot.analyses).set(game.key, positions), waiting: todo.length - done - 1 });
   }
 }
@@ -95,22 +97,23 @@ async function run(id: string, since: string) {
  * Analyse en tâche de fond les parties sérieuses du joueur jouées depuis `since` qui n'ont pas d'analyse gardée, la plus
  * récente d'abord, et les garde sur le serveur. Rappelée après un import, elle reprend une fois la passe en cours finie.
  */
-export function startGameAnalyses(id: string, since: string) {
+export function startGameAnalyses(id: string, from: string) {
   if (scope !== id) {
     scope = id;
     publish(EMPTY);
   }
+  since = from;
   if (running) {
     again = true;
     return;
   }
-  running = run(id, since)
+  running = run(id)
     .catch(() => undefined)
     .finally(() => {
       running = null;
-      if (again && scope === id) {
+      if (again) {
         again = false;
-        startGameAnalyses(id, since);
+        startGameAnalyses(scope, since);
       }
     });
 }
