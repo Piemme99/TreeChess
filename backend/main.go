@@ -37,6 +37,7 @@ type appServices struct {
 	explorerProxyHandler echo.HandlerFunc
 	playedGames          *handlers.PlayedGames
 	playerState          *repository.PostgresPlayerStateRepo
+	gameAnalyses         *repository.PostgresGameAnalysisRepo
 }
 
 // buildServices constructs the full dependency graph (repositories, services and
@@ -69,7 +70,8 @@ func buildServices(cfg config.Config, db *repository.DB) *appServices {
 			),
 			userRepo,
 		),
-		playerState: repository.NewPostgresPlayerStateRepo(db.Pool),
+		playerState:  repository.NewPostgresPlayerStateRepo(db.Pool),
+		gameAnalyses: repository.NewPostgresGameAnalysisRepo(db.Pool),
 	}
 }
 
@@ -152,6 +154,8 @@ func registerRoutes(e *echo.Echo, db *repository.DB, svc *appServices) {
 	protected.GET("/api/v2/games/full", svc.playedGames.FullGames)
 	protected.GET("/api/v2/state", handlers.GetPlayerStateHandler(svc.playerState))
 	protected.PUT("/api/v2/state/:key", handlers.PutPlayerStateHandler(svc.playerState))
+	protected.GET("/api/v2/analyses", handlers.GetGameAnalysesHandler(svc.gameAnalyses))
+	protected.PUT("/api/v2/analyses/:source/:id", handlers.PutGameAnalysisHandler(svc.gameAnalyses))
 }
 
 // newServer builds a fully-configured Echo instance: middleware stack plus all

@@ -8,8 +8,8 @@ The app lives in `frontend/src/features/openings/` (published under `/v2/`, `/` 
 `README.md`). The v1 (JSONB repertoires, PGN import, sync, training, dashboard, explore) was removed on
 2026-11-17; the first production deploy after it exported the whole database to `backups/v1-final.sql.gz` on the
 server before the backend dropped the v1 tables. Backend: auth (Lichess OAuth only; email/password removed on 2026-11-22, its columns dropped on 2026-11-25 after an export to `backups/legacy-auth-final.sql.gz`, account deletion confirmed by a Lichess round-trip, `POST /api/auth/account/deletion`), the explorer relay
-`/api/explorer/*` and its Postgres cache, and the v2 routes `/api/v2/games*` (Lichess and Chess.com import) and `/api/v2/state*`
-(the player's decisions).
+`/api/explorer/*` and its Postgres cache, and the v2 routes `/api/v2/games*` (Lichess and Chess.com import), `/api/v2/state*`
+(the player's decisions) and `/api/v2/analyses*` (each game's engine analysis, made in the browser).
 
 ## Commands
 

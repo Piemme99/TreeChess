@@ -186,6 +186,18 @@ func (db *DB) runMigrations() error {
 			state JSONB NOT NULL DEFAULT '{}',
 			updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 		)`,
+		// L'analyse d'une partie par le moteur du navigateur, faite une fois et lue sur tous les appareils.
+		// Pas « analyses » : la table de la v1 de ce nom est supprimée plus bas, au boot.
+		`CREATE TABLE IF NOT EXISTS game_analyses (
+			user_id UUID NOT NULL,
+			source VARCHAR(20) NOT NULL,
+			source_id VARCHAR(40) NOT NULL,
+			engine VARCHAR(40) NOT NULL,
+			positions JSONB NOT NULL,
+			analysed_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+			PRIMARY KEY (user_id, source, source_id),
+			FOREIGN KEY (user_id, source, source_id) REFERENCES played_games ON DELETE CASCADE
+		)`,
 		// Tables de la v1, supprimée : la mise en production exporte toute la base avant de démarrer ce backend.
 		`DROP TABLE IF EXISTS games, viewed_games, engine_evals, game_fingerprints, dismissed_mistakes,
 			dismissed_gaps, analyses, repertoires, categories CASCADE`,

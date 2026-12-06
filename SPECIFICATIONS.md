@@ -27,7 +27,7 @@ review schedule, practice) is computed in the browser from those two inputs (`fr
   with `PUT /api/v2/state/:key`.
 - **Demo** (signed-out "Try it on a sample player"): PMG's fixture games replayed day by day, decisions in
   `localStorage` under `kumquat.v2.<key>`. No game or decision goes to the server; the explorer still goes through
-  the relay (cached positions only, §3.3), and the app still tries `POST /api/auth/refresh` at load.
+  the relay (cached positions only, §3.4), and the app still tries `POST /api/auth/refresh` at load.
 
 ### 2.1 Pages (`frontend/src/App.tsx`)
 
@@ -50,13 +50,13 @@ All JSON. Errors are `{"error": "message"}`, sometimes with a machine-readable `
 | Method | Path | Auth | Rate limit (per IP) | Does |
 | --- | --- | --- | --- | --- |
 | GET | `/api/health` | — | global | `{"status":"ok"}`, or `"degraded"` (503) when Postgres does not answer |
-| GET | `/api/explorer/:database` | optional | global | Lichess explorer relay, `lichess` or `masters` (§3.3) |
+| GET | `/api/explorer/:database` | optional | global | Lichess explorer relay, `lichess` or `masters` (§3.4) |
 | GET | `/api/auth/lichess/login` | — | auth | Starts Lichess OAuth (PKCE); `?next=` a local path to come back to |
-| GET | `/api/auth/lichess/callback` | — | auth | Ends OAuth: sign-in, or account deletion (§3.4) |
+| GET | `/api/auth/lichess/callback` | — | auth | Ends OAuth: sign-in, or account deletion (§3.5) |
 | POST | `/api/auth/refresh` | refresh cookie | auth | Rotates the refresh cookie, returns a new access token |
 | POST | `/api/auth/logout` | refresh cookie | auth | Revokes the refresh cookie |
 | GET | `/api/auth/me` | JWT | global | The signed-in user, with a derived `lichessLinked` boolean (never the token) |
-| POST | `/api/auth/account/deletion` | JWT | global | Deletes the account (§3.4) |
+| POST | `/api/auth/account/deletion` | JWT | global | Deletes the account (§3.5) |
 | POST | `/api/v2/games/import` | JWT | import | Starts the game import, 202 with its state (§3.1) |
 | GET | `/api/v2/games/import` | JWT | global | State of the last import, `{"status":"none"}` if never run |
 | PUT | `/api/v2/games/chesscom` | JWT | import | `{"username"}`: links a Chess.com account and starts the import (§3.1) |
@@ -65,6 +65,8 @@ All JSON. Errors are `{"error": "message"}`, sometimes with a machine-readable `
 | GET | `/api/v2/games/full` | JWT | global | `?keys=` or `?since=`: whole games with clocks (§3.1) |
 | GET | `/api/v2/state` | JWT | global | `{"state": {key: value, ...}}`, `{}` when nothing is stored |
 | PUT | `/api/v2/state/:key` | JWT | global | Replaces one key (§3.2), 204 |
+| GET | `/api/v2/analyses` | JWT | global | `?keys=`: the stored engine analyses of those games (§3.3) |
+| PUT | `/api/v2/analyses/:source/:id` | JWT | global | Stores or replaces one game's analysis (§3.3), 204 |
 
 Rate limits are in-memory, keyed on the client IP from `RealIP()` (trusted proxy hops only): global 100/min
 (burst 20), auth 20/min (burst 10), import 6/min (burst 3; the app starts an import once per load and per account, from any v2 page,
@@ -145,7 +147,21 @@ The frontend (`workshop/storage.ts`) writes 300 ms after a change, retries up to
 with a `keepalive` fetch on `pagehide`. On a signed-in account's first load, values still kept in `localStorage`
 (`kumquat.v2.lichess:<user>.<key>`) are sent to the server for every key the server does not have yet.
 
-### 3.3 Explorer relay (`internal/handlers/explorer_proxy.go`)
+### 3.3 Game analyses (`internal/handlers/game_analyses.go`)
+
+The browser engine analyses a game once (§5); the server keeps the result so that another device or a later visit
+reads it. One row per game in `game_analyses`, deleted with the game (unlinking Chess.com, deleting the account).
+
+- `PUT /api/v2/analyses/:source/:id` with `{engine, positions}`: `engine` names the engine and its setting
+  (1–40 characters among letters, digits and `._/+=-`); `positions` holds one entry per position, before each move
+  and after the last one, so exactly the game's plies + 1 (else 400). Each entry is `{cp, mate?, best?}`: centipawns
+  from White's view (|cp| ≤ 32 000), the signed moves to mate (|mate| ≤ 500, 0 on a mated position), the engine's
+  move in UCI. A game that is not the player's is 404. Writing again replaces the analysis. Body at most 1 MiB.
+- `GET /api/v2/analyses?keys=lichess:abc,chesscom:uuid` (same key rules as `/api/v2/games/full`) returns
+  `{"analyses": [{source, id, engine, positions, analysedAt}]}` for the keys that have one, in no particular order.
+  The frontend ignores an analysis whose `engine` is not its own setting, and redoes it.
+
+### 3.4 Explorer relay (`internal/handlers/explorer_proxy.go`)
 
 Forwards `GET {LICHESS_EXPLORER_BASE_URL}/{lichess|masters}` with the signed-in user's Lichess token (Lichess requires
 one for every database since November 2026). Only known parameters pass, from closed lists: `fen` (validated),
@@ -164,7 +180,7 @@ The browser client (`features/openings/services/explorer.ts`) sends one request 
 
 In dev without a backend, `VITE_LICHESS_TOKEN` in `frontend/.env.local` lets the frontend query Lichess directly.
 
-### 3.4 Authentication and account deletion
+### 3.5 Authentication and account deletion
 
 Lichess OAuth only (`internal/handlers/oauth.go`, `internal/services/oauth_service.go`), PKCE, no scope (the game export, the explorer and `/api/account` need none).
 The OAuth state and code verifier travel in an `oauth_state` cookie (10 min, path `/api/auth/lichess`), AES-GCM
@@ -186,7 +202,7 @@ appears in the redirect: the callback sets the refresh cookie and redirects to `
     403.
   - Deleting a user cascades to every table holding their data.
 
-### 3.5 Background work
+### 3.6 Background work
 
 `CleanupService` runs every `CLEANUP_INTERVAL_MINUTES` (60 by default): deletes expired refresh tokens and expired
 explorer cache rows. Game imports run in their own goroutines (§3.1).
@@ -272,9 +288,20 @@ CREATE TABLE player_state (
     state      JSONB NOT NULL DEFAULT '{}',
     updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
+
+CREATE TABLE game_analyses (               -- not `analyses`: that v1 name is dropped at boot
+    user_id     UUID NOT NULL,
+    source      VARCHAR(20) NOT NULL,
+    source_id   VARCHAR(40) NOT NULL,
+    engine      VARCHAR(40) NOT NULL,      -- engine and setting, e.g. sf18-lite/n120k
+    positions   JSONB NOT NULL,            -- [{cp, mate?, best?}], the game's plies + 1
+    analysed_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    PRIMARY KEY (user_id, source, source_id),
+    FOREIGN KEY (user_id, source, source_id) REFERENCES played_games ON DELETE CASCADE
+);
 ```
 
-`oauth_provider = 'lichess'` with an `oauth_id` is what makes an account a Lichess account (§3.4); accounts from the
+`oauth_provider = 'lichess'` with an `oauth_id` is what makes an account a Lichess account (§3.5); accounts from the
 email era have neither.
 
 **Dropped at boot**: the v1 tables `games`, `viewed_games`, `engine_evals`, `game_fingerprints`,
@@ -319,7 +346,7 @@ The backend loads `../.env` if present (production reads `.env.production`, see 
 | `LICHESS_EXPLORER_CACHE_TTL_HOURS` | 168 | |
 | `CLEANUP_INTERVAL_MINUTES` | 60 | |
 
-Frontend: `VITE_API_URL` (default `/api`), `VITE_LICHESS_TOKEN` (dev only, §3.3).
+Frontend: `VITE_API_URL` (default `/api`), `VITE_LICHESS_TOKEN` (dev only, §3.4).
 
 ## 7. Server behaviour worth knowing
 
