@@ -19,6 +19,13 @@ function useCauses() {
   };
 }
 
+/** Les erreurs décisives des nouvelles parties (`keys`) qui attendent leur cause. */
+export function useOpenErrors(keys: readonly string[]): ErrorStep[] {
+  const { games, analyses } = useGameAnalyses();
+  const [causes] = useState<Readonly<Record<string, Cause>>>(() => JSON.parse(readStored('causes') ?? '{}'));
+  return useMemo(() => errorSteps(keys, games, analyses, causes), [keys, games, analyses, causes]);
+}
+
 /**
  * Après les ouvertures, le Check passe aux erreurs décisives des nouvelles parties (`keys`), une par écran. La liste
  * se fige quand cette partie commence : nommer une cause ou passer ne la fait pas bouger.

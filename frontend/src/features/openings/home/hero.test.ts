@@ -14,6 +14,10 @@ describe('homeHero', () => {
     expect(homeHero({ firstDay: false, gamesToSettle: 1, linesDue: 5, weakToWork: 1 })).toBe('games');
   });
 
+  it("puts the day's games first when one of them has a decisive error to look at, even with nothing to settle", () => {
+    expect(homeHero({ firstDay: false, gamesToSettle: 0, errorsToSee: 1, linesDue: 5, weakToWork: 1 })).toBe('games');
+  });
+
   it("puts the review first once the day's games leave nothing to settle", () => {
     expect(homeHero({ firstDay: false, gamesToSettle: 0, linesDue: 5, weakToWork: 1 })).toBe('review');
   });
