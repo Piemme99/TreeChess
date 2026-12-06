@@ -87,6 +87,8 @@ async function run(id: string) {
   // Un téléphone sans moteur lit les analyses faites ailleurs et n'en commence aucune.
   if (!todo.length || !(await analyserStarted())) return;
   for (const [done, game] of todo.entries()) {
+    // Un import vient d'apporter des parties : la passe suivante repart de la plus récente.
+    if (again) return;
     const positions = await analyse(game);
     if (scope !== id) return;
     const [source, sourceId] = [game.key.slice(0, game.key.indexOf(':')), game.key.slice(game.key.indexOf(':') + 1)];

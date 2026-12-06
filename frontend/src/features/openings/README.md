@@ -292,7 +292,8 @@ the POC replays PMG's fixture as if it came in.
   the repertoire or until the opponent left it, ✗ "You left your prep: 3.♘c3, not 3.d4" (the engine's mark if it
   finds the move worse), – no prep (as Black, an opponent's first move off the repertoire too); right, the result as a pill (Won · Draw · Lost) and the colour played. A
   "To settle" tag marks the games behind a decision, "Back in your review" a lapse met once. A game through a worked
-  line says it.
+  line says it. A serious game with a decisive error to look at is tagged "Decisive error · move 34", the facts add
+  "2 decisive errors to look at", and such a game alone is enough for this hero and its "Check them" (2026-12-06).
 - **Review due**: hero = "Review", "15 positions" → **"Start"**.
 - **Else**: hero = weak opening 1 → "Work on it"; the others to work sit in the row "More weak openings".
 - **Nothing left**: hero = "Nothing to do now" → "Browse your repertoire".

@@ -28,6 +28,8 @@ import { Toast } from '../workshop/Toast';
 import { useToast } from '../workshop/useToast';
 import { useWorkshopFont } from '../workshop/useWorkshopFont';
 import { dayTally, openingOutcome, type OpeningOutcome } from './dayGames';
+import type { ErrorStep } from '../checks/errorSteps';
+import { useOpenErrors } from '../checks/useErrorSession';
 import { homeHero } from './hero';
 import { ImportScreen, SignInScreen } from './ImportScreen';
 import { SourceProvider } from '../source/SourceContext';
@@ -82,11 +84,14 @@ function Home({ onForget, syncing, synced, syncError }: { onForget: () => void; 
   const tree = pathOf('tree');
   const workOn = (priority: Priority) => `${tree}?task=weak&side=${priority.side}&line=${encodeURIComponent(shownLine(priority).join(' '))}`;
   const checkHref = `${tree}?task=check`;
-  const dayGames = replay.index ? lived.filter(({ game }) => game.playedAt === replay.day) : [];
+  const dayGames = useMemo(() => (replay.index ? lived.filter(({ game }) => game.playedAt === replay.day) : []), [lived, replay.index, replay.day]);
   const stepIn = (list: readonly SessionStep[]) => (checked: CheckedGame) => list.find((step) => step.games.some((game) => game.id === checked.id));
   const stepOf = stepIn(steps);
   const deviationOf = stepIn(deviations);
   const openToday = dayGames.filter(stepOf).length;
+  const dayKeys = useMemo(() => dayGames.map(({ key }) => key), [dayGames]);
+  const errors = useOpenErrors(dayKeys);
+  const errorOf = (checked: CheckedGame) => errors.find((step) => step.key === checked.key);
   const waiting = steps.length;
   const due = review.due.w + review.due.b;
   const session = sessionPositions(due);
@@ -94,7 +99,7 @@ function Home({ onForget, syncing, synced, syncError }: { onForget: () => void; 
   const repertoireKnown = `${formatPercent(review.known)} of your repertoire known`;
   const workedOf = (priority: { side: Side; path: readonly string[] }) => worked.find((line) => line.side === priority.side && line.path.join(' ') === priority.path.join(' '));
 
-  const hero = homeHero({ firstDay: !replay.index, gamesToSettle: openToday, linesDue: due, weakToWork: toWork.length });
+  const hero = homeHero({ firstDay: !replay.index, gamesToSettle: openToday, errorsToSee: errors.length, linesDue: due, weakToWork: toWork.length });
   const inHero = hero === 'first' ? SHOWN_PRIORITIES : hero === 'work' ? 1 : 0;
   const moreToWork = toWork.slice(inHero);
 
@@ -118,12 +123,12 @@ function Home({ onForget, syncing, synced, syncError }: { onForget: () => void; 
           </Hero>
         )}
         {hero === 'games' && (
-          <Hero title={`${dayGames.length} new ${dayGames.length === 1 ? 'game' : 'games'}`} facts={<DayFacts games={dayGames} waiting={waiting} judging={judging} />}>
+          <Hero title={`${dayGames.length} new ${dayGames.length === 1 ? 'game' : 'games'}`} facts={<DayFacts games={dayGames} waiting={waiting} errors={errors.length} judging={judging} />}>
             {/* Le bouton avant la liste : avec dix parties, il passerait sous l'écran du téléphone. */}
-            {!judging && waiting > 0 && <Action to={checkHref}>Check them</Action>}
+            {!judging && (waiting > 0 || errors.length > 0) && <Action to={checkHref}>Check them</Action>}
             <ul className="flex flex-col">
               {dayGames.map((checked) => (
-                <GameLine key={checked.id} checked={checked} step={stepOf(checked)} deviation={deviationOf(checked)} table={table} worked={worked} lived={lived} />
+                <GameLine key={checked.id} checked={checked} step={stepOf(checked)} error={errorOf(checked)} deviation={deviationOf(checked)} table={table} worked={worked} lived={lived} />
               ))}
             </ul>
           </Hero>
@@ -326,18 +331,22 @@ const OUTCOME: Record<OpeningOutcome, { icon: string; colour: string }> = {
   'no-prep': { icon: '–', colour: COLOURS.leafSoft },
 };
 
-function DayFacts({ games, waiting, judging }: { games: readonly CheckedGame[]; waiting: number; judging: boolean }) {
+function DayFacts({ games, waiting, errors, judging }: { games: readonly CheckedGame[]; waiting: number; errors: number; judging: boolean }) {
   const { won, drawn, lost, prepFollowed } = dayTally(games);
   const results = [won && `${won} won`, drawn && `${drawn} drawn`, lost && `${lost} lost`].filter(Boolean).join(', ');
   return (
     <>
       {results} · prep followed in {prepFollowed} of {games.length}
-      <span className="block">{judging ? 'The engine is judging your moves…' : `${waiting} to settle`}</span>
+      <span className="block">
+        {judging
+          ? 'The engine is judging your moves…'
+          : [(waiting > 0 || !errors) && `${waiting} to settle`, errors > 0 && `${errors} decisive ${errors === 1 ? 'error' : 'errors'} to look at`].filter(Boolean).join(' · ')}
+      </span>
     </>
   );
 }
 
-function GameLine({ checked, step, deviation, table, worked, lived }: { checked: CheckedGame; step?: SessionStep; deviation?: SessionStep; table: OpeningTable | null; worked: readonly WorkedLine[]; lived: readonly CheckedGame[] }) {
+function GameLine({ checked, step, error, deviation, table, worked, lived }: { checked: CheckedGame; step?: SessionStep; error?: ErrorStep; deviation?: SessionStep; table: OpeningTable | null; worked: readonly WorkedLine[]; lived: readonly CheckedGame[] }) {
   const { game, check } = checked;
   const reached = check.kind === 'followed' ? check.plies : check.ply + 1;
   const name = openingName(table, game.moves.slice(0, Math.max(reached, 2)));
@@ -376,6 +385,13 @@ function GameLine({ checked, step, deviation, table, worked, lived }: { checked:
             ) : (
               'Back in your review'
             )}
+          </span>
+        )}
+        {error && (
+          <span className="mt-0.5 flex">
+            <span className="rounded-full px-2 py-px text-[12px] font-bold" style={{ boxShadow: `inset 0 0 0 1.5px ${COLOURS.terracotta}`, color: COLOURS.terracotta }}>
+              Decisive error · move {Math.ceil((error.error.ply + 1) / 2)}
+            </span>
           </span>
         )}
         {line && <WorkedTag line={line} adherence={adherence(lived, line)} />}
