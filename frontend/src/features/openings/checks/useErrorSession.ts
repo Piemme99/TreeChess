@@ -3,9 +3,11 @@ import { useGameAnalyses } from '../analysis/gameAnalyses';
 import { readStored, writeStored } from '../workshop/storage';
 import { errorSteps, stillReading, type Cause, type ErrorStep } from './errorSteps';
 
+const readCauses = (): Readonly<Record<string, Cause>> => JSON.parse(readStored('causes') ?? '{}');
+
 /** Les causes nommées, par clé de partie : gardées avec les autres décisions du joueur. */
 function useCauses() {
-  const [causes, setCauses] = useState<Readonly<Record<string, Cause>>>(() => JSON.parse(readStored('causes') ?? '{}'));
+  const [causes, setCauses] = useState(readCauses);
   useEffect(() => writeStored('causes', JSON.stringify(causes)), [causes]);
   return {
     causes,
@@ -22,7 +24,7 @@ function useCauses() {
 /** Les erreurs décisives des nouvelles parties (`keys`) qui attendent leur cause. */
 export function useOpenErrors(keys: readonly string[]): ErrorStep[] {
   const { games, analyses } = useGameAnalyses();
-  const [causes] = useState<Readonly<Record<string, Cause>>>(() => JSON.parse(readStored('causes') ?? '{}'));
+  const [causes] = useState(readCauses);
   return useMemo(() => errorSteps(keys, games, analyses, causes), [keys, games, analyses, causes]);
 }
 

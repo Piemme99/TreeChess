@@ -101,7 +101,9 @@ export function useGameSource() {
     if (!ready || !user || refreshed.has(user.id)) return;
     refreshed.add(user.id);
     setSyncing(true);
-    // Une fois par chargement, après la synchro : la partie qu'elle vient d'apporter s'analyse la première.
+    // Les analyses gardées se lisent tout de suite, pour que Home sache d'emblée quelles parties en ont une ; la synchro
+    // finie relance la passe, et la partie qu'elle vient d'apporter s'analyse la première.
+    if (cached) startGameAnalyses(cached.source.id, cached.source.start);
     const done = () => {
       setSyncing(false);
       if (cached) startGameAnalyses(cached.source.id, cached.source.start);
