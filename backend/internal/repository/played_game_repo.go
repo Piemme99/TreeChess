@@ -248,9 +248,9 @@ func (r *PostgresPlayedGameRepo) FinishImport(ctx context.Context, userID string
 	}
 	if _, err := r.pool.Exec(ctx,
 		`UPDATE played_game_imports
-		 SET status = $2, imported = $3, error = $4, updated_at = NOW(), finished_at = NOW(),
+		 SET status = $2::varchar, imported = $3, error = $4, updated_at = NOW(), finished_at = NOW(),
 		     first_done_at = CASE WHEN $5 THEN COALESCE(first_done_at, NOW()) ELSE first_done_at END,
-		     full_games_at = CASE WHEN $2 = 'done' THEN COALESCE(full_games_at, NOW()) ELSE full_games_at END
+		     full_games_at = CASE WHEN $2::varchar = 'done' THEN COALESCE(full_games_at, NOW()) ELSE full_games_at END
 		 WHERE user_id = $1`,
 		userID, status, imported, message, born,
 	); err != nil {
