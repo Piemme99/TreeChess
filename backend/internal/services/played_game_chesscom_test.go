@@ -78,6 +78,43 @@ func TestPlayedGameFromChesscom_ImportsAPGNWithoutClocks(t *testing.T) {
 	assert.Nil(t, played.Clocks)
 }
 
+func TestPlayedGameFromChesscom_ReadsOnlyTheClocksOfTheMainLine(t *testing.T) {
+	game := chesscomGame("rapid", "Piemme78", "rival", "win", "resigned")
+	game.PGN = "1. e4 {[%clk 0:09:58.5]} (1. d4 {[%clk 0:01:00]}) 1... e5 {[%clk 0:09:57]} 1-0"
+	played, ok := PlayedGameFromChesscom(game, "Piemme78")
+	require.True(t, ok)
+	assert.Equal(t, []int{59850, 59700}, played.Clocks)
+
+	game.PGN = "1. e4 {[%clk 0:09:58]} 1... e5 (1... c5 {[%clk 0:01:00]}) 2. Nf3 {[%clk 0:09:50]} 1-0"
+	played, ok = PlayedGameFromChesscom(game, "Piemme78")
+	require.True(t, ok)
+	assert.Nil(t, played.Clocks, "a variation's clock does not stand in for the missing one")
+}
+
+func TestPlayedGameFromChesscom_LeavesOutAMalformedPGN(t *testing.T) {
+	for _, pgn := range []string{
+		"1. e4 } e5 1-0",
+		"1. e4 e5 {unterminated 2. Nf3 Nc6 1-0",
+		"1. e4 e5 (2. f4 exf4 2. Nf3 Nc6 1-0",
+		"1. e4 e5) 2. Nf3 1-0",
+	} {
+		game := chesscomGame("rapid", "Piemme78", "rival", "win", "resigned")
+		game.PGN = pgn
+		_, ok := PlayedGameFromChesscom(game, "Piemme78")
+		assert.False(t, ok, pgn)
+	}
+}
+
+func TestPlayedGameFromChesscom_DropsClocksItCannotRead(t *testing.T) {
+	for _, clock := range []string{"0:00:NaN", "0:00:Inf", "0:00:1e9", "0:-1:00", "0:00:99999999999"} {
+		game := chesscomGame("rapid", "Piemme78", "rival", "win", "resigned")
+		game.PGN = "1. e4 {[%clk 0:09:58]} 1... e5 {[%clk " + clock + "]} 1-0"
+		played, ok := PlayedGameFromChesscom(game, "Piemme78")
+		require.True(t, ok, clock)
+		assert.Nil(t, played.Clocks, clock)
+	}
+}
+
 func TestPlayedGameFromChesscom_ReadsTheTimeControl(t *testing.T) {
 	cases := map[string][2]int{"600": {600, 0}, "900+10": {900, 10}, "180+2": {180, 2}}
 	for control, want := range cases {

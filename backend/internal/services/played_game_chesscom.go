@@ -5,9 +5,9 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"math"
 	"net/http"
 	"net/url"
-	"math"
 	"regexp"
 	"strconv"
 	"strings"
@@ -129,7 +129,8 @@ func chesscomTermination(white, black string) *string {
 
 // movesOfPGN rend les coups en SAN du PGN d'une partie, sans en-têtes, lignes secondaires, numéros ni résultat, et la
 // pendule après chaque coup lue dans ses commentaires `[%clk 0:09:58.5]`, en centisecondes ; nil si un coup n'a pas la
-// sienne. Lu en une passe, sans expression régulière : l'import en lit plus de 6 000 d'affilée.
+// sienne ; aucun coup pour un PGN dont les accolades ou les parenthèses ne se referment pas. Lu en une passe, sans
+// expression régulière : l'import en lit plus de 6 000 d'affilée.
 func movesOfPGN(pgn string) ([]string, []int) {
 	var text strings.Builder
 	for _, line := range strings.Split(pgn, "\n") {
@@ -147,7 +148,7 @@ func movesOfPGN(pgn string) ([]string, []int) {
 		case '{':
 			end := strings.IndexByte(body[i:], '}')
 			if end < 0 {
-				end = len(body) - i
+				return nil, nil
 			}
 			if depth == 0 && len(sans) > 0 && len(clocks) == len(sans)-1 {
 				if clock, ok := clockOfComment(body[i+1 : i+end]); ok {
@@ -159,10 +160,13 @@ func movesOfPGN(pgn string) ([]string, []int) {
 			depth++
 			i++
 		case ')':
-			if depth > 0 {
-				depth--
+			if depth == 0 {
+				return nil, nil
 			}
+			depth--
 			i++
+		case '}':
+			return nil, nil
 		case ' ', '\t', '\r':
 			i++
 		default:
@@ -175,6 +179,9 @@ func movesOfPGN(pgn string) ([]string, []int) {
 			}
 			i = end
 		}
+	}
+	if depth > 0 {
+		return nil, nil
 	}
 	if len(clocks) != len(sans) {
 		clocks = nil
@@ -212,14 +219,19 @@ func clockOfComment(comment string) (int, bool) {
 	if len(parts) < 2 || len(parts) > 3 {
 		return 0, false
 	}
-	seconds, err := strconv.ParseFloat(parts[len(parts)-1], 64)
-	if err != nil || seconds < 0 {
+	last := parts[len(parts)-1]
+	// ParseFloat lirait aussi « NaN », « Inf » ou « 1e9 », qui déborderaient la colonne.
+	if last == "" || strings.Trim(last, "0123456789.") != "" {
+		return 0, false
+	}
+	seconds, err := strconv.ParseFloat(last, 64)
+	if err != nil || seconds >= 60 {
 		return 0, false
 	}
 	total := seconds
 	for i, unit := range []float64{60, 3600}[:len(parts)-1] {
 		n, err := strconv.Atoi(parts[len(parts)-2-i])
-		if err != nil || n < 0 {
+		if err != nil || n < 0 || n > 999 {
 			return 0, false
 		}
 		total += float64(n) * unit
