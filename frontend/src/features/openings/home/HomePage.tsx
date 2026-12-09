@@ -30,7 +30,7 @@ import { useWorkshopFont } from '../workshop/useWorkshopFont';
 import { dayTally, openingOutcome, type OpeningOutcome } from './dayGames';
 import type { ErrorStep } from '../checks/errorSteps';
 import { useOpenErrors } from '../checks/useErrorSession';
-import { homeHero } from './hero';
+import { checkLabel, homeHero } from './hero';
 import { ImportScreen, SignInScreen } from './ImportScreen';
 import { SourceProvider } from '../source/SourceContext';
 import { useGameSource } from '../source/useGameSource';
@@ -90,7 +90,7 @@ function Home({ onForget, syncing, synced, syncError }: { onForget: () => void; 
   const deviationOf = stepIn(deviations);
   const openToday = dayGames.filter(stepOf).length;
   const dayKeys = useMemo(() => dayGames.map(({ key }) => key), [dayGames]);
-  const errors = useOpenErrors(dayKeys);
+  const { steps: errors, reading } = useOpenErrors(dayKeys);
   const errorOf = (checked: CheckedGame) => errors.find((step) => step.key === checked.key);
   const waiting = steps.length;
   const due = review.due.w + review.due.b;
@@ -123,9 +123,9 @@ function Home({ onForget, syncing, synced, syncError }: { onForget: () => void; 
           </Hero>
         )}
         {hero === 'games' && (
-          <Hero title={`${dayGames.length} new ${dayGames.length === 1 ? 'game' : 'games'}`} facts={<DayFacts games={dayGames} waiting={waiting} errors={errors.length} judging={judging} />}>
+          <Hero title={`${dayGames.length} new ${dayGames.length === 1 ? 'game' : 'games'}`} facts={<DayFacts games={dayGames} judging={judging} reading={reading} />}>
             {/* Le bouton avant la liste : avec dix parties, il passerait sous l'écran du téléphone. */}
-            {!judging && (waiting > 0 || errors.length > 0) && <Action to={checkHref}>Check them</Action>}
+            {!judging && (waiting > 0 || errors.length > 0) && <Action to={checkHref}>{checkLabel({ toSettle: waiting, errors: errors.length })}</Action>}
             <ul className="flex flex-col">
               {dayGames.map((checked) => (
                 <GameLine key={checked.id} checked={checked} step={stepOf(checked)} error={errorOf(checked)} deviation={deviationOf(checked)} table={table} worked={worked} lived={lived} />
@@ -331,17 +331,14 @@ const OUTCOME: Record<OpeningOutcome, { icon: string; colour: string }> = {
   'no-prep': { icon: '–', colour: COLOURS.leafSoft },
 };
 
-function DayFacts({ games, waiting, errors, judging }: { games: readonly CheckedGame[]; waiting: number; errors: number; judging: boolean }) {
+function DayFacts({ games, judging, reading }: { games: readonly CheckedGame[]; judging: boolean; reading: boolean }) {
   const { won, drawn, lost, prepFollowed } = dayTally(games);
   const results = [won && `${won} won`, drawn && `${drawn} drawn`, lost && `${lost} lost`].filter(Boolean).join(', ');
   return (
     <>
       {results} · prep followed in {prepFollowed} of {games.length}
-      <span className="block">
-        {judging
-          ? 'The engine is judging your moves…'
-          : [(waiting > 0 || !errors) && `${waiting} to settle`, errors > 0 && `${errors} decisive ${errors === 1 ? 'error' : 'errors'} to look at`].filter(Boolean).join(' · ')}
-      </span>
+      {/* Le bouton ne compte que les erreurs déjà trouvées : le Check attendra les autres avant son bilan. */}
+      {(judging || reading) && <span className="block">{judging ? 'The engine is judging your moves…' : 'The engine is reading your games for their decisive error…'}</span>}
     </>
   );
 }

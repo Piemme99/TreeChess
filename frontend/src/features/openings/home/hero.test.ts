@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { homeHero } from './hero';
+import { checkLabel, homeHero } from './hero';
 
 describe('homeHero', () => {
   it('puts the weak openings first on the first day, whatever else waits', () => {
@@ -28,5 +28,13 @@ describe('homeHero', () => {
 
   it('says nothing is left when every weak opening is worked and nothing is to settle nor due', () => {
     expect(homeHero({ firstDay: true, gamesToSettle: 0, errorsToSee: 0, linesDue: 0, weakToWork: 0 })).toBe('done');
+  });
+});
+
+describe('checkLabel', () => {
+  it("counts what the Check will show, decisions to settle then decisive errors, never the day's games", () => {
+    expect(checkLabel({ toSettle: 1, errors: 0 })).toBe('Check 1 to settle');
+    expect(checkLabel({ toSettle: 0, errors: 2 })).toBe('Check 2 decisive errors');
+    expect(checkLabel({ toSettle: 3, errors: 1 })).toBe('Check 3 to settle · 1 decisive error');
   });
 });

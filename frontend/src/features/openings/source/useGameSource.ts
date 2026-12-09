@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { api } from '../../../services/api';
 import { getApiErrorMessage } from '../../../shared/utils/apiError';
 import { useAuthStore } from '../../../stores/authStore';
-import { startGameAnalyses } from '../analysis/gameAnalyses';
+import { skipGameAnalyses, startGameAnalyses } from '../analysis/gameAnalyses';
 import { useImported } from '../home/useImported';
 import { mergeSaved, uploadStored } from '../workshop/storage';
 import { DEMO_SOURCE, importedSource, type GameSource, type ImportedGame } from './gameSource';
@@ -67,6 +67,7 @@ export function useGameSource() {
       else load().catch(() => setState({ kind: 'to-import', username: user!.lichessUsername!, state: { status: 'failed', imported: 0, error: 'Your games could not be loaded. Try again.' } }));
       return;
     }
+    if (demo) skipGameAnalyses(DEMO_SOURCE.id);
     setState(demo ? { kind: 'ready', source: DEMO_SOURCE } : { kind: 'signed-out' });
   }, [loading, linked, user, demo, load]);
 

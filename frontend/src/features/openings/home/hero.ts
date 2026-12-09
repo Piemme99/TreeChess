@@ -18,3 +18,15 @@ export function homeHero({ firstDay, gamesToSettle, errorsToSee, linesDue, weakT
   if (weakToWork) return 'work';
   return 'done';
 }
+
+const errorCount = (count: number) => `${count} decisive ${count === 1 ? 'error' : 'errors'}`;
+
+/**
+ * Le bouton de la carte des nouvelles parties compte ce que le Check montrera : les décisions à trancher puis les
+ * erreurs décisives. Jamais les parties du jour : dix parties de blitz peuvent ne laisser qu'une décision.
+ */
+export function checkLabel({ toSettle, errors }: { toSettle: number; errors: number }): string {
+  if (!errors) return `Check ${toSettle} to settle`;
+  if (!toSettle) return `Check ${errorCount(errors)}`;
+  return `Check ${toSettle} to settle · ${errorCount(errors)}`;
+}
