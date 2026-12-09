@@ -21,11 +21,12 @@ function useCauses() {
   };
 }
 
-/** Les erreurs décisives des nouvelles parties (`keys`) qui attendent leur cause. */
-export function useOpenErrors(keys: readonly string[]): ErrorStep[] {
-  const { games, analyses } = useGameAnalyses();
+/** Les erreurs décisives des nouvelles parties (`keys`) qui attendent leur cause, et si d'autres peuvent encore venir. */
+export function useOpenErrors(keys: readonly string[]): { steps: ErrorStep[]; reading: boolean } {
+  const { games, analyses, loaded, analysing } = useGameAnalyses();
   const [causes] = useState(readCauses);
-  return useMemo(() => errorSteps(keys, games, analyses, causes), [keys, games, analyses, causes]);
+  const steps = useMemo(() => errorSteps(keys, games, analyses, causes), [keys, games, analyses, causes]);
+  return { steps, reading: stillReading(keys, games, analyses, { loaded, analysing }) };
 }
 
 /**

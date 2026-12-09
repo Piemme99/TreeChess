@@ -125,6 +125,12 @@ export function startGameAnalyses(id: string, from: string) {
     });
 }
 
+/** Une source sans analyses gardées (la démo) : rien à lire, le Check n'attend pas le moteur. */
+export function skipGameAnalyses(id: string) {
+  scope = id;
+  publish({ ...EMPTY, loaded: true });
+}
+
 export function useGameAnalyses(): GameAnalyses {
   return useSyncExternalStore(
     (listener) => {

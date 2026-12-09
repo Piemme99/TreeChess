@@ -32,9 +32,9 @@ describe('homeHero', () => {
 });
 
 describe('checkLabel', () => {
-  it("counts what the Check will show, positions to settle then decisive errors, never the day's games", () => {
-    expect(checkLabel({ toSettle: 1, errors: 0 })).toBe('Check 1 position');
+  it("counts what the Check will show, decisions to settle then decisive errors, never the day's games", () => {
+    expect(checkLabel({ toSettle: 1, errors: 0 })).toBe('Check 1 to settle');
     expect(checkLabel({ toSettle: 0, errors: 2 })).toBe('Check 2 decisive errors');
-    expect(checkLabel({ toSettle: 3, errors: 1 })).toBe('Check 3 positions · 1 error');
+    expect(checkLabel({ toSettle: 3, errors: 1 })).toBe('Check 3 to settle · 1 decisive error');
   });
 });

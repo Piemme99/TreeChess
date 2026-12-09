@@ -287,7 +287,7 @@ the POC replays PMG's fixture as if it came in.
 
 - **First day** (just imported, no game since): hero = **"Weak openings"**, one line of facts ("2 557 games ·
   repertoire: 194 positions as White, 166 as Black"), the three heaviest, each with **"Work on it"**.
-- **New games**: hero = "11 new games", "7 won, 4 lost · prep followed in 9 of 11", **"Check 6 positions · 2 errors"**,
+- **New games**: hero = "11 new games", "7 won, 4 lost · prep followed in 9 of 11", **"Check 6 to settle · 2 decisive errors"**,
   then one line per game (2026-11-29, `dayGames.ts`): left, how the opening went — ✓ "Prep followed" to the end of
   the repertoire or until the opponent left it, ✗ "You left your prep: 3.♘c3, not 3.d4" (the engine's mark if it
   finds the move worse), – no prep (as Black, an opponent's first move off the repertoire too); right, the result as a pill (Won · Draw · Lost) and the colour played. A
@@ -295,7 +295,8 @@ the POC replays PMG's fixture as if it came in.
   line says it. A serious game with a decisive error to look at is tagged "Decisive error · move 34", and such a game
   alone is enough for this hero (2026-12-06). The button counts what the Check will show, never the day's games: ten
   blitz games can leave one position and no decisive error, and "Check them" under "10 new games" promised ten
-  (2026-12-09, `checkLabel` in `hero.ts`).
+  (2026-12-09, `checkLabel` in `hero.ts`). While the engine still reads the day's serious games, the facts say "The
+  engine is reading your games for their decisive error…": the button counts only the errors already found.
 - **Review due**: hero = "Review", "15 positions" → **"Start"**.
 - **Else**: hero = weak opening 1 → "Work on it"; the others to work sit in the row "More weak openings".
 - **Nothing left**: hero = "Nothing to do now" → "Browse your repertoire".
