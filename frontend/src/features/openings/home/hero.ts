@@ -18,3 +18,15 @@ export function homeHero({ firstDay, gamesToSettle, errorsToSee, linesDue, weakT
   if (weakToWork) return 'work';
   return 'done';
 }
+
+const plural = (count: number, word: string) => `${count} ${word}${count === 1 ? '' : 's'}`;
+
+/**
+ * Le bouton de la carte des nouvelles parties compte ce que le Check montrera : les positions à trancher puis les
+ * erreurs décisives. Jamais les parties du jour : dix parties de blitz peuvent ne laisser qu'une position.
+ */
+export function checkLabel({ toSettle, errors }: { toSettle: number; errors: number }): string {
+  if (!errors) return `Check ${plural(toSettle, 'position')}`;
+  if (!toSettle) return `Check ${plural(errors, 'decisive error')}`;
+  return `Check ${plural(toSettle, 'position')} · ${plural(errors, 'error')}`;
+}
