@@ -27,7 +27,7 @@ jobs:
           cache-dependency-path: backend/go.sum
 
       - name: govulncheck
-        run: go run golang.org/x/vuln/cmd/govulncheck@v1.1.4 ./...
+        run: go run golang.org/x/vuln/cmd/govulncheck@v1.10.0 ./...
 
   npm-audit:
     name: npm vulnerabilities
