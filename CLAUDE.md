@@ -4,8 +4,8 @@ Kumquat — progress from your own games, checked after each one. The opening is
 
 ## The app is v2
 
-The app lives in `frontend/src/features/openings/` (published under `/v2/`, `/` redirects to `/v2/home`; see its
-`README.md`). The v1 (JSONB repertoires, PGN import, sync, training, dashboard, explore) was removed on
+The app lives in `frontend/src/features/openings/` (published under `/v2/`, `/` redirects to `/v2/home`; its
+`README.md` is the layout, its `DECISIONS.md` the design journal: read there the section a code comment names, not the file). The v1 (JSONB repertoires, PGN import, sync, training, dashboard, explore) was removed on
 2026-11-17; the first production deploy after it exported the whole database to `backups/v1-final.sql.gz` on the
 server before the backend dropped the v1 tables. Backend: auth (Lichess OAuth only; email/password removed on 2026-11-22, its columns dropped on 2026-11-25 after an export to `backups/legacy-auth-final.sql.gz`, account deletion confirmed by a Lichess round-trip, `POST /api/auth/account/deletion`), the explorer relay
 `/api/explorer/*` and its Postgres cache, and the v2 routes `/api/v2/games*` (Lichess and Chess.com import), `/api/v2/state*`
@@ -20,6 +20,8 @@ make dev                # build + start dev containers (detached)
 make stop | delete | logs | restart
 make test               # frontend (Vitest) + backend (go test) unit tests
 make test-integration   # Go integration tests — needs Docker, testcontainers, -timeout 300s
+make test-integration-local  # the same against the host's Postgres, no Docker (5 s)
+make local | local-stop # the whole app without Docker: host Postgres, backend with the dev sign-in, Vite
 make lint               # ESLint + tsc --noEmit + go vet + golangci-lint
 make install-hooks      # installs scripts/pre-push (runs the lint suite before every push)
 ```
@@ -28,6 +30,8 @@ make install-hooks      # installs scripts/pre-push (runs the lint suite before 
 Prod reads `.env.production`, not `.env`.
 
 Dev services: frontend 5173, backend 8080, Postgres 5432, Prometheus 9091, Grafana 3000.
+`make local`: frontend 5174 (the API under `/api`), backend 8081, Postgres 5433; `PORT_OFFSET=n` shifts them all, one
+stack per worktree (`scripts/local-stack.sh`, state in `.local-stack/`).
 
 Narrower loops:
 
@@ -36,6 +40,23 @@ cd backend  && air                                            # hot reload (.air
 cd backend  && go test -v -run TestName ./internal/services/  # one test
 cd frontend && npx vitest run -t "test name"
 ```
+
+## Seeing the app
+
+An agent has no Docker and no Lichess account: `make local`, then `frontend/scripts/shot.mjs` (Chromium through
+playwright-core) prints the screenshot's path, the text on screen and what failed (console errors, 4xx/5xx).
+
+```bash
+cd frontend
+node scripts/shot.mjs /dev/home --as dev --seed fixture   # signed in, account born from PMG's games (12 s, once)
+node scripts/shot.mjs /dev/tree --as dev --width 1280     # same account, PC width (390 px is the default)
+node scripts/shot.mjs /dev/home --as demo                 # the sample player, browser only
+```
+
+Pages: `/dev/home`, `/dev/tree`, `/dev/review`, `/dev/practice?side=w`, `/dev/flame-graph`. `--seed FILE.json` starts
+the account from a scenario of your own, `--imported-on` sets the day its repertoire is born; for clicks and drags,
+import `openApp` from the script. The Lichess explorer (Practice, Gaps, move stats) answers the dev account only with
+`DEV_LICHESS_TOKEN` in `.env`. Stop with `make local-stop`.
 
 ## Stack
 
@@ -68,7 +89,7 @@ A test exists to catch a bug in code the agent did not read, not to restate the 
 1. **Test rules, not screens.** Every product decision (a threshold, an order, what comes first, when something comes back) lives in a pure function with its test; the component only renders. Example: `home/hero.ts`.
 2. **One test = one sentence PMG would sign**, in `CONTEXT.md` vocabulary ("an opponent move off the repertoire comes back to settle only when it repeats"). If the sentence says nothing PMG cares about, don't write the test.
 3. **A failing test means a bug or a changed rule.** A changed rule changes its test in the same commit and the summary says so ("rule changed: …"). If the only fix is updating the expected value while the rule did not change, delete the test instead of fixing it.
-4. **No page or component tests while v2 is a POC**: they pin exact copy, figures from the fixture and DOM structure, which change with every UI pass. Screens are checked in the browser (playwright, 390 px too). Exception: an interaction that cannot leave the component (building a line with the keyboard) — one test per path, queried by role.
+4. **No page or component tests while v2 is a POC**: they pin exact copy, figures from the fixture and DOM structure, which change with every UI pass. Screens are checked in the browser ("Seeing the app", 390 px and 1280). Exception: an interaction that cannot leave the component (building a line with the keyboard) — one test per path, queried by role.
 5. **One guard on PMG's real games** (`playedGamesFixture`) per major rule, e.g. the Morra and the Philidor ranked first in `priorities.test.ts`: it catches a threshold invented examples never hit. These are the only tests allowed to assert fixture figures.
 6. **Deleted code takes its tests with it**, and code only its own tests call is dead: delete both.
 
@@ -83,6 +104,7 @@ A test exists to catch a bug in code the agent did not read, not to restate the 
 ## Auth & middleware
 
 - Sign-in is Lichess OAuth only. Access JWT 15 min, held in memory only. Refresh token in an httpOnly cookie, 30 days, single-use rotation; replaying a used one revokes all the user's refresh tokens.
+- `DEV_LOGIN=true` (set by `make local` only) opens `POST /api/auth/dev-login`: a session without Lichess, with seeded games, answered to loopback only, per-IP rate limits lifted. The backend refuses to boot with it in production or with Secure cookies.
 - Lichess OAuth uses PKCE; cookie encryption via HKDF.
 - Rate limits per IP, in-memory: global 100/min (burst 20), auth endpoints (Lichess OAuth, refresh, logout) 20/min (burst 10), starting a game import 6/min (burst 3). In production nginx (`frontend/nginx.prod.conf`) is stricter on all of `/api/auth/`: 5/min (burst 5), `/me` and `/refresh` included. Identity comes from `RealIP()` — see the deployment note in `.env.example` before putting a proxy in front.
 - Body limit 10MB. CORS origins from `CORS_ALLOWED_ORIGINS` (a `*` panics at boot: credentials are enabled).
@@ -91,7 +113,7 @@ A test exists to catch a bug in code the agent did not read, not to restate the 
 ## Docs
 
 - `CONTEXT.md` — domain glossary. Use its vocabulary when naming things; add to it when a term gets sharpened.
-- `SPECIFICATIONS.md` — technical reference checked against the code: HTTP routes, DB schema, configuration, calls to Lichess. Product decisions stay in the openings `README.md`.
+- `SPECIFICATIONS.md` — technical reference checked against the code: HTTP routes, DB schema, configuration, calls to Lichess. Product decisions stay in the openings `DECISIONS.md`.
 - `README.md` — setup and deployment.
 - `docs/competitors.md` — what similar apps do (2026-11 survey) and the ideas it gave, with sources.
 
@@ -105,7 +127,6 @@ GitHub Issues on `Piemme99/TreeChess`, via `gh`. Triage labels: `needs-triage`, 
 - Work on a branch, never commit directly on `main`; integration happens through squashed PRs.
 - **Every push to `main` deploys to production** once its CI is green (`ci.yml` → `deploy.yml`). Roll back by running
   the Deploy workflow by hand with an earlier commit.
-- On `agent/*` branches (AFK sessions): commit before emitting the completion signal.
 - **Review, then merge.** Once a PR's CI is green, ask a fresh reviewer agent for a review, giving it only the diff
   and the issue, not your own reading of it. Fix the blocking findings (re-review if the fix is not trivial), then
   squash-merge yourself without asking PMG. Merging deploys to production. After a merge, fetch `origin/main` before

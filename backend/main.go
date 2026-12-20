@@ -36,8 +36,10 @@ type appServices struct {
 	oauthHandler         *handlers.OAuthHandler
 	explorerProxyHandler echo.HandlerFunc
 	playedGames          *handlers.PlayedGames
-	playerState          *repository.PostgresPlayerStateRepo
-	gameAnalyses         *repository.PostgresGameAnalysisRepo
+	// devLogin : nil sans DEV_LOGIN, et la route n'existe pas.
+	devLogin     echo.HandlerFunc
+	playerState  *repository.PostgresPlayerStateRepo
+	gameAnalyses *repository.PostgresGameAnalysisRepo
 }
 
 // buildServices constructs the full dependency graph (repositories, services and
@@ -54,25 +56,38 @@ func buildServices(cfg config.Config, db *repository.DB) *appServices {
 	oauthSvc := services.NewOAuthService(userRepo, authSvc, cfg.LichessClientID, cfg.OAuthCallbackURL)
 	explorerSvc := services.NewLichessExplorerService(cfg.LichessExplorerBaseURL, &http.Client{Timeout: 15 * time.Second})
 
-	return &appServices{
+	// Pas de délai global : l'export d'un historique se lit en flux pendant plusieurs minutes.
+	var lichessGames services.LichessGameStreamer = services.NewLichessGameExport("https://lichess.org/api", &http.Client{})
+	// Sans vrai jeton, le compte de dev en porte un que Lichess refuse : l'explorateur ne lui répond pas.
+	devToken := cfg.DevLichessToken
+	if devToken == "" {
+		devToken = "dev-login"
+	}
+	if cfg.DevLogin {
+		lichessGames = services.SkipLichessToken(lichessGames, devToken)
+	}
+	importSvc := services.NewPlayedGameImportService(
+		repository.NewPostgresPlayedGameRepo(db.Pool),
+		lichessGames,
+		// Une archive mensuelle par requête : elles sont petites.
+		services.NewChesscomArchive("https://api.chess.com/pub", &http.Client{Timeout: 30 * time.Second}),
+	)
+
+	svc := &appServices{
 		cleanupSvc:           cleanupSvc,
 		authSvc:              authSvc,
 		authHandler:          handlers.NewAuthHandler(authSvc, cfg.SecureCookies),
 		oauthHandler:         handlers.NewOAuthHandler(oauthSvc, authSvc, userRepo, cfg.FrontendURL, cfg.JWTSecret, cfg.SecureCookies),
 		explorerProxyHandler: handlers.ExplorerProxyHandler(explorerSvc, openingCacheRepo, userRepo, cfg.LichessExplorerCacheTTL),
-		playedGames: handlers.NewPlayedGames(
-			services.NewPlayedGameImportService(
-				repository.NewPostgresPlayedGameRepo(db.Pool),
-				// Pas de délai global : l'export d'un historique se lit en flux pendant plusieurs minutes.
-				services.NewLichessGameExport("https://lichess.org/api", &http.Client{}),
-				// Une archive mensuelle par requête : elles sont petites.
-				services.NewChesscomArchive("https://api.chess.com/pub", &http.Client{Timeout: 30 * time.Second}),
-			),
-			userRepo,
-		),
-		playerState:  repository.NewPostgresPlayerStateRepo(db.Pool),
-		gameAnalyses: repository.NewPostgresGameAnalysisRepo(db.Pool),
+		playedGames:          handlers.NewPlayedGames(importSvc, userRepo),
+		playerState:          repository.NewPostgresPlayerStateRepo(db.Pool),
+		gameAnalyses:         repository.NewPostgresGameAnalysisRepo(db.Pool),
 	}
+	if cfg.DevLogin {
+		slog.Warn("DEV_LOGIN is on: POST /api/auth/dev-login signs this machine in without Lichess")
+		svc.devLogin = handlers.DevLoginHandler(oauthSvc, userRepo, importSvc, devToken)
+	}
+	return svc
 }
 
 // proxyAwareIPExtractor derives the real client IP from the X-Forwarded-For
@@ -117,21 +132,36 @@ func rateLimiter(rate float64, burst int, msg string) echo.MiddlewareFunc {
 	})
 }
 
+// noRateLimit remplace rateLimiter avec la connexion de dev : tout y vient de la machine elle-même, une seule adresse,
+// et une série de pages chargées par un agent épuise les quotas en quelques secondes.
+func noRateLimit(float64, int, string) echo.MiddlewareFunc {
+	return func(next echo.HandlerFunc) echo.HandlerFunc { return next }
+}
+
 // registerRoutes mounts every HTTP route onto e using the supplied services.
 func registerRoutes(e *echo.Echo, db *repository.DB, svc *appServices) {
+	limit := rateLimiter
+	if svc.devLogin != nil {
+		limit = noRateLimit
+	}
+
 	// Public routes (no auth required)
 	e.GET("/api/health", handlers.HealthHandler(db.Pool))
 	e.GET("/api/explorer/:database", svc.explorerProxyHandler, appMiddleware.OptionalJWTAuth(svc.authSvc))
 
 	// Stricter rate limit for auth endpoints: 20 requests/minute per IP.
 	authGroup := e.Group("")
-	authGroup.Use(rateLimiter(20.0/60.0, 10, "too many authentication attempts"))
+	authGroup.Use(limit(20.0/60.0, 10, "too many authentication attempts"))
 	authGroup.GET("/api/auth/lichess/login", svc.oauthHandler.LoginRedirect)
 	authGroup.GET("/api/auth/lichess/callback", svc.oauthHandler.Callback)
 
 	// Token refresh & logout — in auth rate-limit group (uses httpOnly cookie, not Authorization header)
 	authGroup.POST("/api/auth/refresh", svc.authHandler.RefreshHandler)
 	authGroup.POST("/api/auth/logout", svc.authHandler.LogoutHandler)
+
+	if svc.devLogin != nil {
+		e.POST("/api/auth/dev-login", svc.devLogin)
+	}
 
 	// Protected routes (auth required), with a 30s request timeout.
 	protected := e.Group("", appMiddleware.JWTAuth(svc.authSvc))
@@ -145,7 +175,7 @@ func registerRoutes(e *echo.Echo, db *repository.DB, svc *appServices) {
 	// v2 : les parties Lichess (et Chess.com) du joueur, importées une fois puis lues par toutes les pages.
 	// Sa propre limite : Home relance l'import à chaque chargement.
 	gameImports := e.Group("", appMiddleware.JWTAuth(svc.authSvc))
-	gameImports.Use(rateLimiter(6.0/60.0, 3, "too many imports, please wait"))
+	gameImports.Use(limit(6.0/60.0, 3, "too many imports, please wait"))
 	gameImports.POST("/api/v2/games/import", svc.playedGames.StartImport)
 	gameImports.PUT("/api/v2/games/chesscom", svc.playedGames.LinkChesscom)
 	protected.DELETE("/api/v2/games/chesscom", svc.playedGames.UnlinkChesscom)
@@ -190,7 +220,9 @@ func newServer(cfg config.Config, db *repository.DB, svc *appServices) *echo.Ech
 	e.Use(middleware.BodyLimit(10_485_760)) // 10MB
 
 	// Global rate limiting: 100 requests/minute per IP.
-	e.Use(rateLimiter(100.0/60.0, 20, "rate limit exceeded"))
+	if svc.devLogin == nil {
+		e.Use(rateLimiter(100.0/60.0, 20, "rate limit exceeded"))
+	}
 
 	registerRoutes(e, db, svc)
 

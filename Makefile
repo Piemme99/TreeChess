@@ -1,4 +1,4 @@
-.PHONY: dev build stop delete logs restart test lint test-frontend test-backend test-integration lint-frontend lint-backend install-hooks prod prod-stop prod-logs prod-restart prod-deploy prod-deploy-logs prod-deploy-stop prod-init-ssl prod-renew-ssl prod-backup prod-install-backup-cron
+.PHONY: dev build stop delete logs restart local local-stop test lint test-frontend test-backend test-integration test-integration-local lint-frontend lint-backend install-hooks prod prod-stop prod-logs prod-restart prod-deploy prod-deploy-logs prod-deploy-stop prod-init-ssl prod-renew-ssl prod-backup prod-install-backup-cron
 
 dev:
 	docker compose up --build -d
@@ -19,6 +19,13 @@ restart:
 	docker compose down
 	docker compose up --build -d
 
+# The app without Docker (host Postgres, dev sign-in): see scripts/local-stack.sh
+local:
+	./scripts/local-stack.sh up
+
+local-stop:
+	./scripts/local-stack.sh down
+
 # === Test & Lint ===
 
 test: test-frontend test-backend
@@ -31,6 +38,10 @@ test-backend:
 
 test-integration:
 	cd backend && go test -tags=integration -v -timeout 300s ./tests/integration/...
+
+# The same tests against the host's Postgres, without Docker
+test-integration-local:
+	./scripts/local-stack.sh integration
 
 lint: lint-frontend lint-backend
 

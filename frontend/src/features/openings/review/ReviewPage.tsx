@@ -38,7 +38,7 @@ interface Line {
   missed: number;
 }
 
-/** Réviser le répertoire (README, « Path by use », écran 5) : des lignes entières, jouées contre l'application. */
+/** Réviser le répertoire (DECISIONS.md, « Path by use », écran 5) : des lignes entières, jouées contre l'application. */
 export function ReviewPage() {
   useWorkshopFont();
   // Pas de séance ici : les verdicts du moteur sur les écarts n'y servent pas.

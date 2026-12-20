@@ -7,7 +7,7 @@ Build your chess opening repertoire from your own games, check your games agains
 Sign in with Lichess: your blitz, rapid and classical games are imported, your repertoire is drawn from the
 moves you play, and the app shows where you lose points. After each session of games it asks only what needs a
 decision; a spaced-repetition review keeps the lines in memory. The screens and their rules are described in
-`frontend/src/features/openings/README.md`; the vocabulary in `CONTEXT.md`.
+`frontend/src/features/openings/DECISIONS.md`; the vocabulary in `CONTEXT.md`.
 
 ## A Note on Origins
 
@@ -60,6 +60,13 @@ air              # Hot reload dev server
 cd frontend
 npm install
 npm run dev
+```
+
+**Everything, without Docker** (Postgres from the host's binaries, the backend with a dev sign-in that needs no
+Lichess account, Vite; see `scripts/local-stack.sh`):
+```bash
+make local        # http://localhost:5174/dev/home
+make local-stop
 ```
 
 ### Make Commands

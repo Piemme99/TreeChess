@@ -216,15 +216,7 @@ func (h *OAuthHandler) Callback(c *echo.Context) error {
 
 	// Set refresh token as httpOnly cookie (if available)
 	if resp.RefreshToken != "" {
-		c.SetCookie(&http.Cookie{
-			Name:     "refresh_token",
-			Value:    resp.RefreshToken,
-			Path:     "/api/auth",
-			MaxAge:   30 * 24 * 60 * 60, // 30 days
-			HttpOnly: true,
-			Secure:   h.secureCookies,
-			SameSite: http.SameSiteStrictMode,
-		})
+		setRefreshTokenCookie(c, resp.RefreshToken, h.secureCookies)
 	}
 
 	// Do NOT put the access token in the redirect URL: that leaks the JWT

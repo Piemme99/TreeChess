@@ -3,3 +3,6 @@
 *.tsbuildinfo
 vite.config.js
 vite.config.d.ts
+
+# Vite's dependency cache (cacheDir in vite.config.ts)
+.vite

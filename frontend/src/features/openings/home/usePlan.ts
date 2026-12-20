@@ -14,7 +14,7 @@ const read = (): PlanStart | null => JSON.parse(readStored('plan') ?? 'null') as
 const readHistory = (): PlanHistory => ({ ...EMPTY_HISTORY, ...(JSON.parse(readStored('plan-history') ?? '{}') as Partial<PlanHistory>) });
 
 /**
- * Le plan du joueur (README, « Screen 2 — Home ») : gardé avec ses décisions, repris au point faible n°1 quand son point
+ * Le plan du joueur (DECISIONS.md, « Screen 2 — Home ») : gardé avec ses décisions, repris au point faible n°1 quand son point
  * d'étape est franchi ; la semaine se compte sur ce que Kumquat a vu depuis lundi.
  */
 export function usePlan({ weakPoints, loaded, slips }: { weakPoints: readonly WeakPoint[]; loaded: boolean; slips: readonly unknown[] }, review: Record<Side, ReviewState>, worked: readonly WorkedLine[], today: string) {

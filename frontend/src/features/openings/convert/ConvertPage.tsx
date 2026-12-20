@@ -26,7 +26,7 @@ import { todayIso, useConvert } from './useConvert';
 const OPENING_PLIES = 24;
 
 /**
- * Convertir ses positions gagnées (README, « Weak point #1 ») : chaque jour, trois positions de ses propres parties où
+ * Convertir ses positions gagnées (DECISIONS.md, « Weak point #1 ») : chaque jour, trois positions de ses propres parties où
  * le joueur tenait le gain et l'a lâché. Il cherche un coup qui le garde ; le moteur juge.
  */
 export function ConvertPage() {

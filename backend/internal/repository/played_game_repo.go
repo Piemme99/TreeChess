@@ -259,6 +259,21 @@ func (r *PostgresPlayedGameRepo) FinishImport(ctx context.Context, userID string
 	return nil
 }
 
+// SeedImport marque l'import comme réussi le jour `on` : le répertoire d'un compte de dev naît ce jour-là, de parties
+// qui ne viennent pas de Lichess.
+func (r *PostgresPlayedGameRepo) SeedImport(ctx context.Context, userID string, imported int, on time.Time) error {
+	if _, err := r.pool.Exec(ctx,
+		`INSERT INTO played_game_imports (user_id, status, imported, started_at, updated_at, finished_at, first_done_at, full_games_at)
+		 VALUES ($1, 'done', $2, $3, NOW(), $3, $3, $3)
+		 ON CONFLICT (user_id) DO UPDATE
+		 SET status = 'done', imported = $2, error = NULL, updated_at = NOW(), finished_at = $3, first_done_at = $3, full_games_at = $3`,
+		userID, imported, on,
+	); err != nil {
+		return fmt.Errorf("seed played game import: %w", err)
+	}
+	return nil
+}
+
 // ChesscomUsername rend le compte Chess.com du joueur, vide s'il n'en a pas.
 func (r *PostgresPlayedGameRepo) ChesscomUsername(ctx context.Context, userID string) (string, error) {
 	var username string

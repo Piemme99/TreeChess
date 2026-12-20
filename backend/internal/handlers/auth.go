@@ -27,13 +27,17 @@ func NewAuthHandler(authSvc *services.AuthService, secureCookies bool) *AuthHand
 
 // setRefreshTokenCookie sets the refresh token as an httpOnly cookie
 func (h *AuthHandler) setRefreshTokenCookie(c *echo.Context, rawToken string) {
+	setRefreshTokenCookie(c, rawToken, h.secureCookies)
+}
+
+func setRefreshTokenCookie(c *echo.Context, rawToken string, secure bool) {
 	c.SetCookie(&http.Cookie{
 		Name:     refreshTokenCookieName,
 		Value:    rawToken,
 		Path:     refreshTokenCookiePath,
 		MaxAge:   refreshTokenMaxAge,
 		HttpOnly: true,
-		Secure:   h.secureCookies,
+		Secure:   secure,
 		SameSite: http.SameSiteStrictMode,
 	})
 }

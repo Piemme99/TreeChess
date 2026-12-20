@@ -19,7 +19,7 @@ import { COLOURS, FONT_FAMILY, SPRING, tile } from '../workshop/theme';
 import { useWorkshopFont } from '../workshop/useWorkshopFont';
 
 /**
- * Le chemin du joueur (README, « Screen 2c — Roadmap ») : les plans finis, l'étape en cours, les points faibles qui
+ * Le chemin du joueur (DECISIONS.md, « Screen 2c — Roadmap ») : les plans finis, l'étape en cours, les points faibles qui
  * suivent, la courbe qui dit si le travail paie, et ses chiffres.
  */
 export function RoadmapPage() {

@@ -2,7 +2,7 @@
 
 Survey of 2026-11-26: five web searches in parallel (Lichess and its ecosystem, Chess.com and Aimchess, dedicated
 repertoire trainers, tools analysing the player's own games and AI coaches, what players say on forums), plus the live
-demo walked through at 390 px. Product decisions stay in `frontend/src/features/openings/README.md`; this file is a
+demo walked through at 390 px. Product decisions stay in `frontend/src/features/openings/DECISIONS.md`; this file is a
 backlog of ideas with their sources, not a plan.
 
 Limits: Reddit could not be reached, several Lichess pages were blocked (read through search snippets), and most
@@ -76,7 +76,7 @@ opponent deviates ([chess.com blog](https://www.chess.com/blog/nekochabo/why-ope
     rating). `PlayedGame` does not store the opponent's rating today.
 11. **Share of games leaving the opening equal or better**, from Stockfish: tells a bad opening from a game lost later.
     Aimchess ([site](https://aimchess.com)), Lichess accuracy per phase (July 2026,
-    [changelog](https://lichess.org/page/changelog)). Close to "Engine signal on the whole tree" in the README's Later.
+    [changelog](https://lichess.org/page/changelog)). Close to "Engine signal on the whole tree" in the Later of `DECISIONS.md`.
 12. **Filters by speed and period** (blitz vs rapid). Lichess explorer, ChessMonitor
     ([pricing](https://www.chessmonitor.com/pricing)). The speed is not stored today.
 13. **Score curve after the work** on a worked line. ChessMonitor (time window, *unverified* "Worst" sort).
@@ -84,7 +84,7 @@ opponent deviates ([chess.com blog](https://www.chess.com/blog/nekochabo/why-ope
     "resistant moves", Chessable difficult moves, wished for in the
     [Chessbook review](https://64squares.substack.com/p/chessbook-review).
 15. **Engine pass over the opening of the whole history**, not only new games. Chessboard Magic "Opening Inaccuracies"
-    (*unverified*). Overlaps brick 7 of the README (engine correction at creation).
+    (*unverified*). Overlaps brick 7 of `DECISIONS.md` (engine correction at creation).
 
 ### D. Review (spaced repetition)
 
