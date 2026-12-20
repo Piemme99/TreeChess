@@ -1,17 +1,11 @@
 import { useMemo } from 'react';
-import { buildOpeningTree, type OpeningTree } from '../domain/openingTree';
-import { gamesOfLastMonths } from '../domain/period';
 import type { PlayedGame, Side } from '../domain/playedGame';
-import { findPriorities } from '../domain/priorities';
-import { splitWorked } from '../domain/worked';
+import { openingTrees, weakOpenings } from '../domain/weakOpenings';
 import type { WorkedLine } from '../replay/useWorkedLines';
 import type { SessionStep } from '../session/steps';
 import type { useReplayedSession } from '../session/useReplayedSession';
 import { buildRepertoireMap, type MapNode } from './repertoireMap';
 
-const MAX_PLIES = 24;
-export const RECENT_MONTHS = 12;
-const MAX_PRIORITIES = 5;
 // Un ajout reste déplié sur la carte pendant deux semaines de jeu.
 const FRESH_DAYS = 14;
 const daysBefore = (day: string, days: number) => new Date(Date.parse(`${day}T00:00:00Z`) - days * 86_400_000).toISOString().slice(0, 10);
@@ -26,10 +20,10 @@ export function useRepertoireMaps(
   worked: readonly WorkedLine[],
 ) {
   return useMemo(() => {
-    const trees = (games: readonly PlayedGame[]): Record<Side, OpeningTree> => ({ w: buildOpeningTree(games, 'w', MAX_PLIES), b: buildOpeningTree(games, 'b', MAX_PLIES) });
-    const recent = trees(gamesOfLastMonths(known, RECENT_MONTHS, new Date(day)));
-    // Les mêmes rangs que sur Home : les cinq à faire d'abord, puis les travaillées, qu'« Open » y amène encore.
-    const { toWork, treated } = splitWorked(findPriorities(trees(known), recent, Infinity), worked, known, MAX_PRIORITIES);
+    const trees = openingTrees(known, day);
+    const { recent } = trees;
+    // Les travaillées restent sur la carte après les cinq à faire : « Open » y amène encore.
+    const { toWork, treated } = weakOpenings(trees, worked, known);
     const priorities = [...toWork, ...treated];
     const toSettle: Record<Side, Map<string, number>> = { w: new Map(), b: new Map() };
     for (const step of steps) {

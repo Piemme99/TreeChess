@@ -1,9 +1,7 @@
 import { MotionConfig } from 'framer-motion';
 import { useEffect, useMemo, useState } from 'react';
-import { buildOpeningTree, type OpeningTree } from './domain/openingTree';
-import { gamesOfLastMonths } from './domain/period';
-import type { PlayedGame, Side } from './domain/playedGame';
-import { findPriorities, type Priority } from './domain/priorities';
+import type { Side } from './domain/playedGame';
+import type { Priority } from './domain/priorities';
 import { repertoireLines } from './domain/repertoire';
 import { gamesUntil } from './domain/replay';
 import { FlameTiles } from './flame/FlameTiles';
@@ -12,17 +10,14 @@ import { PriorityTickets } from './priorities/PriorityTickets';
 import { useSource } from './source/useSource';
 import { useRepertoires } from './replay/useRepertoires';
 import { useReplayDay } from './replay/useReplayDay';
+import { useWorkedLines } from './replay/useWorkedLines';
+import { openingTrees, weakOpenings } from './domain/weakOpenings';
 import { PageHeader } from './workshop/PageHeader';
 import { SideSwitch } from './workshop/SideSwitch';
 import { useV2Path } from './workshop/routes';
 import { storedSide, storeSide } from './workshop/storedSide';
 import { COLOURS, FONT_FAMILY } from './workshop/theme';
 import { useWorkshopFont } from './workshop/useWorkshopFont';
-
-// Au-delà de ce que la racine montre : la profondeur sert au zoom, la racine est coupée avant.
-const MAX_PLIES = 24;
-const MAX_PRIORITIES = 5;
-const RECENT_MONTHS = 12;
 
 interface Line {
   side: Side;
@@ -40,18 +35,12 @@ export function OpeningsPage() {
   const source = useSource();
   const replay = useReplayDay(source.games, source.firstDay, source.replay);
   const knownGames = useMemo(() => gamesUntil(source.games, replay.day), [source.games, replay.day]);
-  const trees = useMemo(() => treesOf(knownGames), [knownGames]);
-  const recentGames = useMemo(
-    () => gamesOfLastMonths(knownGames, RECENT_MONTHS, new Date(replay.day)),
-    [knownGames, replay.day],
-  );
-  const recentTrees = useMemo(() => treesOf(recentGames), [recentGames]);
+  const openings = useMemo(() => openingTrees(knownGames, replay.day), [knownGames, replay.day]);
+  const { history: trees, recent: recentTrees } = openings;
+  const { worked } = useWorkedLines();
   const { repertoires } = useRepertoires(source.games, source.start);
   const coveredLines = useMemo(() => repertoireLines(repertoires[side], recentTrees[side]), [repertoires, recentTrees, side]);
-  const priorities = useMemo(
-    () => findPriorities(trees, recentTrees, MAX_PRIORITIES),
-    [trees, recentTrees],
-  );
+  const priorities = useMemo(() => weakOpenings(openings, worked, knownGames).toWork, [openings, worked, knownGames]);
 
   const shown = pointed ?? { side, path: focusPath };
 
@@ -129,9 +118,5 @@ export function OpeningsPage() {
       </div>
     </MotionConfig>
   );
-}
-
-function treesOf(games: readonly PlayedGame[]): Record<Side, OpeningTree> {
-  return { w: buildOpeningTree(games, 'w', MAX_PLIES), b: buildOpeningTree(games, 'b', MAX_PLIES) };
 }
 

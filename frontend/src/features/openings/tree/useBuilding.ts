@@ -2,7 +2,7 @@ import { useCallback, useMemo, useState } from 'react';
 import type { BuildOrigin } from '../checks/useBuilder';
 import { gamesOfLastMonths } from '../domain/period';
 import type { PlayedGame, Side } from '../domain/playedGame';
-import { RECENT_MONTHS } from './useRepertoireMaps';
+import { RECENT_MONTHS } from '../domain/weakOpenings';
 import type { TreeWalk } from './useTreeWalk';
 
 /** Une ligne en construction : d'où elle part, l'étape qu'elle règle, la faiblesse qu'elle travaille. */
