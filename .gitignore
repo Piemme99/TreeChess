@@ -58,3 +58,6 @@ lighthouse-report*
 
 # Sandcastle orchestration artefacts (npm install + worktrees + logs + env)
 .sandcastle/
+
+# Python bytecode
+__pycache__/
