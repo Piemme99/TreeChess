@@ -29,10 +29,12 @@ export function toAnalyse(games: readonly FullGame[], analysed: ReadonlyMap<stri
 export const DIAGNOSED_GAMES = 200;
 
 /**
- * Les parties sérieuses que l'appareil lit et analyse : les 200 plus récentes, pour les points faibles, et toutes celles
- * depuis la naissance du répertoire (`birth`), que le Check peut montrer. `games` va de la plus ancienne à la plus récente.
+ * Les parties sérieuses que l'appareil lit et analyse : les 200 plus récentes des 12 derniers mois (`yearAgo` ; les
+ * plus anciennes n'ont pas été relues en entier), pour les points faibles, et toutes celles depuis la naissance du
+ * répertoire (`birth`), que le Check peut montrer. `games` va de la plus ancienne à la plus récente.
  */
-export function analysisWindow(games: readonly FullGame[], birth: string): FullGame[] {
-  const serious = games.filter(isSerious);
-  return serious.filter((game, index) => game.playedAt >= birth || index >= serious.length - DIAGNOSED_GAMES);
+export function analysisWindow(games: readonly FullGame[], birth: string, yearAgo: string): FullGame[] {
+  const recent = games.filter((game) => isSerious(game) && game.playedAt >= yearAgo);
+  const diagnosed = new Set(recent.slice(-DIAGNOSED_GAMES));
+  return games.filter((game) => isSerious(game) && (game.playedAt >= birth || diagnosed.has(game)));
 }

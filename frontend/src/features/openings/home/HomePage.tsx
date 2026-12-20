@@ -519,7 +519,7 @@ function Numbers({ diagnosis }: { diagnosis: Diagnosis }) {
             opponents={won && won.opponents.reached ? won.opponents.lost / won.opponents.reached : null}
             level={LEVEL_2000.wonLost}
             lowerIsBetter
-            waiting={loaded ? `${analysed} of ${MIN_ANALYSED} games analysed` : 'reading…'}
+            waiting={!loaded ? 'reading…' : analysed < MIN_ANALYSED ? `${analysed} of ${MIN_ANALYSED} games analysed` : 'no won position yet'}
           />
           <NumberTile label="Clock left at move 30" value={clock.player.games ? clock.player.share : null} opponents={clock.opponents.games ? clock.opponents.share : null} waiting="no clocks in these games" />
         </div>

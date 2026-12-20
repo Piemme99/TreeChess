@@ -134,12 +134,15 @@ export function wonLostWeakPoint(won: Peers<FromWon>, games: number): HabitWeakP
 export type WeakPoint = { kind: 'habit'; habit: HabitWeakPoint; per100: number } | { kind: 'opening'; priority: Priority; per100: number };
 
 /**
- * Une seule liste, une habitude à côté des ouvertures faibles, rangée par points à gagner pour 100 parties : une
- * ouverture pèse les points qu'elle a coûtés sur les parties des 12 derniers mois (`recentGames`).
+ * Une seule liste, une habitude à côté des ouvertures faibles, rangée par points à gagner pour 100 parties de toute
+ * cadence sur les 12 derniers mois (`recentGames`) : une ouverture pèse les points qu'elle y a coûtés ; une habitude,
+ * mesurée sur les parties sérieuses, pèse au prorata de celles-ci (`seriousGames`) : un joueur qui joue surtout du
+ * blitz y perd moins de points.
  */
-export function rankWeakPoints(habits: readonly HabitWeakPoint[], openings: readonly Priority[], recentGames: number): WeakPoint[] {
+export function rankWeakPoints(habits: readonly HabitWeakPoint[], openings: readonly Priority[], recentGames: number, seriousGames: number): WeakPoint[] {
+  const seriousShare = recentGames ? Math.min(1, seriousGames / recentGames) : 1;
   return [
-    ...habits.map((habit): WeakPoint => ({ kind: 'habit', habit, per100: habit.per100 })),
+    ...habits.map((habit): WeakPoint => ({ kind: 'habit', habit, per100: habit.per100 * seriousShare })),
     ...(recentGames ? openings.map((priority): WeakPoint => ({ kind: 'opening', priority, per100: (priority.pointsToGain / recentGames) * 100 })) : []),
   ].sort((a, b) => b.per100 - a.per100);
 }

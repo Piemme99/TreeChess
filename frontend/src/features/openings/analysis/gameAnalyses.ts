@@ -2,7 +2,7 @@ import { Chess } from 'chess.js';
 import { useSyncExternalStore } from 'react';
 import { api } from '../../../services/api';
 import type { Evaluation } from '../domain/diagnosis';
-import type { FullGame } from '../domain/fullGame';
+import { isSerious, type FullGame } from '../domain/fullGame';
 import { terminal } from '../services/engine';
 import { analysePositions, analyserStarted } from './analyser';
 import { ANALYSIS_ENGINE } from './engineSetting';
@@ -24,6 +24,8 @@ interface ApiFullGame {
 export interface GameAnalyses {
   /** Les 200 dernières parties sérieuses et toutes celles depuis la naissance du répertoire, par clé. */
   games: ReadonlyMap<string, FullGame>;
+  /** Les parties sérieuses des 12 derniers mois, toutes, au-delà des 200 analysées. */
+  seriousYear: number;
   /** Leurs analyses connues, une position avant chaque coup plus la dernière. */
   analyses: ReadonlyMap<string, Evaluation[]>;
   /** Parties encore à analyser sur cet appareil. */
@@ -34,7 +36,7 @@ export interface GameAnalyses {
   analysing: boolean;
 }
 
-const EMPTY: GameAnalyses = { games: new Map(), analyses: new Map(), waiting: 0, loaded: false, analysing: false };
+const EMPTY: GameAnalyses = { games: new Map(), seriousYear: 0, analyses: new Map(), waiting: 0, loaded: false, analysing: false };
 let snapshot = EMPTY;
 let scope = '';
 let since = '';
@@ -74,10 +76,14 @@ async function run(id: string) {
   // Les parties de plus de 12 mois n'ont pas été relues en entier à l'import : ni pendules, ni fin au-delà du coup 40.
   const yearAgo = new Date();
   yearAgo.setUTCFullYear(yearAgo.getUTCFullYear() - 1);
-  const from = [since, yearAgo.toISOString().slice(0, 10)].sort()[0];
+  const year = yearAgo.toISOString().slice(0, 10);
+  const from = [since, year].sort()[0];
   const { data } = await api.get<{ games: ApiFullGame[] }>('/v2/games/full', { params: { since: from } });
   if (scope !== id) return;
-  const games = analysisWindow(data.games.map(fullGameOf), since);
+  const all = data.games.map(fullGameOf);
+  const games = analysisWindow(all, since, year);
+  // Ce que pèsent les parties sérieuses parmi toutes celles de l'année : les points faibles se comparent sur la même base.
+  const seriousYear = all.filter((game) => isSerious(game) && game.playedAt >= year).length;
   const stored: StoredAnalysis[] = [];
   for (let from = 0; from < games.length; from += KEYS_PER_REQUEST) {
     const keys = games.slice(from, from + KEYS_PER_REQUEST).map((game) => game.key);
@@ -87,7 +93,7 @@ async function run(id: string) {
   if (scope !== id) return;
   const analyses = usableAnalyses(games, stored, ANALYSIS_ENGINE.name);
   const todo = toAnalyse(games, analyses);
-  publish({ games: new Map(games.map((game) => [game.key, game])), analyses, waiting: todo.length, loaded: true, analysing: todo.length > 0 });
+  publish({ games: new Map(games.map((game) => [game.key, game])), seriousYear, analyses, waiting: todo.length, loaded: true, analysing: todo.length > 0 });
   // Un téléphone sans moteur lit les analyses faites ailleurs et n'en commence aucune.
   if (!todo.length || !(await analyserStarted())) return;
   for (const [done, game] of todo.entries()) {

@@ -318,13 +318,14 @@ player's opponents in the same games:
 
 - **Won positions lost**: a won position is ≥ 75 % winning chances (about +3) two plies in a row. A weak point when
   the player scores less from won positions than the opponents from theirs, beyond one standard error, with at least
-  10 won positions each and 30 analysed games. Points to gain per 100 games: the share of games reaching one × the
-  score gap × 100. On PMG's study figures that is ≈ 5, against ≈ 0.6 for his worst weak opening on the fixture
+  10 won positions each and 30 analysed games. Points to gain per 100 serious games: the share of games reaching one
+  × the score gap × 100; ranked against the openings per 100 games of any time control, weighted by the share of
+  serious games in the last 12 months (a player of mostly blitz loses fewer points there). On PMG's study figures that is ≈ 5, against ≈ 0.6 for his worst weak opening on the fixture
   (points lost over the last 12 months per 100 games): the habit ranks first, as the study says.
 - **Clock left at move 30**: shown, not yet a weak point (no points-to-gain model).
 
 The analysis window (`analysisWindow`) is the last 200 serious games of the last 12 months (older games were not
-re-read in full) plus every one since the repertoire's birth, which the Check can show.
+re-read in full: no clocks, cut at move 40) plus every one since the repertoire's birth, which the Check can show.
 
 A weak opening already **worked** is not something to do (`splitWorked`): the 12-month score would take months to
 show the work, so it never takes the hero card, not even on the first day. It sits in its own row, "Worked openings"

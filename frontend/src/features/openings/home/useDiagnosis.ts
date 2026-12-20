@@ -10,7 +10,7 @@ import type { Priority } from '../domain/priorities';
  * des 12 derniers mois (`recentGames`). Avec ses chiffres face à ses adversaires dans les mêmes parties.
  */
 export function useDiagnosis(openings: readonly Priority[], recentGames: number) {
-  const { games, analyses, loaded, analysing } = useGameAnalyses();
+  const { games, seriousYear, analyses, loaded, analysing } = useGameAnalyses();
   return useMemo(() => {
     const window = [...games.values()].slice(-DIAGNOSED_GAMES);
     const analysed = window.flatMap((game): AnalysedGame[] => {
@@ -28,9 +28,9 @@ export function useDiagnosis(openings: readonly Priority[], recentGames: number)
       won: enough ? won : null,
       clock: window.length >= MIN_ANALYSED ? clockAtMove30(window) : null,
       wonLost: habit ? lastWonLost(analysed) : null,
-      weakPoints: rankWeakPoints(habit ? [habit] : [], openings, recentGames),
+      weakPoints: rankWeakPoints(habit ? [habit] : [], openings, recentGames, seriousYear),
     };
-  }, [games, analyses, loaded, analysing, openings, recentGames]);
+  }, [games, seriousYear, analyses, loaded, analysing, openings, recentGames]);
 }
 
 export type Diagnosis = ReturnType<typeof useDiagnosis>;

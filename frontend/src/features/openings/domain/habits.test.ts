@@ -83,9 +83,19 @@ describe('rankWeakPoints', () => {
     const opening = { side: 'b', path: ['d4'], games: 40, score: 0.4, average: 0.5, pointsToGain: 4 } as Priority;
     const habit = { kind: 'won-lost', player: 0.22, opponents: 0.12, reached: 120, per100: 5 } as const;
     // L'ouverture coûte 4 points sur 400 parties récentes : 1 pour 100, après l'habitude à 5.
-    expect(rankWeakPoints([habit], [opening], 400).map((point) => [point.kind, point.per100])).toEqual([
+    expect(rankWeakPoints([habit], [opening], 400, 400).map((point) => [point.kind, point.per100])).toEqual([
       ['habit', 5],
       ['opening', 1],
+    ]);
+  });
+
+  it('weighs a habit measured on serious games by their share of all the games played', () => {
+    const opening = { side: 'b', path: ['d4'], games: 40, score: 0.4, average: 0.5, pointsToGain: 12 } as Priority;
+    const habit = { kind: 'won-lost', player: 0.22, opponents: 0.12, reached: 120, per100: 5 } as const;
+    // 80 % de blitz : l'habitude ne coûte plus que 1 point pour 100 parties, l'ouverture 3.
+    expect(rankWeakPoints([habit], [opening], 400, 80).map((point) => [point.kind, point.per100])).toEqual([
+      ['opening', 3],
+      ['habit', 1],
     ]);
   });
 });
