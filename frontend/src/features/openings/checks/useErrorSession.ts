@@ -3,7 +3,7 @@ import { useGameAnalyses } from '../analysis/gameAnalyses';
 import { readStored, writeStored } from '../workshop/storage';
 import { errorSteps, stillReading, type Cause, type ErrorStep } from './errorSteps';
 
-const readCauses = (): Readonly<Record<string, Cause>> => JSON.parse(readStored('causes') ?? '{}');
+export const readCauses = (): Readonly<Record<string, Cause>> => JSON.parse(readStored('causes') ?? '{}');
 
 /** Les causes nommées, par clé de partie : gardées avec les autres décisions du joueur. */
 function useCauses() {

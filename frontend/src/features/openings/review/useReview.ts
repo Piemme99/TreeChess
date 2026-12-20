@@ -44,6 +44,8 @@ export function useReview(games: readonly PlayedGame[], repertoires: Record<Side
 
   return {
     state,
+    /** Les seules réponses du joueur en séance, sans les positions jouées en partie. */
+    answered: stored,
     due,
     /** La part du répertoire sue, des deux côtés ensemble. */
     known,

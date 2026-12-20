@@ -38,8 +38,8 @@ export function useDiagnosis(openings: readonly Priority[], recentGames: number)
       clock: window.length >= MIN_ANALYSED ? clockAtMove30(window) : null,
       wonLost: habit ? lastWonLost(analysed) : null,
       /** Les positions gagnées lâchées, à reconvertir, et la part perdue sur les 50 dernières parties. */
-      slips: habit ? slipsOf(analysed) : [],
-      recent: habit ? recentWonLost(analysed) : null,
+      slips: enough ? slipsOf(analysed) : [],
+      recent: enough ? recentWonLost(analysed) : null,
       weakPoints: rankWeakPoints(habit ? [habit] : [], openings, recentGames, seriousYear),
     };
   }, [window, analysed, seriousYear, loaded, analysing, openings, recentGames]);
