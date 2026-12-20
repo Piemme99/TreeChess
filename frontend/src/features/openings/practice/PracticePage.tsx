@@ -4,7 +4,6 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Link, useSearchParams } from 'react-router';
 import { PlayableBoard } from '../board/PlayableBoard';
 import { BuildSession } from '../checks/BuildSession';
-import { liveGames } from '../checks/decisions';
 import { ENGINE_DEPTH } from '../checks/useCandidates';
 import type { BuildOrigin } from '../checks/useBuilder';
 import { habitAddition, type AddedMove, type Addition } from '../domain/addition';
@@ -14,25 +13,20 @@ import { checkGame, type GameCheck } from '../domain/gameCheck';
 import type { Judgement } from '../domain/judgement';
 import { levelLabel } from '../domain/level';
 import { evaluationWords, figurine, figurineMove, formatCp } from '../domain/notation';
-import { gamesOfLastMonths } from '../domain/period';
 import type { PlayedGame, Side } from '../domain/playedGame';
 import { lapseOf, opponentTurn, pastLastMove, practiceStep, reviewStart, startingLine, type DepartureVerdict, type PracticeEnd, type PracticeStep } from '../domain/practice';
-import { gamesUntil } from '../domain/replay';
 import type { Repertoire } from '../domain/repertoire';
 import { ArrowBoard, type BoardArrow } from '../board/ArrowBoard';
 import { WithEvalBar } from '../board/EvalBar';
 import { useEvaluations } from '../services/engine';
 import { explore, lichessSignInUrl, useExplorerSignIn } from '../services/explorer';
 import { replayLine } from '../position/replay';
-import { useRepertoires } from '../replay/useRepertoires';
-import { useReplayDay } from '../replay/useReplayDay';
-import { useStoppedMoves } from '../replay/useStoppedMoves';
+import { useReplayedGames } from '../replay/useReplayedGames';
 import { useReview } from '../review/useReview';
 import { useEngineBlind } from '../session/useJudgedSteps';
 import type { SessionStep } from '../session/steps';
 import { judgeStep, verdictFens } from '../session/verdict';
 import { useExplorerLevel } from '../source/useExplorerLevel';
-import { useSource } from '../source/useSource';
 import { LineName } from '../workshop/LineName';
 import { useV2Path } from '../workshop/routes';
 import { TaskBar } from '../workshop/Task';
@@ -48,7 +42,6 @@ import { BADGES, type BadgeKind } from './grades';
 
 // Le temps de voir son coup posé avant que l'adversaire réponde.
 const REPLY_DELAY = 450;
-const HABIT_MONTHS = 12;
 
 interface Game {
   path: readonly string[];
@@ -68,14 +61,8 @@ const after = (path: readonly string[], end: PracticeEnd | null): Game => ({ pat
 /** S'entraîner (README, « Practice ») : une partie contre les coups les plus joués au niveau du joueur, puis sa relecture. */
 export function PracticePage() {
   useWorkshopFont();
-  const source = useSource();
-  const replay = useReplayDay(source.games, source.firstDay, source.replay);
-  const { repertoires, repertoireOn, add, remove } = useRepertoires(source.games, source.start);
-  const known = useMemo(() => gamesUntil(source.games, replay.day), [source.games, replay.day]);
-  const { reviewed } = useStoppedMoves(repertoires, known, source.start);
-  const lived = useMemo(() => liveGames(source.games, repertoireOn, source.firstDay, replay.day), [source, repertoireOn, replay.day]);
+  const { source, replay, lived, recent: habits, repertoires, reviewed, add, remove } = useReplayedGames();
   const review = useReview(source.games, reviewed, lived, replay.today, source.start);
-  const habits = useMemo(() => gamesOfLastMonths(known, HABIT_MONTHS, new Date(replay.day)), [known, replay.day]);
   const [params] = useSearchParams();
   const side: Side = params.get('side') === 'b' ? 'b' : 'w';
   const level = useExplorerLevel();

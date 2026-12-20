@@ -1,8 +1,7 @@
 import { useCallback, useMemo, useState } from 'react';
 import type { BuildOrigin } from '../checks/useBuilder';
-import { gamesOfLastMonths } from '../domain/period';
 import type { PlayedGame, Side } from '../domain/playedGame';
-import { RECENT_MONTHS } from '../domain/weakOpenings';
+import { recentGames } from '../domain/period';
 import type { TreeWalk } from './useTreeWalk';
 
 /** Une ligne en construction : d'où elle part, l'étape qu'elle règle, la faiblesse qu'elle travaille. */
@@ -42,7 +41,7 @@ export function useBuilding({ walk, known, day, toTop }: { walk: TreeWalk; known
     if (next) focusOn(next.origin.start.join(' '), true);
   };
   const habits = useMemo(
-    () => gamesOfLastMonths(known, RECENT_MONTHS, new Date(day)).filter((game) => game.side === building?.origin.side),
+    () => recentGames(known, day).filter((game) => game.side === building?.origin.side),
     [known, day, building?.origin.side],
   );
   // Une ligne jouée hors du répertoire se voit aussi sur la carte, en fantôme, là où elle quitte le répertoire.

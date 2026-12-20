@@ -5,18 +5,12 @@ import { BuildSession } from '../checks/BuildSession';
 import type { BuildOrigin } from '../checks/useBuilder';
 import type { AddedMove } from '../domain/addition';
 import { figurineMove } from '../domain/notation';
-import { gamesOfLastMonths } from '../domain/period';
 import type { Side } from '../domain/playedGame';
 import { positionKey } from '../domain/repertoire';
 import { acceptedMoves, hasDueAhead, isDue, nextReply, planLine, playerPositions, sessionDone, sessionPositions } from '../domain/review';
 import { formatPercent } from '../flame/format';
 import { replayLine } from '../position/replay';
-import { liveGames } from '../checks/decisions';
-import { useSource } from '../source/useSource';
-import { useRepertoires } from '../replay/useRepertoires';
-import { useStoppedMoves } from '../replay/useStoppedMoves';
-import { gamesUntil } from '../domain/replay';
-import { useReplayDay } from '../replay/useReplayDay';
+import { useReplayedGames } from '../replay/useReplayedGames';
 import { LineName } from '../workshop/LineName';
 import { TaskBar, TaskDone } from '../workshop/Task';
 import { Toast } from '../workshop/Toast';
@@ -29,7 +23,6 @@ import { useReview } from './useReview';
 
 // Le temps de voir le coup adverse arriver avant de devoir répondre.
 const REPLY_DELAY = 450;
-const HABIT_MONTHS = 12;
 // Une séance touche une dizaine de positions sur des centaines : arrondi à l'unité, le chiffre ne bougerait souvent pas.
 const precisePercent = (rate: number) => `${(rate * 100).toFixed(1)}%`;
 
@@ -49,16 +42,10 @@ interface Line {
 export function ReviewPage() {
   useWorkshopFont();
   // Pas de séance ici : les verdicts du moteur sur les écarts n'y servent pas.
-  const source = useSource();
-  const replay = useReplayDay(source.games, source.firstDay, source.replay);
-  const { repertoires: whole, repertoireOn, add } = useRepertoires(source.games, source.start);
-  const known = useMemo(() => gamesUntil(source.games, replay.day), [source.games, replay.day]);
-  // Un coup que le joueur ne joue plus attend sa décision hors de la révision.
-  const { reviewed: repertoires, stopped, keep } = useStoppedMoves(whole, known, source.start);
+  // Un coup que le joueur ne joue plus attend sa décision hors de la révision : `reviewed` le laisse de côté.
+  const { source, replay, lived, recent: habits, reviewed: repertoires, stopped, keep, add } = useReplayedGames();
   const today = replay.today;
-  const lived = useMemo(() => liveGames(source.games, repertoireOn, source.firstDay, replay.day), [source, repertoireOn, replay.day]);
   const review = useReview(source.games, repertoires, lived, today, source.start);
-  const habits = useMemo(() => gamesOfLastMonths(known, HABIT_MONTHS, new Date(replay.day)), [known, replay.day]);
   const wide = useWide();
   const { toast, show, close } = useToast();
   const [building, setBuilding] = useState<BuildOrigin | null>(null);

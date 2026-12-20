@@ -7,10 +7,9 @@ import type { CheckedGame } from '../checks/checkedGame';
 import { formatPercent } from '../flame/format';
 import { JUDGEMENT_MARK } from '../domain/judgement';
 import { figurineLine, figurineMove } from '../domain/notation';
-import { gamesOfLastMonths } from '../domain/period';
 import type { PlayedGame, Side } from '../domain/playedGame';
 import { shownLine, type Priority } from '../domain/priorities';
-import { openingTrees, RECENT_MONTHS, weakOpenings } from '../domain/weakOpenings';
+import { openingTrees, weakOpenings } from '../domain/weakOpenings';
 import { adherence, isThrough, type Adherence } from '../domain/worked';
 import { replayLine } from '../position/replay';
 import { useGaps } from '../gaps/useGaps';
@@ -62,11 +61,11 @@ export function HomePage() {
 
 function Home({ onForget, syncing, synced, syncError }: { onForget: () => void; syncing: boolean; synced: number; syncError?: string }) {
   const pathOf = useV2Path();
-  const { source, replay, known, lived, repertoires, reviewed, stopped, steps, deviations, judging, forgetIgnored, forgetAdditions } = useReplayedSession();
+  const { source, replay, known, recent, lived, repertoires, reviewed, stopped, steps, deviations, judging, forgetIgnored, forgetAdditions } = useReplayedSession();
   const review = useReview(source.games, reviewed, lived, replay.today, source.start);
   const { worked, clear: forgetWorked } = useWorkedLines();
   const table = useOpeningTable();
-  const trees = useMemo(() => openingTrees(known, replay.day), [known, replay.day]);
+  const trees = useMemo(() => openingTrees(known, recent), [known, recent]);
   const { toWork, treated } = useMemo(() => weakOpenings(trees, worked, known), [trees, worked, known]);
   const gaps = useGaps(repertoires);
   const { toast, close } = useToast();
@@ -98,7 +97,7 @@ function Home({ onForget, syncing, synced, syncError }: { onForget: () => void; 
   const repertoireKnown = `${formatPercent(review.known)} of your repertoire known`;
   const workedOf = (priority: { side: Side; path: readonly string[] }) => worked.find((line) => line.side === priority.side && line.path.join(' ') === priority.path.join(' '));
 
-  const recentGames = useMemo(() => gamesOfLastMonths(known, RECENT_MONTHS, new Date(replay.day)).length, [known, replay.day]);
+  const recentGames = recent.length;
   const diagnosis = useDiagnosis(toWork, recentGames);
   const focus = homeFocus({ weakPoints: diagnosis.weakPoints.length, linesDue: due });
   const newGames = newGamesWait({ gamesToSettle: openToday, errorsToSee: errors.length });
