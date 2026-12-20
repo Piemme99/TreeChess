@@ -15,6 +15,13 @@ export interface Addition {
   moves: AddedMove[];
 }
 
+/** L'ajout d'un coup que le joueur a joué dans ses parties, tel quel, à la position qu'il a quittée. */
+export const habitAddition = (side: Addition['side'], addedAt: string, position: string, san: string): Addition => ({
+  side,
+  addedAt,
+  moves: [{ position, san, source: 'habit' }],
+});
+
 /** Un coup joué par le joueur pendant qu'il construit son ajout : `path` part du début et finit par lui. */
 export interface DraftMove {
   path: readonly string[];

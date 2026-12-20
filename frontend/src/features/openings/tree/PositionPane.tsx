@@ -11,6 +11,7 @@ import type { Side } from '../domain/playedGame';
 import type { Priority } from '../domain/priorities';
 import { replayLine } from '../position/replay';
 import type { RecallVerdict, SessionStep } from '../session/steps';
+import { betterScoringMove, MIN_GAMES_TO_COMPARE } from '../session/verdict';
 import type { Recall } from './useCheckSession';
 import type { StoppedMove } from '../domain/stopped';
 import { COLOURS, raised, REPERTOIRE, SPRING, tile } from '../workshop/theme';
@@ -85,8 +86,6 @@ export interface GapShown {
   onNext?: () => void;
 }
 
-// Un écart de score sur moins de parties ne dit rien : on ne recommande pas sur du bruit.
-const MIN_GAMES_TO_COMPARE = 5;
 const SHOWN_MOVES = 4;
 
 /** Le volet : on y joue comme sur l'explorateur Lichess, et on y tranche ce que la position porte. */
@@ -437,7 +436,7 @@ function Step({ step, ply, here, actions, onSkip }: { step: SessionStep; ply: nu
   const factOf = (san: string) => here?.children.find((child) => child.san === san);
   const verdict = step.verdict;
   // Une étape jugée est une erreur : on garde le répertoire. Sans moteur, le score du joueur quand ses parties suffisent.
-  const best = !left ? undefined : verdict ? verdict.best : betterMove(step, factOf);
+  const best = !left ? undefined : verdict ? verdict.best : betterScoringMove(step, here);
   const judgement = verdict?.judgement;
 
   return (
@@ -546,16 +545,6 @@ function Skip({ onSkip }: { onSkip: () => void }) {
       Skip for now
     </button>
   );
-}
-
-/** Le coup qui score nettement mieux, s'il y en a un et que les parties suffisent à le dire. */
-function betterMove(step: SessionStep, factOf: (san: string) => OpeningNode | undefined): string | undefined {
-  const scored = [step.played, ...step.planned]
-    .map((san) => ({ san, node: factOf(san) }))
-    .filter((entry): entry is { san: string; node: OpeningNode } => entry.node !== undefined && entry.node.games >= MIN_GAMES_TO_COMPARE)
-    .sort((a, b) => scoreRate(b.node) - scoreRate(a.node));
-  if (scored.length < 2) return undefined;
-  return scoreRate(scored[0].node) - scoreRate(scored[1].node) >= 0.05 ? scored[0].san : undefined;
 }
 
 function Fact({ move, node, cp, repertoire = false }: { move: string; node: OpeningNode | undefined; cp: number | undefined; repertoire?: boolean }) {

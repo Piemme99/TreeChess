@@ -7,7 +7,7 @@ import { BuildSession } from '../checks/BuildSession';
 import { liveGames } from '../checks/decisions';
 import { ENGINE_DEPTH } from '../checks/useCandidates';
 import type { BuildOrigin } from '../checks/useBuilder';
-import type { AddedMove, Addition } from '../domain/addition';
+import { habitAddition, type AddedMove, type Addition } from '../domain/addition';
 import { engineArrow, judgeGame, type MoveVerdict } from '../domain/analysis';
 import type { Evaluation } from '../domain/diagnosis';
 import { checkGame, type GameCheck } from '../domain/gameCheck';
@@ -280,7 +280,7 @@ function PracticeReview({ side, path, from, end, repertoire, habits, day, onAdd,
   };
   const addition = (moves: AddedMove[]): Addition => ({ side, addedAt: day, moves });
   const actions: SettleActions | null = step && {
-    add: () => settle(`${figurineMove(step.played, step.ply + 1)} added to your repertoire`, addition([{ position: step.position, san: step.played, source: 'habit' }])),
+    add: () => settle(`${figurineMove(step.played, step.ply + 1)} added to your repertoire`, habitAddition(side, day, step.position, step.played)),
     // Un écart posé par l'arbre n'est pas un oubli : il ne revient pas en révision.
     keep: () => settle(`Kept ${step.planned.map((san) => figurineMove(san, step.ply + 1)).join(' · ')}${lapseOf(step, from) ? ' · back in your review' : ''}`),
     leave: () => settle(step.kind === 'uncovered' ? `${figurineMove(step.played, step.ply + 1)} left unprepared` : 'Repertoire unchanged'),
