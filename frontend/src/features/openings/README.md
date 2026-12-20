@@ -299,13 +299,15 @@ board and the full list.
   through a worked line says it. A serious game with a decisive error to look at is tagged "Decisive error · move
   34". The button counts what the Check will show, never the day's games (2026-12-09, `checkLabel` in `hero.ts`).
   While the engine still reads the day's serious games, the facts say so: the button counts only the errors found.
-- **Top card, "Weak point #1"** (`homeFocus`): the first of the one list of weak points (below). A habit shows the
-  player's figure against their opponents in the same games and the 2000 level, as bars, the latest game they lost
-  from a won position told in one line so it comes back two weeks later ("Your game of 6 Dec, Caro-Kann Defense as
-  Black: winning on move 6, lost.", PMG 2026-12-20), and **"Replay it on Lichess ↗"**: the whole game opened at that
-  move, to play on against the computer (`domain/lichessLink.ts`: the Lichess game itself, a Chess.com game as its
-  moves on `/analysis/pgn/…`). The PC adds the board rule ("once winning, slow down…") and that position on a board. A weak opening keeps its "Work on it". No weak point proven: "Review" → **"Start"** if due, else "Nothing
-  to do now" → "Browse your repertoire".
+- **Top card, "Weak point #1"** (`homeFocus`): the first of the one list of weak points (below). A habit is a path
+  (PMG 2026-12-20: "replay it on Lichess, ok, and now?"): the player's figure against their opponents in the same
+  games and the 2000 level, as bars; the goal and the trend, "Goal: 14 %, the 2000 level · your last 50 games: 18 %"
+  (`recentWonLost`, nothing under 10 won positions in those 50); then today's work, **"Convert 3 wins →"** (Screen 2b),
+  or "✓ Done for today" with "Converted so far: 5 of 27". Below, the latest game lost from a won position told in one
+  line so it comes back two weeks later, with "Replay it on Lichess ↗": the whole game opened at that move
+  (`domain/lichessLink.ts`: the Lichess game itself, a Chess.com game as its moves on `/analysis/pgn/…`). The PC adds
+  the board rule ("once winning, slow down…") and that position on a board. A weak opening keeps its "Work on it". No
+  weak point proven: "Review" → **"Start"** if due, else "Nothing to do now" → "Browse your repertoire".
 - **Your numbers**: "last 200 serious games · 142 analysed", then a tile per habit measured: "Won positions lost
   22 % · opponents 12 %", "Clock left at move 30 36 % · opponents 60 %"; the PC adds "2000+ 14 %" where the reference
   compares (not the clock: 10+0 only). Under 30 serious games, a line says how many are needed.
@@ -334,6 +336,19 @@ show the work, so it never takes the hero card, not even on the first day. It si
 as a priority: 10 games, below average beyond noise). Meanwhile it leaves its place among the five to do to the next
 weak opening, and the tree task lists the five to do first, then the worked ones. The cost picks the five; each list
 shows the worst score first.
+
+### Screen 2b — Convert your wins (`convert/`, `domain/convert.ts`, PMG 2026-12-20)
+
+The exercise of the won-positions weak point, from the player's own games. In each serious game lost after holding a
+won position, the **slip**: the player's costliest move played while still winning (≥ 75 % two plies in a row), if it cost at least a
+blunder (15 points); a win lost little by little gives none. Three a day, the latest game first, counting those
+already done today. The board stands before the slip with "You are winning (86 %). Keep it: play your move." A move
+keeps the win when it is the engine's or leaves the position won (≥ 75 %, judged by the engine at depth 14); "Show me"
+counts as let go. Then the move played in the game (terracotta), the engine's (kumquat), the chances, and the whole
+game on Lichess. A Leitner card per game (`convert` in the player's state, the boxes of Review: 1, 7, 30 days): let go,
+it comes back tomorrow; kept the first time, a week later, so it does not push the new ones out. A phone without an
+engine cannot judge a move other than the engine's: that answer does not count. The end: "2 of 3 wins kept", "Wins converted: 5 of 27" (last answer kept the win). Rejected
+for now: playing the ending out against Stockfish in the app (twice the work, hard to judge fairly).
 
 ### Screen 3 — Check (use 2)
 

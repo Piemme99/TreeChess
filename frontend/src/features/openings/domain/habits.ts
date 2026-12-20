@@ -12,9 +12,9 @@ export interface AnalysedGame {
 // CONTEXT.md, « Weak point » : en dessous, les chiffres d'un joueur ne disent rien.
 export const MIN_ANALYSED = 30;
 // Une habitude se compare sur au moins 10 parties de chaque côté, comme une ouverture faible.
-const MIN_REACHED = 10;
+export const MIN_REACHED = 10;
 // Une position gagnée : 75 % de chances ou plus (environ +3) deux demi-coups de suite.
-const WON = 0.75;
+export const WON = 0.75;
 /**
  * Les joueurs de 2000–2300 en 10+0 sur Lichess (1 314 camps, méthode dans docs/road-to-2000-pmg.md) : la part de leurs
  * positions gagnées perdues. La pendule n'y est pas : elle ne se compare qu'à la même cadence.
@@ -24,7 +24,8 @@ export const LEVEL_2000 = { wonLost: 0.135 };
 // Le coup 30 d'un joueur, le repère de la pendule dans docs/road-to-2000-pmg.md.
 const CLOCK_MOVE = 30;
 
-const chancesOf = (position: Evaluation, side: Side) => (side === 'w' ? winChance(position.cp) : 1 - winChance(position.cp));
+/** Les chances de gain d'un camp dans une position, sur 0–1. */
+export const chancesOf = (position: Evaluation, side: Side) => (side === 'w' ? winChance(position.cp) : 1 - winChance(position.cp));
 const other = (side: Side): Side => (side === 'w' ? 'b' : 'w');
 
 /** Le premier demi-coup après lequel le camp a tenu une position gagnée deux demi-coups de suite ; -1 s'il n'y en a pas. */

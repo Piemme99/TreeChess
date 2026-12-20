@@ -33,6 +33,8 @@ import { useDiagnosis, type Diagnosis } from './useDiagnosis';
 import { LEVEL_2000, MIN_ANALYSED, type WeakPoint } from '../domain/habits';
 import { WorkshopBoard } from '../board/WorkshopBoard';
 import { lichessGameAt } from '../domain/lichessLink';
+import { convertedCount, convertToday, TREND_GAMES } from '../domain/convert';
+import { todayIso, useConvert } from '../convert/useConvert';
 import { ImportScreen, SignInScreen } from './ImportScreen';
 import { SourceProvider } from '../source/SourceContext';
 import { useGameSource } from '../source/useGameSource';
@@ -122,7 +124,7 @@ function Home({ onForget, syncing, synced, syncError }: { onForget: () => void; 
         {newGames && <NewGamesBanner games={dayGames} check={check} href={checkHref} judging={judging} reading={reading} />}
 
         <div className="flex flex-col gap-4 lg:col-start-1">
-          {focus === 'weak' && first.kind === 'habit' && <WonLostCard diagnosis={diagnosis} table={table} />}
+          {focus === 'weak' && first.kind === 'habit' && <WonLostCard diagnosis={diagnosis} table={table} day={todayIso()} />}
           {focus === 'weak' && first.kind === 'opening' && (
             <Hero title="Weak point #1" facts="A weak opening: you score below your average on this line.">
               <PriorityList priorities={[first.priority]} table={table} href={workOn} workedOf={workedOf} lived={lived} />
@@ -432,7 +434,12 @@ function CompareBars({ rows, light }: { rows: readonly { label: string; value: n
 }
 
 /** Le point faible n°1 quand c'est une habitude : les positions gagnées perdues, et une à rejouer. */
-function WonLostCard({ diagnosis, table }: { diagnosis: Diagnosis; table: OpeningTable | null }) {
+function WonLostCard({ diagnosis, table, day }: { diagnosis: Diagnosis; table: OpeningTable | null; day: string }) {
+  const pathOf = useV2Path();
+  const { slips } = diagnosis;
+  const { state } = useConvert(day);
+  const today = useMemo(() => convertToday(slips, state, day), [slips, state, day]);
+  const converted = convertedCount(slips, state);
   const [first] = diagnosis.weakPoints;
   if (first?.kind !== 'habit') return null;
   const { habit } = first;
@@ -459,17 +466,40 @@ function WonLostCard({ diagnosis, table }: { diagnosis: Diagnosis; table: Openin
         <span className="hidden text-[13px] opacity-75 lg:block">
           Your opponents are players of your level, in the same games. Once winning, slow down: before each move, list their checks, captures and threats, and trade pieces.
         </span>
-        {replay && (
+        <span className="text-[13px] opacity-85">
+          Goal: <strong>{formatPercent(LEVEL_2000.wonLost)}</strong>, the 2000 level
+          {diagnosis.recent !== null && (
+            <>
+              {' '}
+              · your last {TREND_GAMES} games: <strong>{formatPercent(diagnosis.recent)}</strong>
+            </>
+          )}
+        </span>
+        {slips.length > 0 && (
           <span className="flex flex-col gap-2">
-            {/* Une partie d'il y a deux semaines ne revient pas toute seule : le jour, l'ouverture, le moment. */}
-            <span className="text-[13px] opacity-80">
-              Your game of {formatShortDay(replay.game.playedAt)}, {openingName(table, replay.game.moves.slice(0, OPENING_PLIES))} as {replay.game.side === 'w' ? 'White' : 'Black'}:
-              winning on move {Math.ceil(replay.path.length / 2)}, lost.
+            {today.positions.length ? (
+              <Link to={pathOf('convert')} className="self-start rounded-full px-5 py-2.5 text-[15px] font-bold focus-visible:outline-2" style={{ background: COLOURS.kumquat, color: COLOURS.leaf }}>
+                Convert {today.positions.length} {today.positions.length === 1 ? 'win' : 'wins'} →
+              </Link>
+            ) : (
+              <span role="status" className="text-[16px] font-bold" style={{ color: COLOURS.apricot }}>
+                {today.done ? '✓ Done for today' : '✓ Nothing to convert today'}
+              </span>
+            )}
+            <span className="text-[12px] opacity-75">
+              {today.positions.length ? 'Positions from your own games where you were winning: keep the win. ' : ''}
+              Converted so far: {converted} of {slips.length}.
             </span>
-            <a href={lichessGameAt(replay.game, replay.path.length)} target="_blank" rel="noreferrer" className="self-start rounded-full px-5 py-2.5 text-[15px] font-bold focus-visible:outline-2" style={{ background: COLOURS.kumquat, color: COLOURS.leaf }}>
+          </span>
+        )}
+        {replay && (
+          // Une partie d'il y a deux semaines ne revient pas toute seule : le jour, l'ouverture, le moment.
+          <span className="text-[12px] opacity-75">
+            Latest: your game of {formatShortDay(replay.game.playedAt)}, {openingName(table, replay.game.moves.slice(0, OPENING_PLIES))} as {replay.game.side === 'w' ? 'White' : 'Black'},
+            winning on move {Math.ceil(replay.path.length / 2)}, lost.{' '}
+            <a href={lichessGameAt(replay.game, replay.path.length)} target="_blank" rel="noreferrer" className="font-semibold underline underline-offset-4 focus-visible:outline-2">
               Replay it on Lichess ↗
             </a>
-            <span className="text-[12px] opacity-70">The whole game opens at that move: play on against the computer from there.</span>
           </span>
         )}
       </span>
