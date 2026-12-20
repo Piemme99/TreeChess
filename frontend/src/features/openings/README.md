@@ -300,10 +300,11 @@ board and the full list.
   34". The button counts what the Check will show, never the day's games (2026-12-09, `checkLabel` in `hero.ts`).
   While the engine still reads the day's serious games, the facts say so: the button counts only the errors found.
 - **Top card, "Weak point #1"** (`homeFocus`): the first of the one list of weak points (below). A habit shows the
-  player's figure against their opponents in the same games and the 2000 level, as bars, and **"Play out a win you
-  lost ↗"**: Lichess's analysis board at the moment the player held a won position in the latest game they lost from
-  one, to play on against the computer. The PC adds the board rule ("once winning, slow down…") and that position on
-  a board. A weak opening keeps its "Work on it". No weak point proven: "Review" → **"Start"** if due, else "Nothing
+  player's figure against their opponents in the same games and the 2000 level, as bars, the latest game they lost
+  from a won position told in one line so it comes back two weeks later ("Your game of 6 Dec, Caro-Kann Defense as
+  Black: winning on move 6, lost.", PMG 2026-12-20), and **"Replay it on Lichess ↗"**: the whole game opened at that
+  move, to play on against the computer (`domain/lichessLink.ts`: the Lichess game itself, a Chess.com game as its
+  moves on `/analysis/pgn/…`). The PC adds the board rule ("once winning, slow down…") and that position on a board. A weak opening keeps its "Work on it". No weak point proven: "Review" → **"Start"** if due, else "Nothing
   to do now" → "Browse your repertoire".
 - **Your numbers**: "last 200 serious games · 142 analysed", then a tile per habit measured: "Won positions lost
   22 % · opponents 12 %", "Clock left at move 30 36 % · opponents 60 %"; the PC adds "2000+ 14 %" where the reference
@@ -355,7 +356,7 @@ before the error, the player to move, no arrow: "Move 34 · you had 1:21, you to
 player plays a move on the board, or "Show me"; then the move played (terracotta arrow) and the engine's (kumquat),
 the winning chances before and after, what the opponent had after the move played (the engine's reply), the cause in
 one tap (Didn't look · Miscalculated · Misjudged · Didn't know · Clock, stored under `causes`, with Undo), and "Play it
-out on Lichess" (the game itself at that move for a Lichess game, the analysis board at the position for Chess.com).
+out on Lichess" (the whole game at that move: the Lichess game itself, a Chess.com game's moves on the analysis board).
 "Skip for now" leaves it without a cause: like any undecided check, it is let go once a newer day of games comes. A
 game still being analysed makes no step; the summary says it ("1 game is still being analysed").
 

@@ -1,6 +1,7 @@
 import { Chess } from 'chess.js';
 import type { Evaluation } from '../domain/diagnosis';
 import { decisiveError, type DecisiveError, type FullGame } from '../domain/fullGame';
+import { lichessGameAt } from '../domain/lichessLink';
 
 /** Pourquoi l'erreur décisive est arrivée, dans les mots du joueur (CONTEXT.md, Cause). */
 export const CAUSES = [
@@ -63,10 +64,5 @@ export function errorPositions(step: ErrorStep): { before: string; after: string
   return { before, after: chess.fen() };
 }
 
-/** Le Lichess où rejouer la position contre l'ordinateur : la partie elle-même pour une partie Lichess. */
-export function lichessUrl(step: ErrorStep): string {
-  const colour = step.game.side === 'w' ? 'white' : 'black';
-  const [source, id] = step.key.split(':');
-  if (source === 'lichess') return `https://lichess.org/${id}/${colour}#${step.error.ply}`;
-  return `https://lichess.org/analysis/standard/${errorPositions(step).before.replaceAll(' ', '_')}?color=${colour}`;
-}
+/** Lichess, sur toute la partie, juste avant l'erreur : de quoi retrouver ce qui y a mené et rejouer la position. */
+export const lichessUrl = (step: ErrorStep): string => lichessGameAt(step.game, step.error.ply);

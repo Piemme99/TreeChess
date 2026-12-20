@@ -1,4 +1,3 @@
-import { Chess } from 'chess.js';
 import { MotionConfig, motion } from 'framer-motion';
 import { useMemo, useState, type ReactNode } from 'react';
 import { Link } from 'react-router';
@@ -34,6 +33,7 @@ import { checkLabel, homeFocus, newGamesWait } from './hero';
 import { useDiagnosis, type Diagnosis } from './useDiagnosis';
 import { LEVEL_2000, MIN_ANALYSED, type WeakPoint } from '../domain/habits';
 import { WorkshopBoard } from '../board/WorkshopBoard';
+import { lichessGameAt } from '../domain/lichessLink';
 import { ImportScreen, SignInScreen } from './ImportScreen';
 import { SourceProvider } from '../source/SourceContext';
 import { useGameSource } from '../source/useGameSource';
@@ -123,7 +123,7 @@ function Home({ onForget, syncing, synced, syncError }: { onForget: () => void; 
         {newGames && <NewGamesBanner games={dayGames} check={check} href={checkHref} judging={judging} reading={reading} />}
 
         <div className="flex flex-col gap-4 lg:col-start-1">
-          {focus === 'weak' && first.kind === 'habit' && <WonLostCard diagnosis={diagnosis} />}
+          {focus === 'weak' && first.kind === 'habit' && <WonLostCard diagnosis={diagnosis} table={table} />}
           {focus === 'weak' && first.kind === 'opening' && (
             <Hero title="Weak point #1" facts="A weak opening: you score below your average on this line.">
               <PriorityList priorities={[first.priority]} table={table} href={workOn} workedOf={workedOf} lived={lived} />
@@ -236,6 +236,8 @@ function PracticeRow({ href }: { href: (side: Side) => string }) {
   );
 }
 
+// Le nom d'une ouverture se lit sur ses premiers coups ; rejouer toute la partie n'en dirait pas plus.
+const OPENING_PLIES = 24;
 const openingName = (table: OpeningTable | null, path: readonly string[]) => (table ? resolveOpening(replayLine(path).fens, table)?.name : undefined) ?? 'Unnamed line';
 
 function PriorityList({ priorities, table, href, workedOf, lived, action = 'Work on it' }: {
@@ -413,13 +415,6 @@ function NewGamesBanner({ games, check, href, judging, reading }: { games: reado
   );
 }
 
-/** Lichess, sur la position gagnée, où la rejouer contre l'ordinateur. */
-function lichessPosition(path: readonly string[], side: Side): string {
-  const chess = new Chess();
-  for (const san of path) chess.move(san);
-  return `https://lichess.org/analysis/standard/${chess.fen().replaceAll(' ', '_')}?color=${side === 'w' ? 'white' : 'black'}`;
-}
-
 function CompareBars({ rows, light }: { rows: readonly { label: string; value: number; you?: boolean }[]; light?: boolean }) {
   const top = Math.max(...rows.map((row) => row.value), 0.01);
   return (
@@ -438,7 +433,7 @@ function CompareBars({ rows, light }: { rows: readonly { label: string; value: n
 }
 
 /** Le point faible n°1 quand c'est une habitude : les positions gagnées perdues, et une à rejouer. */
-function WonLostCard({ diagnosis }: { diagnosis: Diagnosis }) {
+function WonLostCard({ diagnosis, table }: { diagnosis: Diagnosis; table: OpeningTable | null }) {
   const [first] = diagnosis.weakPoints;
   if (first?.kind !== 'habit') return null;
   const { habit } = first;
@@ -466,17 +461,22 @@ function WonLostCard({ diagnosis }: { diagnosis: Diagnosis }) {
           Your opponents are players of your level, in the same games. Once winning, slow down: before each move, list their checks, captures and threats, and trade pieces.
         </span>
         {replay && (
-          <a href={lichessPosition(replay.path, replay.game.side)} target="_blank" rel="noreferrer" className="self-start rounded-full px-5 py-2.5 text-[15px] font-bold focus-visible:outline-2" style={{ background: COLOURS.kumquat, color: COLOURS.leaf }}>
-            Play out a win you lost ↗
-          </a>
+          <span className="flex flex-col gap-2">
+            {/* Une partie d'il y a deux semaines ne revient pas toute seule : le jour, l'ouverture, le moment. */}
+            <span className="text-[13px] opacity-80">
+              Your game of {formatShortDay(replay.game.playedAt)}, {openingName(table, replay.game.moves.slice(0, OPENING_PLIES))} as {replay.game.side === 'w' ? 'White' : 'Black'}:
+              winning on move {Math.ceil(replay.path.length / 2)}, lost.
+            </span>
+            <a href={lichessGameAt(replay.game, replay.path.length)} target="_blank" rel="noreferrer" className="self-start rounded-full px-5 py-2.5 text-[15px] font-bold focus-visible:outline-2" style={{ background: COLOURS.kumquat, color: COLOURS.leaf }}>
+              Replay it on Lichess ↗
+            </a>
+            <span className="text-[12px] opacity-70">The whole game opens at that move: play on against the computer from there.</span>
+          </span>
         )}
       </span>
       {replay && (
         <span className="hidden w-60 shrink-0 flex-col gap-2 lg:flex">
           <WorkshopBoard path={replay.path} flipped={replay.game.side === 'b'} />
-          <span className="text-[12px] opacity-75">
-            {formatShortDay(replay.game.playedAt)} · move {Math.ceil(replay.path.length / 2)}, you were winning. You lost.
-          </span>
         </span>
       )}
     </motion.section>
