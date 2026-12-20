@@ -12,9 +12,10 @@ import { useNoIndex, useV2Path, type V2Page } from './routes';
 import { COLOURS } from './theme';
 import { useWide } from './useWide';
 
-// Deux lieux (docs/flow/target.html) : ce qui attend le joueur, et son répertoire. Les tâches partent de Home.
+// Trois lieux : ce qui attend le joueur, son chemin (Roadmap), et son répertoire. Les tâches partent de Home.
 const PAGES: { page: V2Page; label: string }[] = [
   { page: 'home', label: 'Home' },
+  { page: 'roadmap', label: 'Roadmap' },
   { page: 'tree', label: 'Repertoire' },
 ];
 

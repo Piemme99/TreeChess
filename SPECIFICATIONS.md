@@ -142,7 +142,9 @@ One JSON value per key, per user, in `player_state.state`. Accepted keys: `addit
 a game's decisive error, `{"lichess:abc": "clock"}`), `convert` (the won positions to convert, a Leitner card per
 game key, like `review`), `ignored-checks`,
 `kept-moves`, `plan` (the current weekly plan: its focus, start day and baseline,
-`{"focus": "won-lost", "since": "2026-12-14", "baseline": 0.41}`), `removals`, `review`, `worked` (any other is 400). The body must be valid JSON and at most 1 MiB
+`{"focus": "won-lost", "since": "2026-12-14", "baseline": 0.41}`), `plan-history` (the plans finished and the weeks
+held, `{"done": [{"focus": "won-lost", "since": "…", "until": "…", "baseline": 0.41, "end": 0.33, "passed": true}],
+"held": ["2026-12-14"]}`), `removals`, `review`, `worked` (any other is 400). The body must be valid JSON and at most 1 MiB
 (413 beyond). A PUT replaces that key only (`state || jsonb_build_object(key, value)`), so two pages writing two keys
 do not overwrite each other. What each value means is in the openings README.
 

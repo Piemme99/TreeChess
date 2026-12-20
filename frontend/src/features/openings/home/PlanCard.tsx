@@ -21,7 +21,7 @@ export interface PlanCopy {
  * La carte du haut de Home quand un plan court (README, « Screen 2 — Home ») : le focus de la semaine, un seul bouton
  * pour le travail du jour, les engagements comptés par Kumquat, la règle en partie et le point d'étape.
  */
-export function PlanCard({ plan, copy, convertToday, review }: { plan: Plan; copy: PlanCopy; convertToday: number; review: { due: number; label: string; href: string } }) {
+export function PlanCard({ plan, copy, convertToday, review, roadmap }: { plan: Plan; copy: PlanCopy; convertToday: number; review: { due: number; label: string; href: string }; roadmap: string }) {
   const task = todayTask(plan.items, convertToday, review.due);
   const today =
     task === 'convert'
@@ -86,6 +86,9 @@ export function PlanCard({ plan, copy, convertToday, review }: { plan: Plan; cop
           <Checkpoint checkpoint={checkpoint} start={plan.plan.baseline!} />
         </div>
       )}
+      <Link to={roadmap} className="self-start text-[14px] font-bold underline underline-offset-4 focus-visible:outline-2" style={{ color: COLOURS.apricot }}>
+        Step {plan.history.done.length + 1} on your roadmap · {plan.history.held.length} {plan.history.held.length === 1 ? 'week' : 'weeks'} held →
+      </Link>
     </motion.section>
   );
 }
