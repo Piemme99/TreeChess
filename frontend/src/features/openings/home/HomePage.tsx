@@ -8,11 +8,11 @@ import type { CheckedGame } from '../checks/checkedGame';
 import { formatPercent } from '../flame/format';
 import { JUDGEMENT_MARK } from '../domain/judgement';
 import { figurineLine, figurineMove } from '../domain/notation';
-import { buildOpeningTree, type OpeningTree } from '../domain/openingTree';
 import { gamesOfLastMonths } from '../domain/period';
 import type { PlayedGame, Side } from '../domain/playedGame';
-import { findPriorities, shownLine, type Priority } from '../domain/priorities';
-import { adherence, isThrough, splitWorked, type Adherence } from '../domain/worked';
+import { shownLine, type Priority } from '../domain/priorities';
+import { openingTrees, RECENT_MONTHS, weakOpenings } from '../domain/weakOpenings';
+import { adherence, isThrough, type Adherence } from '../domain/worked';
 import { replayLine } from '../position/replay';
 import { useGaps } from '../gaps/useGaps';
 import { formatShortDay } from '../replay/formatDay';
@@ -39,9 +39,6 @@ import { SourceProvider } from '../source/SourceContext';
 import { useGameSource } from '../source/useGameSource';
 import { PageSkeleton } from '../workshop/PageSkeleton';
 
-const MAX_PLIES = 24;
-const RECENT_MONTHS = 12;
-const MAX_PRIORITIES = 5;
 
 /** Ce qui attend le joueur (docs/flow/target.html) : une carte en avant, la plus urgente, les autres tâches en lignes. */
 export function HomePage() {
@@ -69,8 +66,8 @@ function Home({ onForget, syncing, synced, syncError }: { onForget: () => void; 
   const review = useReview(source.games, reviewed, lived, replay.today, source.start);
   const { worked, clear: forgetWorked } = useWorkedLines();
   const table = useOpeningTable();
-  const priorities = usePriorities(known, replay.day);
-  const { toWork, treated } = useMemo(() => splitWorked(priorities, worked, known, MAX_PRIORITIES), [priorities, worked, known]);
+  const trees = useMemo(() => openingTrees(known, replay.day), [known, replay.day]);
+  const { toWork, treated } = useMemo(() => weakOpenings(trees, worked, known), [trees, worked, known]);
   const gaps = useGaps(repertoires);
   const { toast, close } = useToast();
 
@@ -178,13 +175,6 @@ function Home({ onForget, syncing, synced, syncError }: { onForget: () => void; 
       <Toast toast={toast} onClose={close} />
     </>
   );
-}
-
-function usePriorities(known: readonly PlayedGame[], day: string): Priority[] {
-  return useMemo(() => {
-    const trees = (games: readonly PlayedGame[]): Record<Side, OpeningTree> => ({ w: buildOpeningTree(games, 'w', MAX_PLIES), b: buildOpeningTree(games, 'b', MAX_PLIES) });
-    return findPriorities(trees(known), trees(gamesOfLastMonths(known, RECENT_MONTHS, new Date(day))), Infinity);
-  }, [known, day]);
 }
 
 function Hero({ title, facts, children }: { title: string; facts: ReactNode; children: ReactNode }) {
