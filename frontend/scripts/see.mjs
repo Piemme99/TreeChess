@@ -6,10 +6,10 @@
 //   node scripts/see.mjs                       the app of `make local`
 //   node scripts/see.mjs --only tree,review    some pages only (names below)
 //   node scripts/see.mjs --out DIR --base URL
-import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
-import { pathToFileURL } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 import { openApp } from './shot.mjs';
 
 const PAGES = [
@@ -32,7 +32,14 @@ const USER = 'see';
 const AT_ONCE = 3;
 
 const args = { only: '', out: '', base: 'http://localhost:5174' };
-for (let i = 2; i < process.argv.length; i += 2) args[process.argv[i].replace(/^--/, '')] = process.argv[i + 1] ?? '';
+for (let i = 2; i < process.argv.length; i += 2) {
+  const name = process.argv[i].replace(/^--/, '');
+  if (!process.argv[i].startsWith('--') || !(name in args) || process.argv[i + 1] === undefined) {
+    console.error(`cannot read "${process.argv[i]}": --only NAME,NAME  --out DIR  --base URL`);
+    process.exit(1);
+  }
+  args[name] = process.argv[i + 1];
+}
 const only = args.only.split(',').filter(Boolean);
 const unknown = only.filter((name) => !PAGES.some((page) => page.name === name));
 if (unknown.length) {
@@ -42,9 +49,12 @@ if (unknown.length) {
 const out = args.out ? resolve(args.out) : mkdtempSync(join(tmpdir(), 'kumquat-see-'));
 mkdirSync(out, { recursive: true });
 
-// The opening explorer answers a Lichess token only (the dev account has one with DEV_LICHESS_TOKEN), and a visitor
-// what it already holds. Known, and said once rather than on every page.
+// The opening explorer answers a Lichess token only, and a visitor what it already holds: its refusal is the app as
+// it is for a visitor, and for the dev account a known gap said once, unless the account was given a token
+// (DEV_LICHESS_TOKEN, which scripts/local-stack.sh reads in .env) and Lichess refuses it.
 const noExplorer = (problem) => /^403 GET .*\/api\/explorer\//.test(problem);
+const ENV = fileURLToPath(new URL('../../.env', import.meta.url));
+const lichessToken = existsSync(ENV) && /^DEV_LICHESS_TOKEN=\S/m.test(readFileSync(ENV, 'utf8'));
 
 async function see({ name, path, as = 'dev' }, { width, height }, seed) {
   const shot = `${name}-${width}.png`;
@@ -57,7 +67,8 @@ async function see({ name, path, as = 'dev' }, { width, height }, seed) {
     writeFileSync(join(out, `${name}-${width}.txt`), `${text}\n`);
     const found = [...new Set(problems)];
     if (!text.trim()) found.push('the page is empty');
-    return { name, width, shot, problems: found.filter((problem) => !noExplorer(problem)), explorer: found.some(noExplorer) };
+    const known = (problem) => noExplorer(problem) && !(as === 'dev' && lichessToken);
+    return { name, width, shot, problems: found.filter((problem) => !known(problem)), explorer: as === 'dev' && found.some(known) };
   } finally {
     await browser.close();
   }
@@ -78,6 +89,7 @@ await Promise.all(Array.from({ length: AT_ONCE }, async () => {
   while (waiting.length) await run(waiting.shift());
 }));
 
+const sheets = [];
 for (const { width } of WIDTHS) {
   const shots = results.filter((result) => result.width === width && result.shot);
   if (!shots.length) continue;
@@ -95,6 +107,7 @@ for (const { width } of WIDTHS) {
   const { browser, page } = await openApp('', { base: pathToFileURL(sheet).href, width: 1280, height: 800 });
   await page.screenshot({ path: join(out, `sheet-${width}.png`), fullPage: true });
   await browser.close();
+  sheets.push(join(out, `sheet-${width}.png`));
 }
 
 let bad = 0;
@@ -105,10 +118,12 @@ for (const { name, width, shot, problems } of results) {
 }
 if (results.some((result) => result.explorer)) {
   console.log('\nnot seen: what reads the Lichess opening explorer (Gaps, the moves of your level in Practice, move statistics).');
-  console.log('It answers a Lichess token only: put DEV_LICHESS_TOKEN=lip_… in .env and start the app again.');
+  console.log('The dev account has no Lichess token: put DEV_LICHESS_TOKEN=lip_… in .env and start the app again.');
 }
-console.log(`\ncontact sheets: ${WIDTHS.map(({ width }) => join(out, `sheet-${width}.png`)).join('  ')}`);
-console.log(`each page: its screenshot and its text (NAME-WIDTH.png, .txt) in ${out}`);
+if (sheets.length) {
+  console.log(`\ncontact sheets: ${sheets.join('  ')}`);
+  console.log(`each page: its screenshot and its text (NAME-WIDTH.png, .txt) in ${out}`);
+}
 if (bad) {
   console.log(`\n${bad} of ${results.length} pages have a problem`);
   process.exit(1);

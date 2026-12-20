@@ -51,7 +51,11 @@ const fixtureGame = (game, rank) => ({
 export const seriousGames = () => JSON.parse(readFileSync(beside('./seeds/serious-games.json'), 'utf8'));
 
 /** The name of the app's engine setting: the app redoes an analysis kept under another one. */
-export const analysisEngine = () => /name: '([^']+)'/.exec(readFileSync(beside('../src/features/openings/analysis/engineSetting.ts'), 'utf8'))[1];
+export function analysisEngine() {
+  const name = /name: ['"]([^'"]+)['"]/.exec(readFileSync(beside('../src/features/openings/analysis/engineSetting.ts'), 'utf8'));
+  if (!name) throw new Error('analysis/engineSetting.ts: no engine name found (ANALYSIS_ENGINE = { name: … })');
+  return name[1];
+}
 
 /** The seeded analyses the app will read: of a game of the seed, whole, under its engine setting. */
 function seededAnalyses() {
@@ -89,6 +93,14 @@ export async function openApp(path, { base = 'http://localhost:5174', width = 39
   const executablePath = process.env.CHROMIUM_PATH ?? CHROMIUMS.find((candidate) => existsSync(candidate));
   if (!executablePath) throw new Error('No Chromium found: set CHROMIUM_PATH');
   const browser = await chromium.launch({ executablePath });
+  // Nothing is left running when the sign-in or the page fails.
+  return signedIn(browser, path, { base, width, height, as, user, seed, importedOn }).catch(async (error) => {
+    await browser.close();
+    throw error;
+  });
+}
+
+async function signedIn(browser, path, { base, width, height, as, user, seed, importedOn }) {
   const phone = width < 600;
   const context = await browser.newContext({ viewport: { width, height }, isMobile: phone, hasTouch: phone });
 
@@ -96,7 +108,9 @@ export async function openApp(path, { base = 'http://localhost:5174', width = 39
   if (as === 'demo') await context.addInitScript(() => localStorage.setItem('kumquat.v2.imported', '1'));
   if (as === 'dev') {
     const body = seed ? { username: user, reset: true, importedOn, games: seededGames(seed) } : { username: user };
-    const response = await context.request.post(`${base}/api/auth/dev-login`, { data: body, timeout: 120_000 });
+    const response = await context.request.post(`${base}/api/auth/dev-login`, { data: body, timeout: 120_000 }).catch((error) => {
+      throw new Error(`Nothing answers at ${base} (${error.message.split('\n')[0]}): start the app with \`make local\``);
+    });
     if (!response.ok()) throw new Error(`dev sign-in refused (${response.status()}): ${await response.text()}`);
     if (seed === 'fixture') {
       const headers = { Authorization: `Bearer ${(await response.json()).token}` };
@@ -124,8 +138,7 @@ export async function openApp(path, { base = 'http://localhost:5174', width = 39
     const expected = as !== 'dev' && response.status() === 401 && response.url().endsWith('/api/auth/refresh');
     if (response.status() >= 400 && !expected) problems.push(`${response.status()} ${response.request().method()} ${response.url()}`);
   });
-  await page.goto(base + path, { waitUntil: 'load' }).catch(async (error) => {
-    await browser.close();
+  await page.goto(base + path, { waitUntil: 'load' }).catch((error) => {
     throw new Error(`Nothing answers at ${base} (${error.message.split('\n')[0]}): start the app with \`make local\``);
   });
   // The explorer and the engine can keep the network busy for long: past 15 s, look at what is there.
