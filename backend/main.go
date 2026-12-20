@@ -144,6 +144,8 @@ func registerRoutes(e *echo.Echo, db *repository.DB, svc *appServices) {
 	if svc.devLogin != nil {
 		limit = noRateLimit
 	}
+	// Global rate limiting: 100 requests/minute per IP.
+	e.Use(limit(100.0/60.0, 20, "rate limit exceeded"))
 
 	// Public routes (no auth required)
 	e.GET("/api/health", handlers.HealthHandler(db.Pool))
@@ -219,11 +221,7 @@ func newServer(cfg config.Config, db *repository.DB, svc *appServices) *echo.Ech
 	// Global body size limit (10MB)
 	e.Use(middleware.BodyLimit(10_485_760)) // 10MB
 
-	// Global rate limiting: 100 requests/minute per IP.
-	if svc.devLogin == nil {
-		e.Use(rateLimiter(100.0/60.0, 20, "rate limit exceeded"))
-	}
-
+	// Les quotas par IP, le global d'abord, sont posés avec les routes.
 	registerRoutes(e, db, svc)
 
 	return e

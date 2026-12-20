@@ -10,6 +10,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/testcontainers/testcontainers-go"
 	"github.com/testcontainers/testcontainers-go/modules/postgres"
@@ -65,8 +66,12 @@ func setupTestDB() (*TestDB, error) {
 	// Docker (scripts/local-stack.sh integration).
 	if url := os.Getenv("TEST_DATABASE_URL"); url != "" {
 		// Les tests vident toutes les tables : jamais sur une base qui ne s'annonce pas comme de test.
-		if name, _, _ := strings.Cut(url[strings.LastIndex(url, "/")+1:], "?"); !strings.HasSuffix(name, "_test") {
-			return nil, fmt.Errorf("TEST_DATABASE_URL must name a database ending in _test, got %q", name)
+		parsed, err := pgconn.ParseConfig(url)
+		if err != nil {
+			return nil, fmt.Errorf("TEST_DATABASE_URL: %w", err)
+		}
+		if !strings.HasSuffix(parsed.Database, "_test") {
+			return nil, fmt.Errorf("TEST_DATABASE_URL must name a database ending in _test, got %q", parsed.Database)
 		}
 		db, err := repository.NewDB(config.Config{DatabaseURL: url})
 		if err != nil {

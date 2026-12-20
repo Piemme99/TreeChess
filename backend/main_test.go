@@ -170,23 +170,27 @@ func TestRegisterRoutes_DevLogin_ExistsOnlyWithDevLogin(t *testing.T) {
 	assert.Equal(t, http.StatusForbidden, answer(withDevLogin))
 }
 
-// Les quotas par IP ne tombent qu'avec la connexion de dev : sans elle, le 11e rafraîchissement d'affilée est refusé.
+// Les quotas par IP ne tombent qu'avec la connexion de dev : sans elle, le 11e rafraîchissement d'affilée est refusé
+// (quota d'authentification), et la 21e requête d'affilée, quelle qu'elle soit (quota global).
 func TestRegisterRoutes_RateLimits_AreLiftedOnlyWithDevLogin(t *testing.T) {
-	lastOfABurst := func(cfg config.Config) int {
+	lastOfABurst := func(cfg config.Config, method, path string, burst int) int {
 		e := echo.NewWithConfig(echo.Config{NoGroupAutoRegister404Routes: true})
 		registerRoutes(e, newTestDB(), buildServices(cfg, newTestDB()))
 		code := 0
-		for range 12 {
+		for range burst {
 			rec := httptest.NewRecorder()
-			e.ServeHTTP(rec, httptest.NewRequest(http.MethodPost, "/api/auth/refresh", nil))
+			e.ServeHTTP(rec, httptest.NewRequest(method, path, nil))
 			code = rec.Code
 		}
 		return code
 	}
-
-	assert.Equal(t, http.StatusTooManyRequests, lastOfABurst(testConfig()))
-
 	withDevLogin := testConfig()
 	withDevLogin.DevLogin = true
-	assert.Equal(t, http.StatusUnauthorized, lastOfABurst(withDevLogin), "no refresh cookie, but no quota either")
+
+	assert.Equal(t, http.StatusTooManyRequests, lastOfABurst(testConfig(), http.MethodPost, "/api/auth/refresh", 12))
+	assert.Equal(t, http.StatusUnauthorized, lastOfABurst(withDevLogin, http.MethodPost, "/api/auth/refresh", 12),
+		"no refresh cookie, but no quota either")
+
+	assert.Equal(t, http.StatusTooManyRequests, lastOfABurst(testConfig(), http.MethodGet, "/api/unknown", 25))
+	assert.Equal(t, http.StatusNotFound, lastOfABurst(withDevLogin, http.MethodGet, "/api/unknown", 25))
 }

@@ -12,8 +12,9 @@
 
 set -euo pipefail
 
-ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-STATE="${LOCAL_STACK_DIR:-$ROOT/.local-stack}"
+ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd -P)"
+# Canonical: a running backend is recognised by the path of its binary, which the kernel gives without symlinks.
+STATE="$(realpath -m "${LOCAL_STACK_DIR:-$ROOT/.local-stack}")"
 OFFSET="${PORT_OFFSET:-0}"
 # Not the ports of `make dev`: both can run side by side.
 PG_PORT=$((5433 + OFFSET))
@@ -85,8 +86,11 @@ pg_running() {
 
 pg_up() {
     need initdb; need pg_ctl; need psql
-    mkdir -p "$STATE"
-    touch "$STATE/.local-stack"
+    # The marker says this script made the directory: `reset` deletes nothing else.
+    if [ ! -d "$STATE" ]; then
+        mkdir -p "$STATE"
+        touch "$STATE/.local-stack"
+    fi
     if [ ! -d "$STATE/pg" ]; then
         initdb -D "$STATE/pg" -U kumquat --auth=trust -E UTF8 >/dev/null
     fi
@@ -182,10 +186,12 @@ integration() {
     fi
     pg_up
     # A base of its own, emptied first: the tests truncate every table.
-    psql "$PG_URL/postgres" -qc "DROP DATABASE IF EXISTS kumquat_test WITH (FORCE)" -c "CREATE DATABASE kumquat_test" 2>/dev/null
     local code=0
-    (cd "$ROOT/backend" && TEST_DATABASE_URL="$PG_URL/kumquat_test?sslmode=disable" \
-        go test -tags=integration -timeout 300s ./tests/integration/... "$@") || code=$?
+    # Quiet about a base that did not exist yet, not about a real failure; Postgres is stopped either way.
+    PGOPTIONS='-c client_min_messages=warning' psql "$PG_URL/postgres" -q -v ON_ERROR_STOP=1 \
+        -c "DROP DATABASE IF EXISTS kumquat_test WITH (FORCE)" -c "CREATE DATABASE kumquat_test" &&
+        (cd "$ROOT/backend" && TEST_DATABASE_URL="$PG_URL/kumquat_test?sslmode=disable" \
+            go test -tags=integration -timeout 300s ./tests/integration/... "$@") || code=$?
     if [ -n "$started" ]; then
         pg_ctl -D "$STATE/pg" -m fast -w stop >/dev/null
     fi
@@ -198,7 +204,12 @@ case "${1:-}" in
     reset)
         down
         # Only a directory this script made: LOCAL_STACK_DIR may name anything.
-        if [ -f "$STATE/.local-stack" ]; then rm -rf "$STATE"; fi
+        if [ -f "$STATE/.local-stack" ]; then
+            rm -rf "$STATE"
+        elif [ -d "$STATE" ]; then
+            echo "local-stack: $STATE was not made by this script, it is left as it is" >&2
+            exit 1
+        fi
         ;;
     status) status ;;
     integration) shift; integration "$@" ;;

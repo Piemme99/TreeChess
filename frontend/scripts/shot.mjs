@@ -9,7 +9,7 @@
 //   --base URL         the app (default http://localhost:5174, scripts/local-stack.sh)
 //   --width N          390 by default (the phone); 1280 for the PC
 //   --height N         844 by default
-//   --out FILE         the screenshot (default kumquat-shot.png in the system's temporary directory)
+//   --out FILE         the screenshot (default: a new file in the system's temporary directory, its path printed)
 //   --full             the whole page, not just the screen
 //   --wait MS          extra time before looking (an engine evaluation, an animation)
 //   --as dev           needs the backend's dev sign-in; --user NAME picks another account (default dev)
@@ -23,7 +23,7 @@
 //
 // For anything a screenshot cannot show (a click, a drag, a line built move by move), import `openApp` from this
 // file in a script of your own: it returns the playwright page, signed in the same way.
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, mkdtempSync, readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -66,12 +66,21 @@ export async function openApp(path, { base = 'http://localhost:5174', width = 39
   // Failed requests are listed by the response handler, with their address.
   page.on('console', (message) => message.type() === 'error' && !message.text().startsWith('Failed to load resource') && problems.push(`console: ${message.text()}`));
   page.on('pageerror', (error) => problems.push(`exception: ${error.message}`));
+  // A request that got no answer at all (backend down, blocked); a navigation aborts its own pending ones.
+  page.on('requestfailed', (request) => {
+    const reason = request.failure()?.errorText ?? 'failed';
+    if (!reason.includes('ERR_ABORTED')) problems.push(`${reason} ${request.method()} ${request.url()}`);
+  });
   page.on('response', (response) => {
-    // A visitor who is not signed in has no refresh cookie: that 401 is the app finding out, not a problem.
-    const expected = response.status() === 401 && response.url().endsWith('/api/auth/refresh');
+    // A visitor who is not signed in has no refresh cookie: that 401 is the app finding out, not a problem. For a
+    // dev account it means the sign-in did not take.
+    const expected = as !== 'dev' && response.status() === 401 && response.url().endsWith('/api/auth/refresh');
     if (response.status() >= 400 && !expected) problems.push(`${response.status()} ${response.request().method()} ${response.url()}`);
   });
-  await page.goto(base + path, { waitUntil: 'load' });
+  await page.goto(base + path, { waitUntil: 'load' }).catch(async (error) => {
+    await browser.close();
+    throw new Error(`Nothing answers at ${base} (${error.message.split('\n')[0]}): start the app with \`make local\``);
+  });
   // The explorer and the engine can keep the network busy for long: past 15 s, look at what is there.
   await page.waitForLoadState('networkidle', { timeout: 15_000 }).catch(() => undefined);
   return { browser, page, problems };
@@ -101,9 +110,13 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     user: args.user,
     seed: args.seed,
     importedOn: args['imported-on'],
+  }).catch((error) => {
+    console.error(error.message);
+    process.exit(1);
   });
   if (args.wait) await page.waitForTimeout(Number(args.wait));
-  const out = resolve(args.out ?? join(tmpdir(), 'kumquat-shot.png'));
+  // A file of its own: two agents on two worktrees do not read each other's page.
+  const out = resolve(args.out ?? join(mkdtempSync(join(tmpdir(), 'kumquat-shot-')), 'shot.png'));
   await page.screenshot({ path: out, fullPage: Boolean(args.full) });
   console.log(`${page.url()}\nscreenshot: ${out}\n\n${await page.locator('body').innerText()}`);
   if (problems.length) console.log(`\nproblems:\n${[...new Set(problems)].join('\n')}`);
