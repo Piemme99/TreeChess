@@ -1,4 +1,4 @@
-.PHONY: dev build stop delete logs restart local local-stop test lint test-frontend test-backend test-integration test-integration-local lint-frontend lint-backend install-hooks prod prod-stop prod-logs prod-restart prod-deploy prod-deploy-logs prod-deploy-stop prod-init-ssl prod-renew-ssl prod-backup prod-install-backup-cron
+.PHONY: dev build stop delete logs restart local local-stop see test lint test-frontend test-backend test-integration test-integration-local lint-frontend lint-backend install-hooks prod prod-stop prod-logs prod-restart prod-deploy prod-deploy-logs prod-deploy-stop prod-init-ssl prod-renew-ssl prod-backup prod-install-backup-cron
 
 dev:
 	docker compose up --build -d
@@ -25,6 +25,11 @@ local:
 
 local-stop:
 	./scripts/local-stack.sh down
+
+# Every page at the phone's width and the PC's, on an account born from PMG's games: screenshots, contact sheets and
+# what went wrong (frontend/scripts/see.mjs). Starts the app if it is not running.
+see: local
+	cd frontend && node scripts/see.mjs --base http://localhost:$$((5174 + $${PORT_OFFSET:-0}))
 
 # === Test & Lint ===
 
