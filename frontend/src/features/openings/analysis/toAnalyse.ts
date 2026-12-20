@@ -24,3 +24,17 @@ export function usableAnalyses(games: readonly FullGame[], stored: readonly Stor
 export function toAnalyse(games: readonly FullGame[], analysed: ReadonlyMap<string, unknown>): FullGame[] {
   return games.filter((game) => isSerious(game) && game.moves.length > 0 && !analysed.has(game.key)).reverse();
 }
+
+// docs/road-to-2000-pmg.md : 200 parties séparent 22 % de 12 % de positions gagnées perdues, et disent le jeu d'aujourd'hui.
+export const DIAGNOSED_GAMES = 200;
+
+/**
+ * Les parties sérieuses que l'appareil lit et analyse : les 200 plus récentes des 12 derniers mois (`yearAgo` ; les
+ * plus anciennes n'ont pas été relues en entier), pour les points faibles, et toutes celles depuis la naissance du
+ * répertoire (`birth`), que le Check peut montrer. `games` va de la plus ancienne à la plus récente.
+ */
+export function analysisWindow(games: readonly FullGame[], birth: string, yearAgo: string): FullGame[] {
+  const recent = games.filter((game) => isSerious(game) && game.playedAt >= yearAgo);
+  const diagnosed = new Set(recent.slice(-DIAGNOSED_GAMES));
+  return games.filter((game) => isSerious(game) && (game.playedAt >= birth || diagnosed.has(game)));
+}

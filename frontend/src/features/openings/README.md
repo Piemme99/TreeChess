@@ -264,7 +264,7 @@ Challenged once by a fresh reviewer before the POC: Today was four doors (the ro
 competed with Today on the first day, the review quizzed moves played 2 000 times, the games card counted
 games while the session counts positions. Fixed below.
 
-**Navigation: two places, three tasks** (a third place, Progress, decided on 2026-11-29: see "Beyond the opening"; target path, `docs/flow/target.html`, PMG 2026-11-17). Two tabs on
+**Navigation: two places, three tasks** (the weak points live on Home since 2026-12-20: see "Beyond the opening" §4; target path, `docs/flow/target.html`, PMG 2026-11-17). Two tabs on
 every screen: **Home** says what waits, **Repertoire** is the tree, to browse and extend. Three tasks start from
 Home and take the whole screen: **Check**, **Weak opening**, **Review**. A task shows a dark bar (✕ back to Home,
 its name, "2 of 5") and always ends on a summary with "Back to Home". Repertoire starts no task: a position with
@@ -283,23 +283,49 @@ the POC replays PMG's fixture as if it came in.
 
 ### Screen 2 — Home
 
-**One hero card, the most urgent non-empty one, its button on top; every other task is a one-line row.**
+**The top card is the heaviest weak point; what waits is a banner and rows** (PMG, 2026-12-20, rule changed: the
+hero used to be the most urgent task, and Home said nothing of where the points go). Layout checked on phone (390 px)
+and PC: the same blocks in the same order; the phone keeps the figure and the button, the PC adds the cause, the
+board and the full list.
 
-- **First day** (just imported, no game since): hero = **"Weak openings"**, one line of facts ("2 557 games ·
-  repertoire: 194 positions as White, 166 as Black"), the three heaviest, each with **"Work on it"**.
-- **New games**: hero = "11 new games", "7 won, 4 lost · prep followed in 9 of 11", **"Check 6 to settle · 2 decisive errors"**,
-  then one line per game (2026-11-29, `dayGames.ts`): left, how the opening went — ✓ "Prep followed" to the end of
-  the repertoire or until the opponent left it, ✗ "You left your prep: 3.♘c3, not 3.d4" (the engine's mark if it
-  finds the move worse), – no prep (as Black, an opponent's first move off the repertoire too); right, the result as a pill (Won · Draw · Lost) and the colour played. A
-  "To settle" tag marks the games behind a decision, "Back in your review" a lapse met once. A game through a worked
-  line says it. A serious game with a decisive error to look at is tagged "Decisive error · move 34", and such a game
-  alone is enough for this hero (2026-12-06). The button counts what the Check will show, never the day's games: ten
-  blitz games can leave one position and no decisive error, and "Check them" under "10 new games" promised ten
-  (2026-12-09, `checkLabel` in `hero.ts`). While the engine still reads the day's serious games, the facts say "The
-  engine is reading your games for their decisive error…": the button counts only the errors already found.
-- **Review due**: hero = "Review", "15 positions" → **"Start"**.
-- **Else**: hero = weak opening 1 → "Work on it"; the others to work sit in the row "More weak openings".
-- **Nothing left**: hero = "Nothing to do now" → "Browse your repertoire".
+- **New games** (something to settle or a decisive error to look at, `newGamesWait`): on the phone a one-line banner
+  above everything, "10 new games · 7 won, 3 lost" → **"Check · 1 to settle"**, because the phone is opened right
+  after a game. On the PC, the full card at the top of the right column: "11 new games", "7 won, 4 lost · prep
+  followed in 9 of 11", **"Check 6 to settle · 2 decisive errors"**, then one line per game (2026-11-29,
+  `dayGames.ts`): left, how the opening went — ✓ "Prep followed" to the end of the repertoire or until the opponent
+  left it, ✗ "You left your prep: 3.♘c3, not 3.d4" (the engine's mark if it finds the move worse), – no prep (as
+  Black, an opponent's first move off the repertoire too); right, the result as a pill (Won · Draw · Lost) and the
+  colour played. A "To settle" tag marks the games behind a decision, "Back in your review" a lapse met once. A game
+  through a worked line says it. A serious game with a decisive error to look at is tagged "Decisive error · move
+  34". The button counts what the Check will show, never the day's games (2026-12-09, `checkLabel` in `hero.ts`).
+  While the engine still reads the day's serious games, the facts say so: the button counts only the errors found.
+- **Top card, "Weak point #1"** (`homeFocus`): the first of the one list of weak points (below). A habit shows the
+  player's figure against their opponents in the same games and the 2000 level, as bars, and **"Play out a win you
+  lost ↗"**: Lichess's analysis board at the moment the player held a won position in the latest game they lost from
+  one, to play on against the computer. The PC adds the board rule ("once winning, slow down…") and that position on
+  a board. A weak opening keeps its "Work on it". No weak point proven: "Review" → **"Start"** if due, else "Nothing
+  to do now" → "Browse your repertoire".
+- **Your numbers**: "last 200 serious games · 142 analysed", then a tile per habit measured: "Won positions lost
+  22 % · opponents 12 %", "Clock left at move 30 36 % · opponents 60 %"; the PC adds "2000+ 14 %" where the reference
+  compares (not the clock: 10+0 only). Under 30 serious games, a line says how many are needed.
+- **Rows** (right column on PC): "To settle", "No longer played", "Review · 15 positions", "Worked openings", "Gaps",
+  "Practice".
+- **Where your points go**: every weak point, habits and weak openings, ranked by points to gain per 100 games, each
+  with its impact bar and, for an opening, "Work on it". One row that opens on the phone, the full list on the PC.
+
+**Habits measured so far** (`domain/habits.ts`), on the last 200 serious games with an analysis, against the
+player's opponents in the same games:
+
+- **Won positions lost**: a won position is ≥ 75 % winning chances (about +3) two plies in a row. A weak point when
+  the player scores less from won positions than the opponents from theirs, beyond one standard error, with at least
+  10 won positions each and 30 analysed games. Points to gain per 100 serious games: the share of games reaching one
+  × the score gap × 100; ranked against the openings per 100 games of any time control, weighted by the share of
+  serious games in the last 12 months (a player of mostly blitz loses fewer points there). On PMG's study figures that is ≈ 5, against ≈ 0.6 for his worst weak opening on the fixture
+  (points lost over the last 12 months per 100 games): the habit ranks first, as the study says.
+- **Clock left at move 30**: shown, not yet a weak point (no points-to-gain model).
+
+The analysis window (`analysisWindow`) is the last 200 serious games of the last 12 months (older games were not
+re-read in full: no clocks, cut at move 40) plus every one since the repertoire's birth, which the Check can show.
 
 A weak opening already **worked** is not something to do (`splitWorked`): the 12-month score would take months to
 show the work, so it never takes the hero card, not even on the first day. It sits in its own row, "Worked openings"
@@ -307,9 +333,6 @@ show the work, so it never takes the hero card, not even on the first day. It si
 as a priority: 10 games, below average beyond noise). Meanwhile it leaves its place among the five to do to the next
 weak opening, and the tree task lists the five to do first, then the worked ones. The cost picks the five; each list
 shows the worst score first.
-
-Rows under the hero: "To settle · 6", "Review · 15 positions", "Weak openings · Queen's Pawn Game 41%" (expands),
-"Worked openings · Caro-Kann Defense" (expands).
 
 ### Screen 3 — Check (use 2)
 
@@ -587,11 +610,13 @@ that matters least to him. Research synthesis: `docs/road-to-2000.md`.
    ranked by **points to gain per 100 games**. Rejected: two lists (openings / the rest), which cannot be compared
    and keep the opening as the showcase. To verify on PMG's games while writing the PRD: the order of magnitude of
    a habit's points to gain against a weak opening's.
-4. **Three tabs: Home · Progress · Repertoire.** Progress holds the weak points, the week's plan and the
-   checkpoints; Home stays "what waits now". Rejected: a Games tab (a library helps less than "where am I", and
-   each game opens from its check); weak points inside Home (mixes the urgent and the long term).
-5. **The weekly plan lives in Progress**; Home shows one row of it ("Week: 2/3 serious games reviewed"), the hero
-   stays "what waits". **The plan counts only what Kumquat sees itself**: serious games imported, their checks,
+4. **Two tabs: Home · Repertoire; the weak points live on Home** (PMG, 2026-12-20, rule changed: the grill chose a
+   third tab, Progress, and Home "what waits now"; opening Home, PMG did not know what to work on). Home's top card
+   is the heaviest weak point; what waits is a banner and rows. Rejected: a Progress tab (where you stand, one tap
+   away from where you land); a Games tab (a library helps less than "where am I", and each game opens from its
+   check).
+5. **The weekly plan lives on Home** (2026-12-20, was Progress), as one row ("Week: 2/3 serious games reviewed"), the top
+   card stays the heaviest weak point. **The plan counts only what Kumquat sees itself**: serious games imported, their checks,
    decisive errors replayed. Work done elsewhere (Lichess puzzle themes, converting against Stockfish) is a
    suggested link with no tick box. Rejected: ticking everything by hand (a declarative plan; checkpoints would
    measure what the player says).
@@ -605,7 +630,7 @@ that matters least to him. Research synthesis: `docs/road-to-2000.md`.
    time per game.
 8. **Bricks, each shippable alone**: (1) the import keeps the whole game, its clocks, time control and
    termination (today cut at 80 plies, `clocks=false`), history re-imported; (2) the Check shows the decisive
-   error and asks its cause, on new serious games; (3) the Progress tab and its weak points, from the last 200
+   error and asks its cause, on new serious games; (3) the weak points on Home (was a Progress tab), from the last 200
    serious games; (4) the weekly plan and checkpoints. Rejected: the diagnosis before the Check (PMG already has
    it in `docs/road-to-2000-pmg.md`; the habit of reviewing each game is what he lacks).
 

@@ -1,33 +1,25 @@
 import { describe, expect, it } from 'vitest';
-import { checkLabel, homeHero } from './hero';
+import { checkLabel, homeFocus, newGamesWait } from './hero';
 
-describe('homeHero', () => {
-  it('puts the weak openings first on the first day, whatever else waits', () => {
-    expect(homeHero({ firstDay: true, gamesToSettle: 3, errorsToSee: 0, linesDue: 5, weakToWork: 1 })).toBe('first');
+describe('homeFocus', () => {
+  it('puts the heaviest weak point on top, whatever waits in the review', () => {
+    expect(homeFocus({ weakPoints: 2, linesDue: 5 })).toBe('weak');
   });
 
-  it('puts the review first on the first day when every weak opening is already worked', () => {
-    expect(homeHero({ firstDay: true, gamesToSettle: 0, errorsToSee: 0, linesDue: 5, weakToWork: 0 })).toBe('review');
+  it('puts the review on top when no weak point is proven', () => {
+    expect(homeFocus({ weakPoints: 0, linesDue: 5 })).toBe('review');
   });
 
-  it("puts the day's games first when one of them has something to settle, before the review", () => {
-    expect(homeHero({ firstDay: false, gamesToSettle: 1, errorsToSee: 0, linesDue: 5, weakToWork: 1 })).toBe('games');
+  it('says nothing is left with no weak point and no review due', () => {
+    expect(homeFocus({ weakPoints: 0, linesDue: 0 })).toBe('done');
   });
+});
 
-  it("puts the day's games first when one of them has a decisive error to look at, even with nothing to settle", () => {
-    expect(homeHero({ firstDay: false, gamesToSettle: 0, errorsToSee: 1, linesDue: 5, weakToWork: 1 })).toBe('games');
-  });
-
-  it("puts the review first once the day's games leave nothing to settle", () => {
-    expect(homeHero({ firstDay: false, gamesToSettle: 0, errorsToSee: 0, linesDue: 5, weakToWork: 1 })).toBe('review');
-  });
-
-  it('falls back on the weak openings when nothing is to settle nor due', () => {
-    expect(homeHero({ firstDay: false, gamesToSettle: 0, errorsToSee: 0, linesDue: 0, weakToWork: 1 })).toBe('work');
-  });
-
-  it('says nothing is left when every weak opening is worked and nothing is to settle nor due', () => {
-    expect(homeHero({ firstDay: true, gamesToSettle: 0, errorsToSee: 0, linesDue: 0, weakToWork: 0 })).toBe('done');
+describe('newGamesWait', () => {
+  it('shows the new games when the Check has a decision or a decisive error to show, not for games alone', () => {
+    expect(newGamesWait({ gamesToSettle: 0, errorsToSee: 0 })).toBe(false);
+    expect(newGamesWait({ gamesToSettle: 1, errorsToSee: 0 })).toBe(true);
+    expect(newGamesWait({ gamesToSettle: 0, errorsToSee: 1 })).toBe(true);
   });
 });
 

@@ -1,23 +1,17 @@
-export type HomeHero = 'first' | 'games' | 'review' | 'work' | 'done';
+export type HomeFocus = 'weak' | 'review' | 'done';
 
 /**
- * La carte mise en avant sur Home : la plus urgente des tâches non vides (README « Screen 2 — Home »). Une
- * ouverture faible déjà travaillée ne compte pas : elle ne prend jamais la carte à une tâche qui reste.
+ * La carte du haut de Home (README « Screen 2 — Home ») : le point faible qui coûte le plus, le cap de la semaine, même
+ * les jours où de nouvelles parties attendent (elles ont leur bandeau). Sans point faible, la révision due.
  */
-export function homeHero({ firstDay, gamesToSettle, errorsToSee, linesDue, weakToWork }: {
-  firstDay: boolean;
-  gamesToSettle: number;
-  /** Les erreurs décisives des nouvelles parties, pas encore regardées. */
-  errorsToSee: number;
-  linesDue: number;
-  weakToWork: number;
-}): HomeHero {
-  if (firstDay && weakToWork) return 'first';
-  if (gamesToSettle || errorsToSee) return 'games';
+export function homeFocus({ weakPoints, linesDue }: { weakPoints: number; linesDue: number }): HomeFocus {
+  if (weakPoints) return 'weak';
   if (linesDue) return 'review';
-  if (weakToWork) return 'work';
   return 'done';
 }
+
+/** Les nouvelles parties ont leur bandeau quand le Check a quelque chose à montrer : une décision ou une erreur décisive. */
+export const newGamesWait = ({ gamesToSettle, errorsToSee }: { gamesToSettle: number; errorsToSee: number }) => gamesToSettle + errorsToSee > 0;
 
 const errorCount = (count: number) => `${count} decisive ${count === 1 ? 'error' : 'errors'}`;
 
