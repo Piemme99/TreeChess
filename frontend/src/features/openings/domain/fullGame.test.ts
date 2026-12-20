@@ -39,6 +39,12 @@ describe('decisiveError', () => {
     expect(error?.after).toBeLessThan(0.3);
   });
 
+  it('is the move that let a won position go, not a bigger loss once the advantage was already gone', () => {
+    // Blancs : +6 → +1 (90 % → 59 %) lâche le gain ; +0,5 → -4 (55 % → 19 %) coûte plus de points, mais trop tard.
+    const error = decisiveError(game('w', 0, 8), evals(0, 600, 600, 100, 100, 50, 50, -400, -400));
+    expect(error?.ply).toBe(2);
+  });
+
   it('reads the chances from the side of the player', () => {
     // Noirs : -20 → +400 est sa gaffe ; la chute des Blancs à -400 ensuite n'est pas la sienne.
     expect(decisiveError(game('b', 0, 4), evals(0, -20, 400, -400, -400))?.ply).toBe(1);

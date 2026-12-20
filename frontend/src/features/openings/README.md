@@ -683,12 +683,14 @@ Once the games are loaded and the new ones imported, the browser reads the serio
 played since the repertoire's birth (`GET /api/v2/games/full?since=`) and their stored analyses, then analyses the
 missing ones, the latest first, and stores each (`analysis/gameAnalyses.ts`). A game is analysed once: another device
 or a later visit reads it. A device whose engine does not start analyses nothing. `decisiveError` (`domain/fullGame.ts`)
-then names the decisive error of a game not won.
+then names the decisive error of a game not won: the slip if the player held a won position (the move Convert
+shows, so both screens agree), else the biggest blunder while still at 30 % (2026-12-20: the biggest blunder overall
+often fell after the win was already gone).
 
 **Setting, measured on PMG's games** (25 serious games, 1 910 positions, against the study's native Stockfish at
 120 000 nodes): **120 000 nodes, 1 thread**, its own engine worker (`analysis/analyser.ts`), hash cleared per game.
 It finds the study's decisive error in 14 of 16 games not won — the study's own engine at 250 000 nodes does no
-better (14/16): the two misses are each two blunders of nearly the same size, both flagged. On one thread the same
+better (14/16): the two misses are each two blunders of nearly the same size, both flagged (measured with the earlier rule, biggest blunder while not lost: an engine check, not of today's rule). On one thread the same
 game gives the same analysis every time; on 4 threads two runs differed on ~92 % of positions and moved a decisive
 error. Time in Chromium on the NAS (8 low-power cores): 120 ms a position, **11 s for a 90-ply game**; a phone is
 expected 1.5–3× slower (not measured). Each position waits until the player's own board has nothing left to evaluate.

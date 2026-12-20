@@ -156,10 +156,12 @@ games.
 
 ### Decisive error
 
-The move that cost a [serious game](#serious-game): the biggest blunder (a loss of at least 15 points
-of winning chance, Lichess formula) of a game the player did not win, played
-while they still had at least 30 %. A won game has none. The player names its
-[cause](#cause) in the game check.
+The move that cost a [serious game](#serious-game) the player did not win. If they held a won
+position, it is the move that let it go: the [slip](#slip), in a draw too. Otherwise, the biggest
+blunder (a loss of at least 15 points of winning chance, Lichess formula) played while they still had
+at least 30 %. Not the biggest blunder overall: the same mistake costs more points in a level
+position, so it would fall after the advantage was already gone (PMG, 2026-12-20). A won game has
+none. The player names its [cause](#cause) in the game check.
 
 ### Slip
 

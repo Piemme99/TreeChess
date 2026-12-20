@@ -1,5 +1,5 @@
 import type { Evaluation } from './diagnosis';
-import { winChance } from './diagnosis';
+import { chancesOf, WON } from './habits';
 import { lostChances } from './judgement';
 import type { GameScore, Side } from './playedGame';
 
@@ -43,24 +43,43 @@ export interface DecisiveError {
 }
 
 /**
- * Le coup qui a coûté la partie : la plus grosse gaffe du joueur jouée quand il avait encore 30 %, dans une partie qu'il
- * n'a pas gagnée. `positions` : l'analyse, une position avant chaque coup plus la dernière.
+ * Le coup qui a coûté la partie, dans une partie que le joueur n'a pas gagnée. S'il a tenu une position gagnée, c'est le
+ * coup qui l'a lâchée (`slipPly`) : plus tard, une même erreur coûte plus de chances dans une position égale, et la plus
+ * grosse perte tomberait après l'avantage déjà perdu. Sinon, la plus grosse gaffe jouée quand il avait encore 30 %.
+ * `positions` : l'analyse, une position avant chaque coup plus la dernière.
  */
 export function decisiveError(game: FullGame, positions: readonly Evaluation[]): DecisiveError | null {
   if (game.score === 1 || positions.length !== game.moves.length + 1) return null;
-  let worst: { ply: number; lost: number } | null = null;
-  for (let ply = game.side === 'w' ? 0 : 1; ply < game.moves.length; ply += 2) {
-    const before = positions[ply];
-    const after = positions[ply + 1];
-    const chances = game.side === 'w' ? winChance(before.cp) : 1 - winChance(before.cp);
-    if (chances < STILL_IN_GAME) continue;
-    const lost = lostChances(before.cp, after.cp, game.side);
-    if (lost >= BLUNDER && (!worst || lost > worst.lost)) worst = { ply, lost };
-  }
+  const worst = slipPly(game, positions) ?? biggestBlunder(game, positions);
   if (!worst) return null;
   const { ply, lost } = worst;
-  const before = game.side === 'w' ? winChance(positions[ply].cp) : 1 - winChance(positions[ply].cp);
+  const before = chancesOf(positions[ply], game.side);
   return { ply, played: game.moves[ply], best: positions[ply].best, threat: positions[ply + 1].best, before, after: before - lost, ...clockOf(game, ply) };
+}
+
+/**
+ * Le coup du joueur qui a coûté le plus de chances quand il tenait encore une position gagnée (deux demi-coups de suite,
+ * comme pour l'habitude : avant le coup adverse et avant le sien), s'il coûte au moins une gaffe. Une position gagnée
+ * perdue peu à peu, sans coup qui la lâche, n'en donne pas.
+ */
+export function slipPly(game: FullGame, positions: readonly Evaluation[]): { ply: number; lost: number } | null {
+  let worst: { ply: number; lost: number } | null = null;
+  for (let ply = game.side === 'w' ? 0 : 1; ply < game.moves.length; ply += 2) {
+    if (ply === 0 || chancesOf(positions[ply - 1], game.side) < WON || chancesOf(positions[ply], game.side) < WON) continue;
+    const lost = lostChances(positions[ply].cp, positions[ply + 1].cp, game.side);
+    if (lost >= BLUNDER && (!worst || lost > worst.lost)) worst = { ply, lost };
+  }
+  return worst;
+}
+
+function biggestBlunder(game: FullGame, positions: readonly Evaluation[]): { ply: number; lost: number } | null {
+  let worst: { ply: number; lost: number } | null = null;
+  for (let ply = game.side === 'w' ? 0 : 1; ply < game.moves.length; ply += 2) {
+    if (chancesOf(positions[ply], game.side) < STILL_IN_GAME) continue;
+    const lost = lostChances(positions[ply].cp, positions[ply + 1].cp, game.side);
+    if (lost >= BLUNDER && (!worst || lost > worst.lost)) worst = { ply, lost };
+  }
+  return worst;
 }
 
 function clockOf(game: FullGame, ply: number): Pick<DecisiveError, 'clockBefore' | 'timeTaken'> {
