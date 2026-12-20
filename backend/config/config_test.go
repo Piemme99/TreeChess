@@ -122,6 +122,7 @@ func TestMustLoad_ProductionSecurityGuards(t *testing.T) {
 		secret      string
 		secure      string
 		origins     string
+		devLogin    string
 		wantPanic   bool
 		wantSecure  bool
 	}{
@@ -174,6 +175,33 @@ func TestMustLoad_ProductionSecurityGuards(t *testing.T) {
 			wantPanic:   true,
 		},
 		{
+			name:        "prod refuses to start with the dev sign-in",
+			environment: "production",
+			secret:      strongSecret,
+			secure:      "true",
+			origins:     "https://example.com",
+			devLogin:    "true",
+			wantPanic:   true,
+		},
+		{
+			name:        "the dev sign-in refuses to start with secure cookies, even outside prod",
+			environment: "development",
+			secret:      strongSecret,
+			secure:      "true",
+			origins:     "https://example.com",
+			devLogin:    "true",
+			wantPanic:   true,
+		},
+		{
+			name:        "dev over plain HTTP starts with the dev sign-in",
+			environment: "development",
+			secret:      strongSecret,
+			secure:      "false",
+			origins:     "http://localhost:5173",
+			devLogin:    "true",
+			wantPanic:   false,
+		},
+		{
 			name:        "wildcard origin panics even in development",
 			environment: "development",
 			secret:      strongSecret,
@@ -191,6 +219,7 @@ func TestMustLoad_ProductionSecurityGuards(t *testing.T) {
 			t.Setenv("SECURE_COOKIES", tt.secure)
 			t.Setenv("CORS_ALLOWED_ORIGINS", tt.origins)
 			t.Setenv("PORT", "")
+			t.Setenv("DEV_LOGIN", tt.devLogin)
 
 			defer func() {
 				r := recover()
@@ -207,6 +236,9 @@ func TestMustLoad_ProductionSecurityGuards(t *testing.T) {
 				wantSecure := tt.wantSecure || tt.secure == "true"
 				if cfg.SecureCookies != wantSecure {
 					t.Errorf("expected SecureCookies %v, got %v", wantSecure, cfg.SecureCookies)
+				}
+				if cfg.DevLogin != (tt.devLogin == "true") {
+					t.Errorf("expected DevLogin %v, got %v", tt.devLogin == "true", cfg.DevLogin)
 				}
 			}
 		})

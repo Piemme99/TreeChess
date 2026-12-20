@@ -150,3 +150,43 @@ func TestProxyAwareIPExtractor_IgnoresSpoofedXFF(t *testing.T) {
 		assert.Equal(t, "203.0.113.7", extract(req))
 	})
 }
+
+// La connexion de dev donne une session sans Lichess : sa route n'existe pas tant que DEV_LOGIN ne l'ouvre pas.
+// registerRoutes sur un echo nu, pas newServer : echoprometheus n'accepte qu'un serveur par processus.
+func TestRegisterRoutes_DevLogin_ExistsOnlyWithDevLogin(t *testing.T) {
+	answer := func(cfg config.Config) int {
+		e := echo.NewWithConfig(echo.Config{NoGroupAutoRegister404Routes: true})
+		registerRoutes(e, newTestDB(), buildServices(cfg, newTestDB()))
+		rec := httptest.NewRecorder()
+		// httptest ne vient pas de la machine elle-même : avec la route, la réponse est son refus, pas un 404.
+		e.ServeHTTP(rec, httptest.NewRequest(http.MethodPost, "/api/auth/dev-login", nil))
+		return rec.Code
+	}
+
+	assert.Equal(t, http.StatusNotFound, answer(testConfig()))
+
+	withDevLogin := testConfig()
+	withDevLogin.DevLogin = true
+	assert.Equal(t, http.StatusForbidden, answer(withDevLogin))
+}
+
+// Les quotas par IP ne tombent qu'avec la connexion de dev : sans elle, le 11e rafraîchissement d'affilée est refusé.
+func TestRegisterRoutes_RateLimits_AreLiftedOnlyWithDevLogin(t *testing.T) {
+	lastOfABurst := func(cfg config.Config) int {
+		e := echo.NewWithConfig(echo.Config{NoGroupAutoRegister404Routes: true})
+		registerRoutes(e, newTestDB(), buildServices(cfg, newTestDB()))
+		code := 0
+		for range 12 {
+			rec := httptest.NewRecorder()
+			e.ServeHTTP(rec, httptest.NewRequest(http.MethodPost, "/api/auth/refresh", nil))
+			code = rec.Code
+		}
+		return code
+	}
+
+	assert.Equal(t, http.StatusTooManyRequests, lastOfABurst(testConfig()))
+
+	withDevLogin := testConfig()
+	withDevLogin.DevLogin = true
+	assert.Equal(t, http.StatusUnauthorized, lastOfABurst(withDevLogin), "no refresh cookie, but no quota either")
+}

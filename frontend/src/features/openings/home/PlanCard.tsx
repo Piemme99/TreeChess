@@ -18,7 +18,7 @@ export interface PlanCopy {
 }
 
 /**
- * La carte du haut de Home quand un plan court (README, « Screen 2 — Home ») : le focus de la semaine, un seul bouton
+ * La carte du haut de Home quand un plan court (DECISIONS.md, « Screen 2 — Home ») : le focus de la semaine, un seul bouton
  * pour le travail du jour, les engagements comptés par Kumquat, la règle en partie et le point d'étape.
  */
 export function PlanCard({ plan, copy, convertToday, review, roadmap }: { plan: Plan; copy: PlanCopy; convertToday: number; review: { due: number; label: string; href: string }; roadmap: string }) {

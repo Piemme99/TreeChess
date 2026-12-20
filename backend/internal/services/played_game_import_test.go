@@ -199,6 +199,7 @@ func (f *fakePlayedGameStore) FinishImport(_ context.Context, _ string, _ int, f
 	f.born = born
 	return nil
 }
+func (f *fakePlayedGameStore) SeedImport(context.Context, string, int, time.Time) error { return nil }
 func (f *fakePlayedGameStore) FullGamesDone(context.Context, string) (bool, error) {
 	return f.fullGames, nil
 }

@@ -32,6 +32,10 @@ type Config struct {
 	LichessExplorerBaseURL  string
 	LichessExplorerCacheTTL time.Duration
 	CleanupInterval         time.Duration
+	// DevLogin ouvre POST /api/auth/dev-login, qui connecte sans passer par Lichess : jamais en production.
+	DevLogin bool
+	// DevLichessToken : le jeton Lichess du compte de dev, pour que l'explorateur réponde ; vide, il ne répond pas.
+	DevLichessToken string
 }
 
 // MustLoad loads configuration from environment variables
@@ -139,6 +143,13 @@ func MustLoad() Config {
 		slog.Warn("SECURE_COOKIES is not enabled; cookies will be sent over plain HTTP (acceptable for local development only)")
 	}
 
+	// La connexion de dev donne une session à qui la demande : elle ne démarre ni en production, ni avec des cookies
+	// Secure (un déploiement HTTPS qui aurait oublié ENVIRONMENT).
+	devLogin := os.Getenv("DEV_LOGIN") == "true"
+	if devLogin && (isProduction || secureCookies) {
+		panic("DEV_LOGIN signs anyone in without Lichess: it cannot be enabled in production or with SECURE_COOKIES")
+	}
+
 	metricsPort := 9090
 	if metricsPortStr := os.Getenv("METRICS_PORT"); metricsPortStr != "" {
 		p, err := strconv.Atoi(metricsPortStr)
@@ -190,5 +201,7 @@ func MustLoad() Config {
 		LichessExplorerBaseURL:  explorerBaseURL,
 		LichessExplorerCacheTTL: explorerCacheTTL,
 		CleanupInterval:         cleanupInterval,
+		DevLogin:                devLogin,
+		DevLichessToken:         os.Getenv("DEV_LICHESS_TOKEN"),
 	}
 }

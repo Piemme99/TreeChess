@@ -58,7 +58,7 @@ const isOver = (path: readonly string[]) => new Chess(replayLine(path).fens.at(-
 /** La partie après un coup : mat ou pat l'arrête avant toute autre raison. */
 const after = (path: readonly string[], end: PracticeEnd | null): Game => ({ path, end: isOver(path) ? 'over' : end, stuck: false });
 
-/** S'entraîner (README, « Practice ») : une partie contre les coups les plus joués au niveau du joueur, puis sa relecture. */
+/** S'entraîner (DECISIONS.md, « Practice ») : une partie contre les coups les plus joués au niveau du joueur, puis sa relecture. */
 export function PracticePage() {
   useWorkshopFont();
   const { source, replay, lived, recent: habits, repertoires, reviewed, add, remove } = useReplayedGames();

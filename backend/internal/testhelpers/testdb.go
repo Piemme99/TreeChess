@@ -5,6 +5,8 @@ package testhelpers
 import (
 	"context"
 	"fmt"
+	"os"
+	"strings"
 	"testing"
 	"time"
 
@@ -27,7 +29,7 @@ type Repos struct {
 	GameAnalysis         *repository.PostgresGameAnalysisRepo
 }
 
-// TestDB wraps a testcontainer PostgreSQL instance with a connection pool and repos.
+// TestDB wraps a PostgreSQL instance (a testcontainer, or the one at TEST_DATABASE_URL) with a connection pool and repos.
 type TestDB struct {
 	Container testcontainers.Container
 	Pool      *pgxpool.Pool
@@ -58,6 +60,20 @@ func MustSetupTestDB() *TestDB {
 
 func setupTestDB() (*TestDB, error) {
 	ctx := context.Background()
+
+	// TEST_DATABASE_URL : une base Postgres déjà lancée, que les tests remplissent et vident, pour une machine sans
+	// Docker (scripts/local-stack.sh integration).
+	if url := os.Getenv("TEST_DATABASE_URL"); url != "" {
+		// Les tests vident toutes les tables : jamais sur une base qui ne s'annonce pas comme de test.
+		if name, _, _ := strings.Cut(url[strings.LastIndex(url, "/")+1:], "?"); !strings.HasSuffix(name, "_test") {
+			return nil, fmt.Errorf("TEST_DATABASE_URL must name a database ending in _test, got %q", name)
+		}
+		db, err := repository.NewDB(config.Config{DatabaseURL: url})
+		if err != nil {
+			return nil, fmt.Errorf("initializing DB with migrations: %w", err)
+		}
+		return &TestDB{Pool: db.Pool, DB: db}, nil
+	}
 
 	pgContainer, err := postgres.Run(ctx,
 		"postgres:17-alpine",

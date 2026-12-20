@@ -56,8 +56,8 @@ lighthouse-report*
 # Session-local notes (workflow feedback, scratchpads)
 .notes/
 
-# Sandcastle orchestration artefacts (npm install + worktrees + logs + env)
-.sandcastle/
+# scripts/local-stack.sh: the Postgres data, the built backend, logs and pids
+.local-stack/
 
 # Python bytecode
 __pycache__/

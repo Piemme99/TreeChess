@@ -124,18 +124,8 @@ func lichessTermination(status, winner string) *string {
 // Lichess en donne une de plus après un abandon, une perte au temps ou une nulle d'accord : celle du joueur au trait
 // quand la partie s'arrête, laissée de côté.
 func completeGame(game models.FullGame, sans []string, clocks []int, rating, opponentRating int, endedAt time.Time) (models.FullGame, bool) {
-	if len(sans) == 0 {
+	if !legalLine(sans) {
 		return models.FullGame{}, false
-	}
-	// Decode ne rend qu'un coup légal ; Game.MoveStr le revaliderait et chercherait l'issue de la partie à chaque coup,
-	// ce qui multiplie par 19 le temps d'un import (2 min 40 au lieu de 8 s pour les 6 380 parties Chess.com de PMG).
-	position := chess.StartingPosition()
-	for _, san := range sans {
-		move, err := chess.AlgebraicNotation{}.Decode(position, san)
-		if err != nil {
-			return models.FullGame{}, false
-		}
-		position = position.Update(move)
 	}
 	game.Moves = strings.Join(sans, " ")
 	if len(clocks) == len(sans) || len(clocks) == len(sans)+1 {
@@ -145,6 +135,24 @@ func completeGame(game models.FullGame, sans []string, clocks []int, rating, opp
 	game.OpponentRating = positive(opponentRating)
 	game.PlayedAt = endedAt.UTC().Format("2006-01-02")
 	return game, true
+}
+
+// legalLine dit si ces coups, joués depuis la position de départ, sont tous légaux ; false s'il n'y en a aucun.
+func legalLine(sans []string) bool {
+	if len(sans) == 0 {
+		return false
+	}
+	// Decode ne rend qu'un coup légal ; Game.MoveStr le revaliderait et chercherait l'issue de la partie à chaque coup,
+	// ce qui multiplie par 19 le temps d'un import (2 min 40 au lieu de 8 s pour les 6 380 parties Chess.com de PMG).
+	position := chess.StartingPosition()
+	for _, san := range sans {
+		move, err := chess.AlgebraicNotation{}.Decode(position, san)
+		if err != nil {
+			return false
+		}
+		position = position.Update(move)
+	}
+	return true
 }
 
 func positive(n int) *int {
@@ -169,6 +177,8 @@ type PlayedGameStore interface {
 	FinishImport(ctx context.Context, userID string, imported int, failure string, born bool) error
 	FullGamesDone(ctx context.Context, userID string) (bool, error)
 	ChesscomUsername(ctx context.Context, userID string) (string, error)
+	// SeedImport marque l'import comme réussi le jour `on`, sans rien lire chez Lichess (compte de dev).
+	SeedImport(ctx context.Context, userID string, imported int, on time.Time) error
 	// LinkChesscom garde le compte Chess.com du joueur ; false s'il en a déjà un autre.
 	LinkChesscom(ctx context.Context, userID, username string) (bool, error)
 	// UnlinkChesscom oublie le compte Chess.com et ses parties.

@@ -6,7 +6,7 @@ import type { ImportState } from '../source/useGameSource';
 import { PageHeader } from '../workshop/PageHeader';
 import { COLOURS, raised, SPRING } from '../workshop/theme';
 
-/** Sans compte Lichess (README, « Import », écran 1) : se connecter, ou essayer sur les parties d'un joueur exemple. */
+/** Sans compte Lichess (DECISIONS.md, « Import », écran 1) : se connecter, ou essayer sur les parties d'un joueur exemple. */
 export function SignInScreen({ onDemo }: { onDemo: () => void }) {
   // Lichess renvoie ici, avec ?error=…, une connexion refusée ou échouée.
   const [params] = useSearchParams();

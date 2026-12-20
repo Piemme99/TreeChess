@@ -1,7 +1,7 @@
 export type HomeFocus = 'weak' | 'review' | 'done';
 
 /**
- * La carte du haut de Home (README « Screen 2 — Home ») : le point faible qui coûte le plus, le cap de la semaine, même
+ * La carte du haut de Home (DECISIONS.md, « Screen 2 — Home ») : le point faible qui coûte le plus, le cap de la semaine, même
  * les jours où de nouvelles parties attendent (elles ont leur bandeau). Sans point faible, la révision due.
  */
 export function homeFocus({ weakPoints, linesDue }: { weakPoints: number; linesDue: number }): HomeFocus {

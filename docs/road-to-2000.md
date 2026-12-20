@@ -2,7 +2,7 @@
 
 Research of 2026-11-29, for PMG (1600 Chess.com, plateau for months) and for a learning layer in Kumquat. Four searches
 in parallel: coaches and improvement authors, research and large-scale data, diagnosing weak points from games,
-published programmes and adherence. Product decisions stay in `frontend/src/features/openings/README.md`; this file is
+published programmes and adherence. Product decisions stay in `frontend/src/features/openings/DECISIONS.md`; this file is
 a reference with its sources, not a plan.
 
 Limits: Lichess blogs and forums answered 403 and Reddit was unreachable, so their claims come from search snippets,

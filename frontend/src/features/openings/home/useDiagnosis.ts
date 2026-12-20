@@ -19,7 +19,7 @@ export function useAnalysedGames() {
 }
 
 /**
- * Les points faibles du joueur, une seule liste (README « Beyond the opening ») : ses habitudes, lues sur ses 200
+ * Les points faibles du joueur, une seule liste (DECISIONS.md, « Beyond the opening ») : ses habitudes, lues sur ses 200
  * dernières parties sérieuses analysées, et ses ouvertures faibles à travailler (`openings`), pesées sur les parties
  * des 12 derniers mois (`recentGames`). Avec ses chiffres face à ses adversaires dans les mêmes parties.
  */

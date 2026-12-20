@@ -10,7 +10,7 @@ The v1 (JSONB repertoires, PGN import, sync, training, dashboard, explore, email
 
 | Topic | Source of truth |
 | --- | --- |
-| Product decisions of the v2 (screens, thresholds, what comes first, what was rejected) | [`frontend/src/features/openings/README.md`](frontend/src/features/openings/README.md) |
+| Product decisions of the v2 (screens, thresholds, what comes first, what was rejected) | [`frontend/src/features/openings/DECISIONS.md`](frontend/src/features/openings/DECISIONS.md) (the folder's layout: its `README.md`) |
 | Domain vocabulary (repertoire, game check, addition, weak opening, worked line…) | [`CONTEXT.md`](CONTEXT.md) |
 | Commands, conventions, traps, auth and rate-limit summary | [`CLAUDE.md`](CLAUDE.md) |
 | Setup, project tree, deployment, infrastructure security | [`README.md`](README.md) |
@@ -55,6 +55,7 @@ All JSON. Errors are `{"error": "message"}`, sometimes with a machine-readable `
 | GET | `/api/auth/lichess/callback` | — | auth | Ends OAuth: sign-in, or account deletion (§3.5) |
 | POST | `/api/auth/refresh` | refresh cookie | auth | Rotates the refresh cookie, returns a new access token |
 | POST | `/api/auth/logout` | refresh cookie | auth | Revokes the refresh cookie |
+| POST | `/api/auth/dev-login` | loopback | — | Only with `DEV_LOGIN`: a session without Lichess (§3.5) |
 | GET | `/api/auth/me` | JWT | global | The signed-in user, with a derived `lichessLinked` boolean (never the token) |
 | POST | `/api/auth/account/deletion` | JWT | global | Deletes the account (§3.5) |
 | POST | `/api/v2/games/import` | JWT | import | Starts the game import, 202 with its state (§3.1) |
@@ -146,7 +147,7 @@ game key, like `review`), `ignored-checks`,
 held, `{"done": [{"focus": "won-lost", "since": "…", "until": "…", "baseline": 0.41, "end": 0.33, "passed": true}],
 "held": ["2026-12-14"]}`), `removals`, `review`, `worked` (any other is 400). The body must be valid JSON and at most 1 MiB
 (413 beyond). A PUT replaces that key only (`state || jsonb_build_object(key, value)`), so two pages writing two keys
-do not overwrite each other. What each value means is in the openings README.
+do not overwrite each other. What each value means is in the openings `DECISIONS.md`.
 
 The frontend (`workshop/storage.ts`) writes 300 ms after a change, retries up to 3 times, and flushes pending writes
 with a `keepalive` fetch on `pagehide`. On a signed-in account's first load, values still kept in `localStorage`
@@ -206,6 +207,19 @@ appears in the redirect: the callback sets the refresh cookie and redirects to `
   - an old account without Lichess (email era) is deleted on proof of a valid, unconsumed refresh cookie (204), else
     403.
   - Deleting a user cascades to every table holding their data.
+
+**Dev sign-in** (`internal/handlers/dev_login.go`). With `DEV_LOGIN=true` (`scripts/local-stack.sh`; the backend
+refuses to boot with it in production or with Secure cookies), `POST /api/auth/dev-login` opens a session without
+Lichess and sets the refresh cookie, as the OAuth callback does. It answers only this machine: a connection from
+loopback (the TCP peer, not `RealIP()`) whose `X-Forwarded-For`, if any, names loopback only, and whose `Host` and `Origin`
+name localhost or a loopback address: a visitor from the network relayed by Vite's dev server, or a page under a
+domain name that points at the machine, gets a 403. Body, all optional: `username` (default `dev`; its
+`oauth_id` is `dev:<username>`, which no Lichess id can be), `reset` (the account starts over), `games` (as
+`GET /api/v2/games/full` returns them: `color`, `moves`, `score`, `playedAt`, optionally `id`, `rating`, `clocks`…,
+every move validated) and `importedOn` (the day the repertoire is born, today by default). Without `games` or
+`importedOn` the account lands on the import screen. The account carries `DEV_LICHESS_TOKEN` as its Lichess token
+(a placeholder without it: the explorer then answers 403 `lichess_token_invalid`), its syncs ask Lichess nothing,
+and the per-IP rate limits of this table are lifted while `DEV_LOGIN` is on.
 
 ### 3.6 Background work
 
@@ -354,8 +368,12 @@ The backend loads `../.env` if present (production reads `.env.production`, see 
 | `LICHESS_EXPLORER_BASE_URL` | `https://explorer.lichess.org` | |
 | `LICHESS_EXPLORER_CACHE_TTL_HOURS` | 168 | |
 | `CLEANUP_INTERVAL_MINUTES` | 60 | |
+| `DEV_LOGIN` | — | `true` opens the dev sign-in (§3.5) and lifts the rate limits, for a backend run on the host (`make local`); boot fails in production or with Secure cookies |
+| `DEV_LICHESS_TOKEN` | — | A personal Lichess token (no scope) for the dev account, so the explorer answers it |
 
-Frontend: `VITE_API_URL` (default `/api`), `VITE_LICHESS_TOKEN` (dev only, §3.4).
+Frontend: `VITE_API_URL` (default `/api`), `VITE_LICHESS_TOKEN` (dev only, §3.4). Vite's dev server reads
+`API_PROXY` (relays `/api` to that backend, same origin as the pages) and `VITE_CACHE_DIR` (its dependency cache,
+`frontend/.vite` by default).
 
 ## 7. Server behaviour worth knowing
 

@@ -54,6 +54,8 @@ services:
       - "5173:5173"
     environment:
       VITE_API_URL: http://localhost:8080/api
+      # Dans le conteneur, pas dans ./frontend : il tourne en root et laisserait des fichiers root sur la machine.
+      VITE_CACHE_DIR: /tmp/vite-cache
     depends_on:
       - backend
     restart: unless-stopped

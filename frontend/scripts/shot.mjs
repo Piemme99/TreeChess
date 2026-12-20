@@ -1,0 +1,111 @@
+// See a page of the app as a player does: a screenshot, the text on screen, and what went wrong (console errors,
+// failed requests). Chromium is the machine's, driven by playwright-core.
+//
+//   node scripts/shot.mjs /dev/home                              signed out
+//   node scripts/shot.mjs /dev/home --as demo                    the sample player, in the browser (no backend)
+//   node scripts/shot.mjs /dev/home --as dev --seed fixture      a signed-in account born from PMG's games
+//   node scripts/shot.mjs /dev/tree --as dev --width 1280        the same account, later
+//
+//   --base URL         the app (default http://localhost:5174, scripts/local-stack.sh)
+//   --width N          390 by default (the phone); 1280 for the PC
+//   --height N         844 by default
+//   --out FILE         the screenshot (default kumquat-shot.png in the system's temporary directory)
+//   --full             the whole page, not just the screen
+//   --wait MS          extra time before looking (an engine evaluation, an animation)
+//   --as dev           needs the backend's dev sign-in; --user NAME picks another account (default dev)
+//   --seed fixture     starts the account over from PMG's games (implies --as dev). They carry no clock: what reads
+//                      the serious games (the decisive errors, Convert) stays empty.
+//   --seed FILE.json   starts it over from yours: [{ "color": "white", "moves": "e4 e5", "score": 1,
+//                      "playedAt": "2026-11-01" }, …]; a serious game adds "initial": 900, "increment": 10,
+//                      "speed": "rapid", "termination": "resignation", "clocks": [centiseconds left, one per ply]
+//   --imported-on DAY  the day the repertoire is born (default 2025-12-31, as in the demo): games played after are
+//                      checked against it
+//
+// For anything a screenshot cannot show (a click, a drag, a line built move by move), import `openApp` from this
+// file in a script of your own: it returns the playwright page, signed in the same way.
+import { existsSync, readFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { chromium } from 'playwright-core';
+
+const FIXTURE = fileURLToPath(new URL('../src/features/openings/fixtures/played-games.json', import.meta.url));
+const CHROMIUMS = ['/usr/bin/chromium', '/usr/bin/chromium-browser', '/usr/bin/google-chrome-stable', '/usr/bin/google-chrome'];
+
+function seededGames(seed) {
+  if (seed !== 'fixture') return JSON.parse(readFileSync(resolve(seed), 'utf8'));
+  return JSON.parse(readFileSync(FIXTURE, 'utf8')).map((game, rank) => ({
+    id: `fixture${rank + 1}`,
+    color: game.side === 'w' ? 'white' : 'black',
+    moves: game.moves.join(' '),
+    score: game.score,
+    rating: game.rating,
+    playedAt: game.playedAt,
+  }));
+}
+
+/** Opens the app at `path` and returns `{ browser, page, problems }`; the caller closes the browser. */
+export async function openApp(path, { base = 'http://localhost:5174', width = 390, height = 844, as, user = 'dev', seed, importedOn = '2025-12-31' } = {}) {
+  as ??= seed ? 'dev' : 'out';
+  if (seed && as !== 'dev') throw new Error('--seed gives games to a dev account: it goes with --as dev');
+  const executablePath = process.env.CHROMIUM_PATH ?? CHROMIUMS.find((candidate) => existsSync(candidate));
+  if (!executablePath) throw new Error('No Chromium found: set CHROMIUM_PATH');
+  const browser = await chromium.launch({ executablePath });
+  const phone = width < 600;
+  const context = await browser.newContext({ viewport: { width, height }, isMobile: phone, hasTouch: phone });
+
+  if (as === 'demo') await context.addInitScript(() => localStorage.setItem('kumquat.v2.imported', '1'));
+  if (as === 'dev') {
+    const body = seed ? { username: user, reset: true, importedOn, games: seededGames(seed) } : { username: user };
+    const response = await context.request.post(`${base}/api/auth/dev-login`, { data: body, timeout: 120_000 });
+    if (!response.ok()) throw new Error(`dev sign-in refused (${response.status()}): ${await response.text()}`);
+  }
+
+  const page = await context.newPage();
+  const problems = [];
+  // Failed requests are listed by the response handler, with their address.
+  page.on('console', (message) => message.type() === 'error' && !message.text().startsWith('Failed to load resource') && problems.push(`console: ${message.text()}`));
+  page.on('pageerror', (error) => problems.push(`exception: ${error.message}`));
+  page.on('response', (response) => {
+    // A visitor who is not signed in has no refresh cookie: that 401 is the app finding out, not a problem.
+    const expected = response.status() === 401 && response.url().endsWith('/api/auth/refresh');
+    if (response.status() >= 400 && !expected) problems.push(`${response.status()} ${response.request().method()} ${response.url()}`);
+  });
+  await page.goto(base + path, { waitUntil: 'load' });
+  // The explorer and the engine can keep the network busy for long: past 15 s, look at what is there.
+  await page.waitForLoadState('networkidle', { timeout: 15_000 }).catch(() => undefined);
+  return { browser, page, problems };
+}
+
+function options(argv) {
+  const parsed = { _: [] };
+  for (let i = 0; i < argv.length; i += 1) {
+    if (!argv[i].startsWith('--')) parsed._.push(argv[i]);
+    else if (argv[i] === '--full') parsed.full = true;
+    else parsed[argv[i].slice(2)] = argv[(i += 1)];
+  }
+  return parsed;
+}
+
+if (process.argv[1] === fileURLToPath(import.meta.url)) {
+  const args = options(process.argv.slice(2));
+  if (!args._[0]) {
+    console.error(readFileSync(fileURLToPath(import.meta.url), 'utf8').split('\nimport ')[0]);
+    process.exit(1);
+  }
+  const { browser, page, problems } = await openApp(args._[0], {
+    base: args.base,
+    width: args.width && Number(args.width),
+    height: args.height && Number(args.height),
+    as: args.as,
+    user: args.user,
+    seed: args.seed,
+    importedOn: args['imported-on'],
+  });
+  if (args.wait) await page.waitForTimeout(Number(args.wait));
+  const out = resolve(args.out ?? join(tmpdir(), 'kumquat-shot.png'));
+  await page.screenshot({ path: out, fullPage: Boolean(args.full) });
+  console.log(`${page.url()}\nscreenshot: ${out}\n\n${await page.locator('body').innerText()}`);
+  if (problems.length) console.log(`\nproblems:\n${[...new Set(problems)].join('\n')}`);
+  await browser.close();
+}
