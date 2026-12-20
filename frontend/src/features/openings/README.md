@@ -683,7 +683,9 @@ Once the games are loaded and the new ones imported, the browser reads the serio
 played since the repertoire's birth (`GET /api/v2/games/full?since=`) and their stored analyses, then analyses the
 missing ones, the latest first, and stores each (`analysis/gameAnalyses.ts`). A game is analysed once: another device
 or a later visit reads it. A device whose engine does not start analyses nothing. `decisiveError` (`domain/fullGame.ts`)
-then names the decisive error of a game not won.
+then names the decisive error of a game not won: the slip if the player held a won position (the move Convert
+shows, so both screens agree), else the biggest blunder while still at 30 % (2026-12-20: the biggest blunder overall
+often fell after the win was already gone).
 
 **Setting, measured on PMG's games** (25 serious games, 1 910 positions, against the study's native Stockfish at
 120 000 nodes): **120 000 nodes, 1 thread**, its own engine worker (`analysis/analyser.ts`), hash cleared per game.

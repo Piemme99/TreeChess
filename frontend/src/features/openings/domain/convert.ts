@@ -1,10 +1,7 @@
-import { lostChances } from './judgement';
 import { chancesOf, MIN_REACHED, WON, wonPositions, type AnalysedGame } from './habits';
-import type { FullGame } from './fullGame';
+import { slipPly, type FullGame } from './fullGame';
 import { addDays, answered, isDue, type ReviewState } from './review';
 
-// Le seuil d'une gaffe (CONTEXT.md) : un coup qui coûte moins n'a pas, seul, laissé filer le gain.
-const SLIP = 0.15;
 /** Les positions à convertir d'une journée : peu, pour revenir chaque jour. */
 export const PER_DAY = 3;
 // La tendance se lit sur les dernières parties sérieuses analysées, face aux 200.
@@ -23,22 +20,12 @@ export interface Slip {
   after: number;
 }
 
-/**
- * Dans une partie perdue, le coup du joueur qui a coûté le plus de chances quand il tenait encore une position gagnée
- * (deux demi-coups de suite),
- * s'il coûte au moins une gaffe. Une position perdue peu à peu, sans coup qui la lâche, n'en donne pas.
- */
+/** Dans une partie perdue, le coup qui a lâché la position gagnée (`slipPly`) : la position à reconvertir. */
 export function slipOf({ game, positions }: AnalysedGame): Slip | null {
   if (game.score !== 0 || positions.length !== game.moves.length + 1) return null;
-  let worst: { ply: number; lost: number } | null = null;
-  for (let ply = game.side === 'w' ? 0 : 1; ply < game.moves.length; ply += 2) {
-    // Une position gagnée se tient deux demi-coups de suite, comme pour l'habitude : avant le coup adverse et avant le sien.
-    if (ply === 0 || chancesOf(positions[ply - 1], game.side) < WON || chancesOf(positions[ply], game.side) < WON) continue;
-    const lost = lostChances(positions[ply].cp, positions[ply + 1].cp, game.side);
-    if (lost >= SLIP && (!worst || lost > worst.lost)) worst = { ply, lost };
-  }
-  if (!worst) return null;
-  const { ply, lost } = worst;
+  const slip = slipPly(game, positions);
+  if (!slip) return null;
+  const { ply, lost } = slip;
   const before = chancesOf(positions[ply], game.side);
   return { game, ply, played: game.moves[ply], best: positions[ply].best, before, after: before - lost };
 }
