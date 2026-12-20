@@ -26,8 +26,8 @@ export function useTraining() {
   const { toWork, treated } = useMemo(() => weakOpenings(trees, worked, known), [trees, worked, known]);
   const diagnosis = useDiagnosis(toWork, recent.length);
   const today = todayIso();
-  const plan = usePlan(diagnosis, review.answered, worked, today);
+  const { view: plan, history, forget: forgetPlan } = usePlan(diagnosis, review.answered, worked, today);
   const tree = pathOf('tree');
   const workOn = (priority: Priority) => `${tree}?task=weak&side=${priority.side}&line=${encodeURIComponent(shownLine(priority).join(' '))}`;
-  return { pathOf, session, review, workedLines, table, toWork, treated, diagnosis, today, plan, workOn };
+  return { pathOf, session, review, workedLines, table, toWork, treated, diagnosis, today, plan, history, forgetPlan, workOn };
 }

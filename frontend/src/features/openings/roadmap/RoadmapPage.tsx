@@ -24,20 +24,19 @@ import { useWorkshopFont } from '../workshop/useWorkshopFont';
  */
 export function RoadmapPage() {
   useWorkshopFont();
-  const { pathOf, session, table, diagnosis, plan, workOn } = useTraining();
+  const { pathOf, session, table, diagnosis, plan, history, workOn } = useTraining();
   const { analysed } = useAnalysedGames();
   const rating = playerRating(session.source.games);
   const next = diagnosis.weakPoints.filter((point) => !plan || focusOf(point) !== plan.plan.focus);
-  const history = plan?.history;
   return (
     <MotionConfig reducedMotion="user">
       <div className="min-h-screen pb-20" style={{ fontFamily: FONT_FAMILY, background: COLOURS.cream, color: COLOURS.leaf }}>
         <PageHeader replay={session.replay} />
         <main className="mx-auto flex max-w-[34rem] flex-col gap-4 px-4 pt-5 lg:grid lg:max-w-[84rem] lg:grid-cols-[minmax(0,1fr)_25rem] lg:items-start lg:gap-6 lg:px-8">
           <div className="flex flex-col gap-4 lg:col-start-1">
-            <Road rating={rating} held={history?.held.length ?? 0} steps={history?.done.length ?? 0} />
+            <Road rating={rating} held={history.held.length} steps={history.done.length} />
             <ol className="flex flex-col">
-              {history?.done.map((past) => <DoneStep key={`${past.focus} ${past.since}`} past={past} table={table} />)}
+              {history.done.map((past) => <DoneStep key={`${past.focus} ${past.since}`} past={past} table={table} />)}
               {plan ? (
                 <NowStep plan={plan} table={table} home={pathOf('home')} />
               ) : (
@@ -68,7 +67,7 @@ function Road({ rating, held, steps }: { rating: number; held: number; steps: nu
       </span>
       <h1 className="text-[26px] font-extrabold leading-tight tracking-[-0.02em] lg:text-[30px]">{ahead.length ? 'The road to 2000' : 'Past 2000'}</h1>
       <span className="text-[14px] opacity-90">
-        About {rating} on Lichess, your recent games · {held} {held === 1 ? 'week' : 'weeks'} held · {steps} {steps === 1 ? 'step' : 'steps'} done
+        About {rating}, your recent games · {held} {held === 1 ? 'week' : 'weeks'} held · {steps} {steps === 1 ? 'step' : 'steps'} done
       </span>
       {ahead.length > 0 && (
         <ol className="flex flex-wrap items-center gap-1.5" aria-label="Milestones">
@@ -124,8 +123,10 @@ function Step({ marker, title, sub, last = false, children }: { marker: Marker; 
 
 function DoneStep({ past, table }: { past: PastPlan; table: OpeningTable | null }) {
   const figures = past.baseline !== undefined && past.end !== undefined ? ` · lost ${formatPercent(past.baseline)} → ${formatPercent(past.end)}` : '';
-  const verdict = past.passed ? 'checkpoint passed' : 'moved on';
-  return <Step marker={past.passed ? 'passed' : 'missed'} title={focusName(past.focus, table)} sub={`${formatShortDay(past.since)} – ${formatShortDay(past.until)} · ${verdict}${figures}`} />;
+  // Une ouverture n'a pas de point d'étape : son plan s'arrête quand sa ligne, travaillée, n'est plus faible.
+  const opening = past.focus !== 'won-lost';
+  const verdict = opening ? 'line worked' : past.passed ? 'checkpoint passed' : 'moved on';
+  return <Step marker={opening || past.passed ? 'passed' : 'missed'} title={focusName(past.focus, table)} sub={`${formatShortDay(past.since)} – ${formatShortDay(past.until)} · ${verdict}${figures}`} />;
 }
 
 function NowStep({ plan, table, home }: { plan: Plan; table: OpeningTable | null; home: string }) {

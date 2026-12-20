@@ -54,7 +54,7 @@ export function HomePage() {
 }
 
 function Home({ onForget, syncing, synced, syncError }: { onForget: () => void; syncing: boolean; synced: number; syncError?: string }) {
-  const { pathOf, session: replayed, review, workedLines, table, toWork, treated, diagnosis, today, plan, workOn } = useTraining();
+  const { pathOf, session: replayed, review, workedLines, table, toWork, treated, diagnosis, today, plan, forgetPlan, workOn } = useTraining();
   const { replay, lived, repertoires, stopped, steps, deviations, judging, forgetIgnored, forgetAdditions } = replayed;
   const { worked, clear: forgetWorked } = workedLines;
   const gaps = useGaps(repertoires);
@@ -66,6 +66,7 @@ function Home({ onForget, syncing, synced, syncError }: { onForget: () => void; 
     forgetAdditions();
     forgetWorked();
     review.forget();
+    forgetPlan();
     onForget();
   });
 

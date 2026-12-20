@@ -78,6 +78,11 @@ describe('currentPlan', () => {
     expect(currentPlan(stored, [habit(0.2)], passed, '2027-01-18')).toEqual({ focus: 'won-lost', since: '2027-01-18', baseline: 0.13 });
   });
 
+  it('ends a plan whose checkpoint is passed even when no weak point is left to follow it', () => {
+    const passed = { games: 15, target: 0.17, share: 0.13, passed: true };
+    expect(currentPlan(stored, [], passed, '2027-01-18')).toBeNull();
+  });
+
   it('keeps a habit until its checkpoint, even when it drops under the weak-point bar for a while', () => {
     expect(currentPlan(stored, [opening], null, '2027-01-18')).toBe(stored);
   });

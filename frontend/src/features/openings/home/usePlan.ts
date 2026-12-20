@@ -38,27 +38,35 @@ export function usePlan({ weakPoints, loaded, slips }: { weakPoints: readonly We
   const items = plan && counts ? weekItems(plan.focus, counts, slips.length) : null;
   // Le plan qui s'arrête rejoint le chemin fait (Roadmap) ; le premier plan n'en remplace aucun. Une semaine tenue s'y
   // ajoute aussi.
-  const next = loaded && plan && changed ? (stored ? closePlan(history, stored, reached, today) : history) : items ? holdWeek(history, week, items) : history;
+  // Un plan s'arrête aussi sans successeur, quand plus aucun point faible n'est prouvé : il rejoint le chemin quand même.
+  const ending = loaded && changed;
+  const next = ending ? (stored ? closePlan(history, stored, reached, today) : history) : items ? holdWeek(history, week, items) : history;
   useEffect(() => {
     if (next !== history) {
       setHistory(next);
       writeStored('plan-history', JSON.stringify(next));
     }
-    if (loaded && plan && changed) {
+    if (ending) {
       setStored(plan);
       writeStored('plan', JSON.stringify(plan));
     }
-  }, [next, history, loaded, plan, changed]);
+  }, [next, history, ending, plan]);
+  const forget = () => {
+    setStored(null);
+    setHistory(EMPTY_HISTORY);
+    writeStored('plan', 'null');
+    writeStored('plan-history', JSON.stringify(EMPTY_HISTORY));
+  };
 
-  if (!plan || !items) return null;
-  return {
+  const view = plan && items ? {
     plan,
     week,
     convert,
     items,
     history,
     checkpoint: plan.baseline !== undefined ? checkpoint(plan.baseline, since(plan.since)) : null,
-  };
+  } : null;
+  return { view, history, forget };
 }
 
-export type Plan = NonNullable<ReturnType<typeof usePlan>>;
+export type Plan = NonNullable<ReturnType<typeof usePlan>['view']>;
