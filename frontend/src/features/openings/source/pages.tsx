@@ -1,3 +1,4 @@
+import { ConvertPage as Convert } from '../convert/ConvertPage';
 import { OpeningsPage as Openings } from '../OpeningsPage';
 import { PracticePage as Practice } from '../practice/PracticePage';
 import { ReviewPage as Review } from '../review/ReviewPage';
@@ -33,6 +34,14 @@ export function OpeningsPage() {
   return (
     <SourceGate>
       <Openings />
+    </SourceGate>
+  );
+}
+
+export function ConvertPage() {
+  return (
+    <SourceGate>
+      <Convert />
     </SourceGate>
   );
 }

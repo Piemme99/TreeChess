@@ -161,6 +161,14 @@ of winning chance, Lichess formula) of a game the player did not win, played
 while they still had at least 30 %. A won game has none. The player names its
 [cause](#cause) in the game check.
 
+### Slip
+
+In a [serious game](#serious-game) the player lost after holding a won position
+(≥ 75 % two plies in a row), their costliest move played while still winning, if
+it cost at least 15 points of winning chance. It is the position the player
+converts again in "Convert your wins": a move *keeps the win* when it is the
+engine's or leaves them at 75 % or more.
+
 ### Cause
 
 Why a decisive error happened, in one word the player picks after looking at
