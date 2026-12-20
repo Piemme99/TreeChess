@@ -19,6 +19,7 @@ import (
 func devLogin(ts *testhelpers.TestServer, body string) *httptest.ResponseRecorder {
 	req := testhelpers.AuthRequest(http.MethodPost, "/api/auth/dev-login", []byte(body), "")
 	req.RemoteAddr = "127.0.0.1:41000"
+	req.Host = "localhost:8081"
 	return ts.DoRequest(req)
 }
 

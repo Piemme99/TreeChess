@@ -23,8 +23,13 @@ func (s *devSessionsSpy) FindOrCreateUser(context.Context, string, string, strin
 }
 
 func devLoginFrom(remoteAddr, forwardedFor string, sessions DevSessions) *httptest.ResponseRecorder {
+	return devLoginTo("localhost:8081", remoteAddr, forwardedFor, sessions)
+}
+
+func devLoginTo(host, remoteAddr, forwardedFor string, sessions DevSessions) *httptest.ResponseRecorder {
 	req := httptest.NewRequest(http.MethodPost, "/api/auth/dev-login", strings.NewReader(`{}`))
 	req.Header.Set("Content-Type", "application/json")
+	req.Host = host
 	req.RemoteAddr = remoteAddr
 	if forwardedFor != "" {
 		req.Header.Set("X-Forwarded-For", forwardedFor)
@@ -51,6 +56,16 @@ func TestDevLoginHandler_AVisitorRelayedByTheDevServer_GetsNoSession(t *testing.
 	// Vite écoute sur le réseau et relaie /api depuis la machine : son visiteur est dans X-Forwarded-For, après ce
 	// qu'il a pu y écrire lui-même.
 	rec := devLoginFrom("127.0.0.1:41000", "127.0.0.1, 192.168.1.20", sessions)
+
+	assert.Equal(t, http.StatusForbidden, rec.Code)
+	assert.Zero(t, sessions.opened)
+}
+
+func TestDevLoginHandler_APageUnderANameThatPointsAtThisMachine_GetsNoSession(t *testing.T) {
+	sessions := &devSessionsSpy{}
+
+	// Un site dont le nom se résout vers 127.0.0.1 : le navigateur de la machine s'y connecte bien depuis elle.
+	rec := devLoginTo("rebound.example:8081", "127.0.0.1:41000", "", sessions)
 
 	assert.Equal(t, http.StatusForbidden, rec.Code)
 	assert.Zero(t, sessions.opened)

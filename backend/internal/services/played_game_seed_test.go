@@ -3,7 +3,6 @@ package services
 import (
 	"context"
 	"testing"
-	"time"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -11,17 +10,14 @@ import (
 	"github.com/kumquat/backend/internal/models"
 )
 
-func TestPlayedGameImportService_Seed_RefusesAGameWithAnIllegalMove(t *testing.T) {
-	store := &fakePlayedGameStore{}
-	svc := NewPlayedGameImportService(store, nil, nil)
-
-	err := svc.Seed(context.Background(), "u1", []models.FullGame{
+func TestCheckSeedGames_RefusesAGameWithAnIllegalMove(t *testing.T) {
+	err := CheckSeedGames([]models.FullGame{
 		{Color: "white", Moves: "e4 e5 Nf3", Score: 1, PlayedAt: "2026-11-01"},
 		{Color: "black", Moves: "e4 e5 Ke3", Score: 0, PlayedAt: "2026-11-02"},
-	}, time.Now())
+	})
 
 	require.ErrorIs(t, err, ErrSeedGame)
-	assert.Empty(t, store.saved, "no game is kept when one cannot be read")
+	assert.ErrorContains(t, err, "game 2")
 }
 
 func TestSkipLichessToken_ADevAccountAsksLichessNothing(t *testing.T) {

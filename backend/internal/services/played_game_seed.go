@@ -13,14 +13,20 @@ import (
 // ErrSeedGame : une partie donnée à la connexion de dev ne se lit pas.
 var ErrSeedGame = errors.New("invalid seeded game")
 
-// Seed donne à un compte de dev ses parties, validées coup par coup comme celles d'un import, et marque l'import
-// réussi le jour `importedOn` : son répertoire naît ce jour-là, les parties d'après sont à vérifier.
-func (s *PlayedGameImportService) Seed(ctx context.Context, userID string, games []models.FullGame, importedOn time.Time) error {
+// CheckSeedGames valide les parties données à la connexion de dev, coup par coup comme celles d'un import, et les
+// complète (source Lichess, identifiant par rang). Aucune n'est gardée si l'une ne se lit pas.
+func CheckSeedGames(games []models.FullGame) error {
 	for i := range games {
 		if err := seededGame(&games[i], i); err != nil {
 			return fmt.Errorf("%w: game %d: %s", ErrSeedGame, i+1, err)
 		}
 	}
+	return nil
+}
+
+// Seed donne à un compte de dev ses parties, déjà passées par CheckSeedGames, et marque l'import réussi le jour
+// `importedOn` : son répertoire naît ce jour-là, les parties d'après sont à vérifier.
+func (s *PlayedGameImportService) Seed(ctx context.Context, userID string, games []models.FullGame, importedOn time.Time) error {
 	for start := 0; start < len(games); start += playedGameBatch {
 		if _, err := s.store.SaveGames(ctx, userID, games[start:min(start+playedGameBatch, len(games))]); err != nil {
 			return err
@@ -29,8 +35,7 @@ func (s *PlayedGameImportService) Seed(ctx context.Context, userID string, games
 	return s.store.SeedImport(ctx, userID, len(games), importedOn)
 }
 
-// seededGame complète une partie donnée à la main (source Lichess, identifiant par rang) et refuse celle que l'app ne
-// saurait pas lire.
+// seededGame complète une partie donnée à la main et refuse celle que l'app, ou la base, ne saurait pas lire.
 func seededGame(game *models.FullGame, rank int) error {
 	// Une partie Chess.com n'est gardée que si un compte Chess.com est lié : les parties de dev sont toutes « Lichess ».
 	if game.Source == "" {
@@ -63,7 +68,18 @@ func seededGame(game *models.FullGame, rank int) error {
 	if len(game.Clocks) != len(sans) {
 		game.Clocks = nil
 	}
+	if game.Speed != nil && !playedGameSpeeds[*game.Speed] {
+		return errors.New("speed must be blitz, rapid or classical")
+	}
+	if game.Termination != nil && !seedTerminations[*game.Termination] {
+		return errors.New("termination must be checkmate, resignation, time, draw, abandonment or other")
+	}
 	return nil
+}
+
+var seedTerminations = map[string]bool{
+	models.TerminationCheckmate: true, models.TerminationResignation: true, models.TerminationTime: true,
+	models.TerminationDraw: true, models.TerminationAbandonment: true, models.TerminationOther: true,
 }
 
 // skipTokenStreamer ne lit rien chez Lichess pour le jeton des comptes de dev : leurs parties sont données à la

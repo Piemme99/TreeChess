@@ -211,8 +211,9 @@ appears in the redirect: the callback sets the refresh cookie and redirects to `
 **Dev sign-in** (`internal/handlers/dev_login.go`). With `DEV_LOGIN=true` (`scripts/local-stack.sh`; the backend
 refuses to boot with it in production or with Secure cookies), `POST /api/auth/dev-login` opens a session without
 Lichess and sets the refresh cookie, as the OAuth callback does. It answers only this machine: a connection from
-loopback (the TCP peer, not `RealIP()`) whose `X-Forwarded-For`, if any, names loopback only, so a visitor from
-the network relayed by Vite's dev server gets a 403. Body, all optional: `username` (default `dev`; its
+loopback (the TCP peer, not `RealIP()`) whose `X-Forwarded-For`, if any, names loopback only, and whose `Host` and `Origin`
+name localhost or a loopback address: a visitor from the network relayed by Vite's dev server, or a page under a
+domain name that points at the machine, gets a 403. Body, all optional: `username` (default `dev`; its
 `oauth_id` is `dev:<username>`, which no Lichess id can be), `reset` (the account starts over), `games` (as
 `GET /api/v2/games/full` returns them: `color`, `moves`, `score`, `playedAt`, optionally `id`, `rating`, `clocks`…,
 every move validated) and `importedOn` (the day the repertoire is born, today by default). Without `games` or
@@ -367,7 +368,7 @@ The backend loads `../.env` if present (production reads `.env.production`, see 
 | `LICHESS_EXPLORER_BASE_URL` | `https://explorer.lichess.org` | |
 | `LICHESS_EXPLORER_CACHE_TTL_HOURS` | 168 | |
 | `CLEANUP_INTERVAL_MINUTES` | 60 | |
-| `DEV_LOGIN` | — | `true` opens the dev sign-in (§3.5); boot fails in production or with Secure cookies |
+| `DEV_LOGIN` | — | `true` opens the dev sign-in (§3.5) and lifts the rate limits, for a backend run on the host (`make local`); boot fails in production or with Secure cookies |
 | `DEV_LICHESS_TOKEN` | — | A personal Lichess token (no scope) for the dev account, so the explorer answers it |
 
 Frontend: `VITE_API_URL` (default `/api`), `VITE_LICHESS_TOKEN` (dev only, §3.4). Vite's dev server reads

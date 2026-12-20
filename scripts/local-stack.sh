@@ -34,19 +34,36 @@ env_value() {
     main_root="$(dirname "$(git -C "$ROOT" rev-parse --path-format=absolute --git-common-dir)")"
     for file in "$ROOT/.env" "$main_root/.env"; do
         if [ -f "$file" ] && grep -qE "^$1=" "$file"; then
-            grep -E "^$1=" "$file" | tail -1 | cut -d= -f2-
+            # Without the quotes a .env value may wear.
+            grep -E "^$1=" "$file" | tail -1 | cut -d= -f2- | sed -E "s/^([\"'])(.*)\1\$/\2/"
             return
         fi
     done
 }
 
+# A pid file outlives a reboot, and its number may then be another program's: a process is ours only if it still
+# runs what we started (the built server, or node on Vite).
 alive() {
-    [ -f "$STATE/$1.pid" ] && kill -0 "$(cat "$STATE/$1.pid")" 2>/dev/null
+    local pid
+    [ -f "$STATE/$1.pid" ] || return 1
+    pid="$(cat "$STATE/$1.pid")"
+    kill -0 "$pid" 2>/dev/null || return 1
+    case "$1" in
+        backend) [ "$(readlink "/proc/$pid/exe" 2>/dev/null)" = "$STATE/server" ] ;;
+        frontend) tr '\0' ' ' <"/proc/$pid/cmdline" 2>/dev/null | grep -q 'vite/bin/vite.js' ;;
+    esac
 }
 
 stop() {
+    local pid
     if alive "$1"; then
-        kill "$(cat "$STATE/$1.pid")"
+        pid="$(cat "$STATE/$1.pid")"
+        kill "$pid"
+        # The port is free only once the process is gone.
+        for _ in $(seq 1 50); do
+            kill -0 "$pid" 2>/dev/null || break
+            sleep 0.1
+        done
     fi
     rm -f "$STATE/$1.pid"
 }
@@ -69,6 +86,7 @@ pg_running() {
 pg_up() {
     need initdb; need pg_ctl; need psql
     mkdir -p "$STATE"
+    touch "$STATE/.local-stack"
     if [ ! -d "$STATE/pg" ]; then
         initdb -D "$STATE/pg" -U kumquat --auth=trust -E UTF8 >/dev/null
     fi
@@ -89,14 +107,23 @@ up() {
     pg_up
     database kumquat
 
+    # Always rebuilt: a backend left running on yesterday's code would answer today's check.
+    (cd "$ROOT/backend" && go build -o "$STATE/server.new" .)
+    if ! cmp -s "$STATE/server.new" "$STATE/server"; then
+        stop backend
+        mv "$STATE/server.new" "$STATE/server"
+    fi
+    rm -f "$STATE/server.new"
+    # The backend listens on every interface: its secret is this stack's own, not one written in the repository.
+    [ -s "$STATE/jwt-secret" ] || (umask 077 && head -c 48 /dev/urandom | base64 | tr -d '\n' >"$STATE/jwt-secret")
     if ! alive backend; then
-        (cd "$ROOT/backend" && go build -o "$STATE/server" .)
         (
             cd "$STATE"
             export ENVIRONMENT=development SECURE_COOKIES=false DEV_LOGIN=true
             export DATABASE_URL="$PG_URL/kumquat?sslmode=disable"
             export PORT="$API_PORT" METRICS_PORT="$METRICS_PORT"
-            export JWT_SECRET="local-stack-secret-that-never-leaves-this-machine"
+            JWT_SECRET="$(cat "$STATE/jwt-secret")"
+            export JWT_SECRET
             export FRONTEND_URL="$FRONT_URL" CORS_ALLOWED_ORIGINS="$FRONT_URL"
             export OAUTH_CALLBACK_URL="$FRONT_URL/api/auth/lichess/callback"
             LICHESS_CLIENT_ID="$(env_value LICHESS_CLIENT_ID)"
@@ -120,7 +147,7 @@ up() {
     wait_for "$FRONT_URL/" "$STATE/frontend.log"
 
     cat <<MSG
-App       $FRONT_URL/dev/home   (/dev/tree, /dev/review, /dev/practice?side=w, /dev/flame-graph)
+App       $FRONT_URL/dev/home   (/dev/tree, /dev/review, /dev/practice?side=w, /dev/convert, /dev/roadmap, /dev/flame-graph)
 API       $API_URL/api          (also under $FRONT_URL/api)
 Postgres  $PG_URL/kumquat
 Logs      $STATE/{backend,frontend,postgres}.log
@@ -155,7 +182,7 @@ integration() {
     fi
     pg_up
     # A base of its own, emptied first: the tests truncate every table.
-    psql "$PG_URL/postgres" -qc "DROP DATABASE IF EXISTS kumquat_test" -c "CREATE DATABASE kumquat_test"
+    psql "$PG_URL/postgres" -qc "DROP DATABASE IF EXISTS kumquat_test WITH (FORCE)" -c "CREATE DATABASE kumquat_test" 2>/dev/null
     local code=0
     (cd "$ROOT/backend" && TEST_DATABASE_URL="$PG_URL/kumquat_test?sslmode=disable" \
         go test -tags=integration -timeout 300s ./tests/integration/... "$@") || code=$?
@@ -168,7 +195,11 @@ integration() {
 case "${1:-}" in
     up) up ;;
     down) down ;;
-    reset) down; rm -rf "$STATE" ;;
+    reset)
+        down
+        # Only a directory this script made: LOCAL_STACK_DIR may name anything.
+        if [ -f "$STATE/.local-stack" ]; then rm -rf "$STATE"; fi
+        ;;
     status) status ;;
     integration) shift; integration "$@" ;;
     *) sed -n '2,12p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'; exit 1 ;;

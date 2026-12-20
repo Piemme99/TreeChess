@@ -53,10 +53,12 @@ node scripts/shot.mjs /dev/tree --as dev --width 1280     # same account, PC wid
 node scripts/shot.mjs /dev/home --as demo                 # the sample player, browser only
 ```
 
-Pages: `/dev/home`, `/dev/tree`, `/dev/review`, `/dev/practice?side=w`, `/dev/flame-graph`. `--seed FILE.json` starts
-the account from a scenario of your own, `--imported-on` sets the day its repertoire is born; for clicks and drags,
-import `openApp` from the script. The Lichess explorer (Practice, Gaps, move stats) answers the dev account only with
-`DEV_LICHESS_TOKEN` in `.env`. Stop with `make local-stop`.
+Pages: `/dev/home`, `/dev/tree`, `/dev/review`, `/dev/practice?side=w`, `/dev/convert`, `/dev/roadmap`,
+`/dev/flame-graph`. `--seed FILE.json` starts the account from a scenario of your own, `--imported-on` sets the day its
+repertoire is born; for clicks and drags, import `openApp` from the script. Two blind spots: the fixture's games carry
+no clock, so what reads the serious games (decisive errors, Convert) needs a seed file with `initial` and `clocks`;
+and the Lichess explorer (Practice, Gaps, move stats) answers the dev account only with `DEV_LICHESS_TOKEN` in `.env`.
+Stop with `make local-stop`.
 
 ## Stack
 
@@ -104,7 +106,7 @@ A test exists to catch a bug in code the agent did not read, not to restate the 
 ## Auth & middleware
 
 - Sign-in is Lichess OAuth only. Access JWT 15 min, held in memory only. Refresh token in an httpOnly cookie, 30 days, single-use rotation; replaying a used one revokes all the user's refresh tokens.
-- `DEV_LOGIN=true` (set by `make local` only) opens `POST /api/auth/dev-login`: a session without Lichess, with seeded games, answered to loopback only, per-IP rate limits lifted. The backend refuses to boot with it in production or with Secure cookies.
+- `DEV_LOGIN=true` (set by `make local` only) opens `POST /api/auth/dev-login`: a session without Lichess, with seeded games, answered to this machine only, per-IP rate limits lifted. The backend refuses to boot with it in production or with Secure cookies.
 - Lichess OAuth uses PKCE; cookie encryption via HKDF.
 - Rate limits per IP, in-memory: global 100/min (burst 20), auth endpoints (Lichess OAuth, refresh, logout) 20/min (burst 10), starting a game import 6/min (burst 3). In production nginx (`frontend/nginx.prod.conf`) is stricter on all of `/api/auth/`: 5/min (burst 5), `/me` and `/refresh` included. Identity comes from `RealIP()` — see the deployment note in `.env.example` before putting a proxy in front.
 - Body limit 10MB. CORS origins from `CORS_ALLOWED_ORIGINS` (a `*` panics at boot: credentials are enabled).

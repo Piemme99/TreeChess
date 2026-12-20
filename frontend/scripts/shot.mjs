@@ -9,19 +9,23 @@
 //   --base URL         the app (default http://localhost:5174, scripts/local-stack.sh)
 //   --width N          390 by default (the phone); 1280 for the PC
 //   --height N         844 by default
-//   --out FILE         the screenshot (default shot.png in the current directory)
+//   --out FILE         the screenshot (default kumquat-shot.png in the system's temporary directory)
 //   --full             the whole page, not just the screen
 //   --wait MS          extra time before looking (an engine evaluation, an animation)
 //   --as dev           needs the backend's dev sign-in; --user NAME picks another account (default dev)
-//   --seed fixture     starts the account over from PMG's games; --seed FILE.json from yours, as
-//                      [{ "color": "white", "moves": "e4 e5", "score": 1, "playedAt": "2026-11-01" }, …]
+//   --seed fixture     starts the account over from PMG's games (implies --as dev). They carry no clock: what reads
+//                      the serious games (the decisive errors, Convert) stays empty.
+//   --seed FILE.json   starts it over from yours: [{ "color": "white", "moves": "e4 e5", "score": 1,
+//                      "playedAt": "2026-11-01" }, …]; a serious game adds "initial": 900, "increment": 10,
+//                      "speed": "rapid", "termination": "resignation", "clocks": [centiseconds left, one per ply]
 //   --imported-on DAY  the day the repertoire is born (default 2025-12-31, as in the demo): games played after are
 //                      checked against it
 //
 // For anything a screenshot cannot show (a click, a drag, a line built move by move), import `openApp` from this
 // file in a script of your own: it returns the playwright page, signed in the same way.
 import { existsSync, readFileSync } from 'node:fs';
-import { resolve } from 'node:path';
+import { tmpdir } from 'node:os';
+import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright-core';
 
@@ -41,7 +45,9 @@ function seededGames(seed) {
 }
 
 /** Opens the app at `path` and returns `{ browser, page, problems }`; the caller closes the browser. */
-export async function openApp(path, { base = 'http://localhost:5174', width = 390, height = 844, as = 'out', user = 'dev', seed, importedOn = '2025-12-31' } = {}) {
+export async function openApp(path, { base = 'http://localhost:5174', width = 390, height = 844, as, user = 'dev', seed, importedOn = '2025-12-31' } = {}) {
+  as ??= seed ? 'dev' : 'out';
+  if (seed && as !== 'dev') throw new Error('--seed gives games to a dev account: it goes with --as dev');
   const executablePath = process.env.CHROMIUM_PATH ?? CHROMIUMS.find((candidate) => existsSync(candidate));
   if (!executablePath) throw new Error('No Chromium found: set CHROMIUM_PATH');
   const browser = await chromium.launch({ executablePath });
@@ -57,9 +63,14 @@ export async function openApp(path, { base = 'http://localhost:5174', width = 39
 
   const page = await context.newPage();
   const problems = [];
-  page.on('console', (message) => message.type() === 'error' && problems.push(`console: ${message.text()}`));
+  // Failed requests are listed by the response handler, with their address.
+  page.on('console', (message) => message.type() === 'error' && !message.text().startsWith('Failed to load resource') && problems.push(`console: ${message.text()}`));
   page.on('pageerror', (error) => problems.push(`exception: ${error.message}`));
-  page.on('response', (response) => response.status() >= 400 && problems.push(`${response.status()} ${response.request().method()} ${response.url()}`));
+  page.on('response', (response) => {
+    // A visitor who is not signed in has no refresh cookie: that 401 is the app finding out, not a problem.
+    const expected = response.status() === 401 && response.url().endsWith('/api/auth/refresh');
+    if (response.status() >= 400 && !expected) problems.push(`${response.status()} ${response.request().method()} ${response.url()}`);
+  });
   await page.goto(base + path, { waitUntil: 'load' });
   // The explorer and the engine can keep the network busy for long: past 15 s, look at what is there.
   await page.waitForLoadState('networkidle', { timeout: 15_000 }).catch(() => undefined);
@@ -92,7 +103,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     importedOn: args['imported-on'],
   });
   if (args.wait) await page.waitForTimeout(Number(args.wait));
-  const out = resolve(args.out ?? 'shot.png');
+  const out = resolve(args.out ?? join(tmpdir(), 'kumquat-shot.png'));
   await page.screenshot({ path: out, fullPage: Boolean(args.full) });
   console.log(`${page.url()}\nscreenshot: ${out}\n\n${await page.locator('body').innerText()}`);
   if (problems.length) console.log(`\nproblems:\n${[...new Set(problems)].join('\n')}`);
