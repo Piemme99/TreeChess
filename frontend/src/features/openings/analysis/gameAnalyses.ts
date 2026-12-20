@@ -6,7 +6,7 @@ import type { FullGame } from '../domain/fullGame';
 import { terminal } from '../services/engine';
 import { analysePositions, analyserStarted } from './analyser';
 import { ANALYSIS_ENGINE } from './engineSetting';
-import { toAnalyse, usableAnalyses, type StoredAnalysis } from './toAnalyse';
+import { analysisWindow, toAnalyse, usableAnalyses, type StoredAnalysis } from './toAnalyse';
 
 /** Une partie entière telle que l'envoie GET /api/v2/games/full. */
 interface ApiFullGame {
@@ -22,7 +22,7 @@ interface ApiFullGame {
 }
 
 export interface GameAnalyses {
-  /** Les parties sérieuses depuis la naissance du répertoire, par clé. */
+  /** Les 200 dernières parties sérieuses et toutes celles depuis la naissance du répertoire, par clé. */
   games: ReadonlyMap<string, FullGame>;
   /** Leurs analyses connues, une position avant chaque coup plus la dernière. */
   analyses: ReadonlyMap<string, Evaluation[]>;
@@ -71,9 +71,13 @@ function analyse(game: FullGame): Promise<Evaluation[]> {
 }
 
 async function run(id: string) {
-  const { data } = await api.get<{ games: ApiFullGame[] }>('/v2/games/full', { params: { since } });
+  // Les parties de plus de 12 mois n'ont pas été relues en entier à l'import : ni pendules, ni fin au-delà du coup 40.
+  const yearAgo = new Date();
+  yearAgo.setUTCFullYear(yearAgo.getUTCFullYear() - 1);
+  const from = [since, yearAgo.toISOString().slice(0, 10)].sort()[0];
+  const { data } = await api.get<{ games: ApiFullGame[] }>('/v2/games/full', { params: { since: from } });
   if (scope !== id) return;
-  const games = data.games.map(fullGameOf);
+  const games = analysisWindow(data.games.map(fullGameOf), since);
   const stored: StoredAnalysis[] = [];
   for (let from = 0; from < games.length; from += KEYS_PER_REQUEST) {
     const keys = games.slice(from, from + KEYS_PER_REQUEST).map((game) => game.key);
@@ -100,7 +104,7 @@ async function run(id: string) {
 }
 
 /**
- * Analyse en tâche de fond les parties sérieuses du joueur jouées depuis `since` qui n'ont pas d'analyse gardée, la plus
+ * Analyse en tâche de fond les parties sérieuses du joueur (`analysisWindow`, `since` : la naissance du répertoire) qui n'ont pas d'analyse gardée, la plus
  * récente d'abord, et les garde sur le serveur. Rappelée après un import, elle reprend une fois la passe en cours finie.
  */
 export function startGameAnalyses(id: string, from: string) {
