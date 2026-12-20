@@ -190,7 +190,9 @@ What the player is asked to do this week, drawn from their top
 [weak points](#weak-point): a number of serious games, each checked, and work on
 their own decisive errors. It counts only what Kumquat sees itself; work done
 elsewhere is suggested, never ticked. A missed week is not a broken streak: the
-plan starts afresh on Monday.
+plan starts afresh on Monday. Its **checkpoint** comes after 15 serious games, not a
+number of weeks: the focus figure is measured again on those games, and once
+passed the next plan starts from the new figure.
 
 ### Addition
 

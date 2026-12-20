@@ -31,10 +31,11 @@ import { useOpenErrors } from '../checks/useErrorSession';
 import { checkLabel, homeFocus, newGamesWait } from './hero';
 import { useDiagnosis, type Diagnosis } from './useDiagnosis';
 import { LEVEL_2000, MIN_ANALYSED, type WeakPoint } from '../domain/habits';
-import { WorkshopBoard } from '../board/WorkshopBoard';
-import { lichessGameAt } from '../domain/lichessLink';
-import { convertedCount, convertToday, TREND_GAMES } from '../domain/convert';
-import { todayIso, useConvert } from '../convert/useConvert';
+import { convertToday, TREND_GAMES } from '../domain/convert';
+import { todayIso } from '../convert/useConvert';
+import { focusOf, WEEK_CONVERT } from '../domain/plan';
+import { PlanCard, type PlanCopy } from './PlanCard';
+import { usePlan } from './usePlan';
 import { ImportScreen, SignInScreen } from './ImportScreen';
 import { SourceProvider } from '../source/SourceContext';
 import { useGameSource } from '../source/useGameSource';
@@ -105,6 +106,10 @@ function Home({ onForget, syncing, synced, syncError }: { onForget: () => void; 
   const newGames = newGamesWait({ gamesToSettle: openToday, errorsToSee: errors.length });
   const check = !judging && (waiting > 0 || errors.length > 0) ? checkLabel({ toSettle: waiting, errors: errors.length }) : null;
   const [first] = diagnosis.weakPoints;
+  const today = todayIso();
+  const plan = usePlan(diagnosis, review.state, worked, today);
+  const focusPoint = plan ? diagnosis.weakPoints.find((weakPoint) => focusOf(weakPoint) === plan.plan.focus) : undefined;
+  const copy = focusPoint ? planCopy(focusPoint, table, pathOf('convert'), workOn) : null;
 
   return (
     <>
@@ -124,8 +129,15 @@ function Home({ onForget, syncing, synced, syncError }: { onForget: () => void; 
         {newGames && <NewGamesBanner games={dayGames} check={check} href={checkHref} judging={judging} reading={reading} />}
 
         <div className="flex flex-col gap-4 lg:col-start-1">
-          {focus === 'weak' && first.kind === 'habit' && <WonLostCard diagnosis={diagnosis} table={table} day={todayIso()} />}
-          {focus === 'weak' && first.kind === 'opening' && (
+          {plan && copy && (
+            <PlanCard
+              plan={plan}
+              copy={copy}
+              convertToday={convertToday(diagnosis.slips, plan.convert, today).positions.length}
+              review={{ due, label: positions, href: pathOf('review') }}
+            />
+          )}
+          {!copy && focus === 'weak' && first.kind === 'opening' && (
             <Hero title="Weak point #1" facts="A weak opening: you score below your average on this line.">
               <PriorityList priorities={[first.priority]} table={table} href={workOn} workedOf={workedOf} lived={lived} />
             </Hero>
@@ -237,8 +249,26 @@ function PracticeRow({ href }: { href: (side: Side) => string }) {
   );
 }
 
-// Le nom d'une ouverture se lit sur ses premiers coups ; rejouer toute la partie n'en dirait pas plus.
-const OPENING_PLIES = 24;
+/** Ce que la carte du plan dit de son focus. */
+function planCopy(focus: WeakPoint, table: OpeningTable | null, convertHref: string, workOn: (priority: Priority) => string): PlanCopy {
+  if (focus.kind === 'habit') {
+    const { habit } = focus;
+    return {
+      title: 'Convert your won positions',
+      why: `You lose ${formatPercent(habit.player)} of them; players of your level ${formatPercent(habit.opponents)}, 2000+ ${formatPercent(LEVEL_2000.wonLost)}.`,
+      rule: 'once winning, for 5 moves list their checks, captures and threats before yours. Trade pieces.',
+      work: { label: `Convert ${WEEK_CONVERT} wins`, sub: '3 a day, from your own games', href: convertHref },
+    };
+  }
+  const { priority } = focus;
+  const name = openingName(table, shownLine(priority));
+  return {
+    title: `${name} as ${priority.side === 'w' ? 'White' : 'Black'}`,
+    why: `You score ${formatPercent(priority.score)} on this line over ${priority.games} games, ${formatPercent(priority.average)} on average.`,
+    work: { label: 'Work on this line', sub: 'prepare your answer in the tree', href: workOn(priority) },
+  };
+}
+
 const openingName = (table: OpeningTable | null, path: readonly string[]) => (table ? resolveOpening(replayLine(path).fens, table)?.name : undefined) ?? 'Unnamed line';
 
 function PriorityList({ priorities, table, href, workedOf, lived, action = 'Work on it' }: {
@@ -416,102 +446,6 @@ function NewGamesBanner({ games, check, href, judging, reading }: { games: reado
   );
 }
 
-function CompareBars({ rows, light }: { rows: readonly { label: string; value: number; you?: boolean }[]; light?: boolean }) {
-  const top = Math.max(...rows.map((row) => row.value), 0.01);
-  return (
-    <span className="flex flex-col gap-1.5">
-      {rows.map((row) => (
-        <span key={row.label} className="grid grid-cols-[7rem_1fr_3rem] items-center gap-2 text-[13px]">
-          <span className={row.you ? 'font-bold' : undefined}>{row.label}</span>
-          <span className="h-2 overflow-hidden rounded-full" style={{ background: light ? COLOURS.sand : 'oklch(1 0 0 / 0.15)' }}>
-            <motion.span className="block h-full rounded-full" style={{ background: row.you ? COLOURS.kumquat : light ? COLOURS.leafSoft : 'oklch(1 0 0 / 0.45)' }} initial={{ width: 0 }} animate={{ width: `${(row.value / top) * 100}%` }} transition={ZOOM} />
-          </span>
-          <span className="text-right font-bold tabular-nums">{formatPercent(row.value)}</span>
-        </span>
-      ))}
-    </span>
-  );
-}
-
-/** Le point faible n°1 quand c'est une habitude : les positions gagnées perdues, et une à rejouer. */
-function WonLostCard({ diagnosis, table, day }: { diagnosis: Diagnosis; table: OpeningTable | null; day: string }) {
-  const pathOf = useV2Path();
-  const { slips } = diagnosis;
-  const { state } = useConvert(day);
-  const today = useMemo(() => convertToday(slips, state, day), [slips, state, day]);
-  const converted = convertedCount(slips, state);
-  const [first] = diagnosis.weakPoints;
-  if (first?.kind !== 'habit') return null;
-  const { habit } = first;
-  const replay = diagnosis.wonLost;
-  return (
-    <motion.section initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={SPRING} className="flex gap-6 rounded-3xl p-5 lg:p-6" style={{ background: COLOURS.leaf, color: COLOURS.cream }}>
-      <span className="flex min-w-0 flex-1 flex-col gap-3">
-        <span className="flex flex-col gap-1">
-          <span className="text-[12px] font-bold uppercase tracking-[0.06em]" style={{ color: COLOURS.apricot }}>
-            Weak point #1
-          </span>
-          <h1 className="text-[26px] font-extrabold leading-tight tracking-[-0.02em] lg:text-[30px]">Converting won positions</h1>
-          <span className="text-[14px] opacity-90">
-            You held a won position (+3) in {habit.reached} of your last {diagnosis.analysed} serious games, and lost {formatPercent(habit.player)} of them.
-          </span>
-        </span>
-        <CompareBars
-          rows={[
-            { label: 'You', value: habit.player, you: true },
-            { label: 'Your opponents', value: habit.opponents },
-            { label: '2000+', value: LEVEL_2000.wonLost },
-          ]}
-        />
-        <span className="hidden text-[13px] opacity-75 lg:block">
-          Your opponents are players of your level, in the same games. Once winning, slow down: before each move, list their checks, captures and threats, and trade pieces.
-        </span>
-        <span className="text-[13px] opacity-85">
-          Goal: <strong>{formatPercent(LEVEL_2000.wonLost)}</strong>, the 2000 level
-          {diagnosis.recent !== null && (
-            <>
-              {' '}
-              · your last {TREND_GAMES} games: <strong>{formatPercent(diagnosis.recent)}</strong>
-            </>
-          )}
-        </span>
-        {slips.length > 0 && (
-          <span className="flex flex-col gap-2">
-            {today.positions.length ? (
-              <Link to={pathOf('convert')} className="self-start rounded-full px-5 py-2.5 text-[15px] font-bold focus-visible:outline-2" style={{ background: COLOURS.kumquat, color: COLOURS.leaf }}>
-                Convert {today.positions.length} {today.positions.length === 1 ? 'win' : 'wins'} →
-              </Link>
-            ) : (
-              <span role="status" className="text-[16px] font-bold" style={{ color: COLOURS.apricot }}>
-                {today.done ? '✓ Done for today' : '✓ Nothing to convert today'}
-              </span>
-            )}
-            <span className="text-[12px] opacity-75">
-              {today.positions.length ? 'Positions from your own games where you were winning: keep the win. ' : ''}
-              Converted so far: {converted} of {slips.length}.
-            </span>
-          </span>
-        )}
-        {replay && (
-          // Une partie d'il y a deux semaines ne revient pas toute seule : le jour, l'ouverture, le moment.
-          <span className="text-[12px] opacity-75">
-            Latest: your game of {formatShortDay(replay.game.playedAt)}, {openingName(table, replay.game.moves.slice(0, OPENING_PLIES))} as {replay.game.side === 'w' ? 'White' : 'Black'},
-            winning on move {Math.ceil(replay.path.length / 2)}, lost.{' '}
-            <a href={lichessGameAt(replay.game, replay.path.length)} target="_blank" rel="noreferrer" className="font-semibold underline underline-offset-4 focus-visible:outline-2">
-              Replay it on Lichess ↗
-            </a>
-          </span>
-        )}
-      </span>
-      {replay && (
-        <span className="hidden w-60 shrink-0 flex-col gap-2 lg:flex">
-          <WorkshopBoard path={replay.path} flipped={replay.game.side === 'b'} />
-        </span>
-      )}
-    </motion.section>
-  );
-}
-
 /** Les chiffres du joueur face à ses adversaires dans les mêmes parties ; le PC ajoute le niveau 2000. */
 function Numbers({ diagnosis }: { diagnosis: Diagnosis }) {
   const { serious, analysed, analysing, loaded, won, clock } = diagnosis;
@@ -540,6 +474,7 @@ function Numbers({ diagnosis }: { diagnosis: Diagnosis }) {
             lowerIsBetter
             waiting={!loaded ? 'reading…' : analysed < MIN_ANALYSED ? `${analysed} of ${MIN_ANALYSED} games analysed` : 'no won position yet'}
           />
+          <NumberTile label={`Won positions lost · last ${TREND_GAMES}`} value={diagnosis.recent} opponents={null} lowerIsBetter waiting="fewer than 10 won positions" />
           <NumberTile label="Clock left at move 30" value={clock.player.games ? clock.player.share : null} opponents={clock.opponents.games ? clock.opponents.share : null} waiting="no clocks in these games" />
         </div>
       )}

@@ -299,17 +299,24 @@ board and the full list.
   through a worked line says it. A serious game with a decisive error to look at is tagged "Decisive error · move
   34". The button counts what the Check will show, never the day's games (2026-12-09, `checkLabel` in `hero.ts`).
   While the engine still reads the day's serious games, the facts say so: the button counts only the errors found.
-- **Top card, "Weak point #1"** (`homeFocus`): the first of the one list of weak points (below). A habit is a path
-  (PMG 2026-12-20: "replay it on Lichess, ok, and now?"): the player's figure against their opponents in the same
-  games and the 2000 level, as bars; the goal and the trend, "Goal: 14 %, the 2000 level · your last 50 games: 18 %"
-  (`recentWonLost`, nothing under 10 won positions in those 50); then today's work, **"Convert 3 wins →"** (Screen 2b),
-  or "✓ Done for today" with "Converted so far: 5 of 27". Below, the latest game lost from a won position told in one
-  line so it comes back two weeks later, with "Replay it on Lichess ↗": the whole game opened at that move
-  (`domain/lichessLink.ts`: the Lichess game itself, a Chess.com game as its moves on `/analysis/pgn/…`). The PC adds
-  the board rule ("once winning, slow down…") and that position on a board. A weak opening keeps its "Work on it". No
-  weak point proven: "Review" → **"Start"** if due, else "Nothing to do now" → "Browse your repertoire".
+- **Top card, "Your plan"** (`domain/plan.ts`, `home/usePlan.ts`, `home/PlanCard.tsx`, PMG 2026-12-20, rule changed:
+  the card used to show weak point #1 with its bars and the latest game lost from a won position; that game now
+  lives in the drill, Screen 2b). The week's plan on weak point #1: "Your plan · week of 14 Dec", the focus ("Convert
+  your won positions", "Sicilian as Black") and why, in one line against the player's opponents and the 2000 level.
+  One button says what to do today, in this order: "Today: convert 3 wins →" (Screen 2b), "Today: work on this line
+  →", "Today: review N positions →" if due, else "✓ Done for today". Then the week, ticked from what Kumquat sees
+  itself, Monday to Sunday (UTC): **3 serious games** played, **each checked** (a cause named, or no decisive error),
+  **9 wins converted** (or the focus line worked), **one review**. Phone: a list with ticks; PC: 4 tiles. A habit adds
+  its rule at the board ("At the board: once winning, …"), beside the title on PC, under the items on the phone.
+  **Checkpoint**, counted in games, not weeks: "Checkpoint · 6 of 15 serious games", "Goal: lose ≤ 36 % of won
+  positions · start 41 %" (the baseline minus 5 points, never under the 2000 level); measured only once the 15
+  serious games since the plan started hold 10 won positions. Passed, the next plan starts on weak point #1 again,
+  from the new figure. The plan stays while its focus is still a weak point; it is stored under `plan`. A weak opening
+  as focus has no checkpoint yet (its score moves too slowly). No weak point proven: "Review" → **"Start"** if due,
+  else "Nothing to do now" → "Browse your repertoire".
 - **Your numbers**: "last 200 serious games · 142 analysed", then a tile per habit measured: "Won positions lost
-  22 % · opponents 12 %", "Clock left at move 30 36 % · opponents 60 %"; the PC adds "2000+ 14 %" where the reference
+  22 % · opponents 12 %", "Clock left at move 30 36 % · opponents 60 %", "Won positions lost · last 50" (`recentWonLost`, nothing under 10 won
+  positions in those 50: the trend that says the work pays); the PC adds "2000+ 14 %" where the reference
   compares (not the clock: 10+0 only). Under 30 serious games, a line says how many are needed.
 - **Rows** (right column on PC): "To settle", "No longer played", "Review · 15 positions", "Worked openings", "Gaps",
   "Practice".
