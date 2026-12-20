@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef } from 'react';
 import { gamesToDecide, liveGames } from '../checks/decisions';
 import { useIgnoredChecks } from '../checks/useIgnoredChecks';
-import type { Addition } from '../domain/addition';
+import { habitAddition } from '../domain/addition';
 import { gamesOfLastMonths } from '../domain/period';
 import { gamesUntil } from '../domain/replay';
 import { useRepertoires } from '../replay/useRepertoires';
@@ -32,7 +32,7 @@ export function useReplayedSession() {
       adopted.map((step) => ({
         step,
         key: `${step.key} ${step.games.map((checked) => checked.id).join(',')}`,
-        addition: { side: step.side, addedAt: replay.day, moves: [{ position: step.games[0].check.position, san: step.played, source: 'habit' }] } satisfies Addition,
+        addition: habitAddition(step.side, replay.day, step.games[0].check.position, step.played),
       })),
     [adopted, replay.day],
   );

@@ -1,6 +1,8 @@
 import { Chess } from 'chess.js';
 import type { Evaluation } from '../domain/diagnosis';
 import { judgeMove, type Judgement } from '../domain/judgement';
+import type { OpeningNode } from '../domain/openingTree';
+import { scoreRate } from '../domain/performance';
 import type { SessionStep } from './steps';
 
 /** Ce que le moteur dit du coup joué face au meilleur coup du répertoire ; `cp` du point de vue du joueur. */
@@ -67,4 +69,21 @@ export function settleSteps(
     adopted: judging ? [] : judged.filter(isAdopted),
     judging,
   };
+}
+
+// Un écart de score sur moins de parties ne dit rien : on ne recommande pas sur du bruit.
+export const MIN_GAMES_TO_COMPARE = 5;
+const CLEARLY_BETTER = 0.05;
+
+/**
+ * Sans avis du moteur, le coup à garder d'un écart du joueur : celui qui score nettement mieux que l'autre sur
+ * les 12 derniers mois, quand chacun a assez de parties pour le dire. `here` est la position dans l'arbre récent.
+ */
+export function betterScoringMove(step: Pick<SessionStep, 'played' | 'planned'>, here: OpeningNode | undefined): string | undefined {
+  const scored = [step.played, ...step.planned]
+    .map((san) => ({ san, node: here?.children.find((child) => child.san === san) }))
+    .filter((entry): entry is { san: string; node: OpeningNode } => entry.node !== undefined && entry.node.games >= MIN_GAMES_TO_COMPARE)
+    .sort((a, b) => scoreRate(b.node) - scoreRate(a.node));
+  if (scored.length < 2) return undefined;
+  return scoreRate(scored[0].node) - scoreRate(scored[1].node) >= CLEARLY_BETTER ? scored[0].san : undefined;
 }

@@ -1,6 +1,6 @@
 import { useEffect, useEffectEvent, useMemo, useRef, useState } from 'react';
 import { originOf } from '../checks/useBuilder';
-import type { Addition } from '../domain/addition';
+import { habitAddition, type Addition } from '../domain/addition';
 import { figurineMove } from '../domain/notation';
 import type { Side } from '../domain/playedGame';
 import { checkQueue, recallOf, type RecallVerdict, type SessionStep } from '../session/steps';
@@ -133,7 +133,7 @@ export function useCheckSession({
   const actions: StepActions = {
     onAdd: (step) => {
       const played = figurineMove(step.played, step.path.length + 1);
-      const addition: Addition = { side: step.side, addedAt: day, moves: [{ position: step.games[0].check.position, san: step.played, source: 'habit' }] };
+      const addition = habitAddition(step.side, day, step.games[0].check.position, step.played);
       pin([[...step.path, step.played].join(' ')]);
       settle(step, addition, `${played} added to your repertoire`);
     },

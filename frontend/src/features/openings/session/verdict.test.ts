@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import type { Evaluation } from '../domain/diagnosis';
 import type { SessionStep } from './steps';
-import { isAdopted, isSound, judgeStep, settleSteps, verdictFens } from './verdict';
+import type { OpeningNode } from '../domain/openingTree';
+import { betterScoringMove, isAdopted, isSound, judgeStep, settleSteps, verdictFens } from './verdict';
 
 const step = (side: 'w' | 'b', path: string[], played: string, planned: string[], games = 1): SessionStep => ({
   key: `${side} ${path.join(' ')} ${played}`,
@@ -100,5 +101,19 @@ describe('settleSteps', () => {
 
   it('shows every move of the player when no engine will answer', () => {
     expect(keys(settleSteps([blunder, soundOnce], new Map(), true).steps)).toEqual(['f6', 'Nf6']);
+  });
+});
+
+describe('betterScoringMove', () => {
+  const move = (san: string, games: number, rate: number): OpeningNode => ({ san, games, score: games * rate, children: [] });
+  const here = (...children: OpeningNode[]): OpeningNode => ({ san: 'e5', games: 100, score: 50, children });
+
+  it('without the engine, keeps the move that scores clearly better once both have enough games', () => {
+    expect(betterScoringMove({ played: 'Bc4', planned: ['Nf3'] }, here(move('Bc4', 6, 0.4), move('Nf3', 20, 0.6)))).toBe('Nf3');
+    expect(betterScoringMove({ played: 'Bc4', planned: ['Nf3'] }, here(move('Bc4', 6, 0.62), move('Nf3', 20, 0.6)))).toBeUndefined();
+  });
+
+  it('recommends nothing on a move played fewer than five times, however well it scores', () => {
+    expect(betterScoringMove({ played: 'Bc4', planned: ['Nf3'] }, here(move('Bc4', 4, 1), move('Nf3', 20, 0.4)))).toBeUndefined();
   });
 });
