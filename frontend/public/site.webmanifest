@@ -1,19 +1,16 @@
 {
-  "name": "TreeChess",
-  "short_name": "TreeChess",
-  "icons": [
-    {
-      "src": "/android-chrome-192x192.png",
-      "sizes": "192x192",
-      "type": "image/png"
-    },
-    {
-      "src": "/android-chrome-512x512.png",
-      "sizes": "512x512",
-      "type": "image/png"
-    }
-  ],
+  "id": "/v2/home",
+  "name": "Kumquat",
+  "short_name": "Kumquat",
+  "description": "Chess repertoire builder & trainer",
+  "start_url": "/v2/home",
+  "scope": "/",
+  "display": "standalone",
   "theme_color": "#e67e22",
   "background_color": "#fffbf5",
-  "display": "standalone"
+  "icons": [
+    { "src": "/android-chrome-192x192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/android-chrome-512x512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/maskable-512x512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
 }
