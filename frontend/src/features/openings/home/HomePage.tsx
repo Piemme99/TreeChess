@@ -1,26 +1,20 @@
 import { MotionConfig, motion } from 'framer-motion';
 import { useMemo, useState, type ReactNode } from 'react';
 import { Link } from 'react-router';
-import { useOpeningTable } from '../../../shared/hooks/useOpeningName';
-import { resolveOpening, type OpeningTable } from '../../../shared/utils/openings';
+import type { OpeningTable } from '../../../shared/utils/openings';
 import type { CheckedGame } from '../checks/checkedGame';
 import { formatPercent } from '../flame/format';
 import { JUDGEMENT_MARK } from '../domain/judgement';
 import { figurineLine, figurineMove } from '../domain/notation';
 import type { PlayedGame, Side } from '../domain/playedGame';
 import { shownLine, type Priority } from '../domain/priorities';
-import { openingTrees, weakOpenings } from '../domain/weakOpenings';
 import { adherence, isThrough, type Adherence } from '../domain/worked';
-import { replayLine } from '../position/replay';
 import { useGaps } from '../gaps/useGaps';
 import { formatShortDay } from '../replay/formatDay';
-import { useWorkedLines, type WorkedLine } from '../replay/useWorkedLines';
-import { useReview } from '../review/useReview';
+import type { WorkedLine } from '../replay/useWorkedLines';
 import { sessionPositions } from '../domain/review';
 import type { SessionStep } from '../session/steps';
-import { useReplayedSession } from '../session/useReplayedSession';
 import { PageHeader } from '../workshop/PageHeader';
-import { useV2Path } from '../workshop/routes';
 import { COLOURS, FONT_FAMILY, raised, REPERTOIRE, SPRING, tile, ZOOM } from '../workshop/theme';
 import { Toast } from '../workshop/Toast';
 import { useToast } from '../workshop/useToast';
@@ -29,13 +23,10 @@ import { dayTally, openingOutcome, type OpeningOutcome } from './dayGames';
 import type { ErrorStep } from '../checks/errorSteps';
 import { useOpenErrors } from '../checks/useErrorSession';
 import { checkLabel, homeFocus, newGamesWait } from './hero';
-import { useDiagnosis, type Diagnosis } from './useDiagnosis';
-import { LEVEL_2000, MIN_ANALYSED, type WeakPoint } from '../domain/habits';
-import { convertToday, TREND_GAMES } from '../domain/convert';
-import { todayIso } from '../convert/useConvert';
-import { focusOf, WEEK_CONVERT } from '../domain/plan';
-import { PlanCard, type PlanCopy } from './PlanCard';
-import { usePlan } from './usePlan';
+import { convertToday } from '../domain/convert';
+import { PlanCard } from './PlanCard';
+import { focusFigures, openingName, planCopy } from './focusCopy';
+import { useTraining } from './useTraining';
 import { ImportScreen, SignInScreen } from './ImportScreen';
 import { SourceProvider } from '../source/SourceContext';
 import { useGameSource } from '../source/useGameSource';
@@ -63,13 +54,9 @@ export function HomePage() {
 }
 
 function Home({ onForget, syncing, synced, syncError }: { onForget: () => void; syncing: boolean; synced: number; syncError?: string }) {
-  const pathOf = useV2Path();
-  const { source, replay, known, recent, lived, repertoires, reviewed, stopped, steps, deviations, judging, forgetIgnored, forgetAdditions } = useReplayedSession();
-  const review = useReview(source.games, reviewed, lived, replay.today, source.start);
-  const { worked, clear: forgetWorked } = useWorkedLines();
-  const table = useOpeningTable();
-  const trees = useMemo(() => openingTrees(known, recent), [known, recent]);
-  const { toWork, treated } = useMemo(() => weakOpenings(trees, worked, known), [trees, worked, known]);
+  const { pathOf, session: replayed, review, workedLines, table, toWork, treated, diagnosis, today, plan, workOn } = useTraining();
+  const { replay, lived, repertoires, stopped, steps, deviations, judging, forgetIgnored, forgetAdditions } = replayed;
+  const { worked, clear: forgetWorked } = workedLines;
   const gaps = useGaps(repertoires);
   const { toast, close } = useToast();
 
@@ -83,7 +70,6 @@ function Home({ onForget, syncing, synced, syncError }: { onForget: () => void; 
   });
 
   const tree = pathOf('tree');
-  const workOn = (priority: Priority) => `${tree}?task=weak&side=${priority.side}&line=${encodeURIComponent(shownLine(priority).join(' '))}`;
   const checkHref = `${tree}?task=check`;
   const dayGames = useMemo(() => (replay.index ? lived.filter(({ game }) => game.playedAt === replay.day) : []), [lived, replay.index, replay.day]);
   const stepIn = (list: readonly SessionStep[]) => (checked: CheckedGame) => list.find((step) => step.games.some((game) => game.id === checked.id));
@@ -100,14 +86,10 @@ function Home({ onForget, syncing, synced, syncError }: { onForget: () => void; 
   const repertoireKnown = `${formatPercent(review.known)} of your repertoire known`;
   const workedOf = (priority: { side: Side; path: readonly string[] }) => worked.find((line) => line.side === priority.side && line.path.join(' ') === priority.path.join(' '));
 
-  const recentGames = recent.length;
-  const diagnosis = useDiagnosis(toWork, recentGames);
   const focus = homeFocus({ weakPoints: diagnosis.weakPoints.length, linesDue: due });
   const newGames = newGamesWait({ gamesToSettle: openToday, errorsToSee: errors.length });
   const check = !judging && (waiting > 0 || errors.length > 0) ? checkLabel({ toSettle: waiting, errors: errors.length }) : null;
   const [first] = diagnosis.weakPoints;
-  const today = todayIso();
-  const plan = usePlan(diagnosis, review.answered, worked, today);
   const focusPoint = plan ? focusFigures(plan.plan.focus, diagnosis, [...toWork, ...treated]) : null;
   const copy = focusPoint ? planCopy(focusPoint, table, pathOf('convert'), workOn) : null;
 
@@ -135,6 +117,7 @@ function Home({ onForget, syncing, synced, syncError }: { onForget: () => void; 
               copy={copy}
               convertToday={convertToday(diagnosis.slips, plan.convert, today).positions.length}
               review={{ due, label: positions, href: pathOf('review') }}
+              roadmap={pathOf('roadmap')}
             />
           )}
           {!copy && focus === 'weak' && first.kind === 'opening' && (
@@ -152,7 +135,6 @@ function Home({ onForget, syncing, synced, syncError }: { onForget: () => void; 
               <Action to={tree}>Browse your repertoire</Action>
             </Hero>
           )}
-          <Numbers diagnosis={diagnosis} />
         </div>
 
         <div className="flex flex-col gap-4 lg:col-start-2">
@@ -182,7 +164,6 @@ function Home({ onForget, syncing, synced, syncError }: { onForget: () => void; 
             )}
             <PracticeRow href={(side) => `${pathOf('practice')}?side=${side}`} />
           </ul>
-          {diagnosis.weakPoints.length > 0 && <WeakPoints points={diagnosis.weakPoints} table={table} href={workOn} />}
         </div>
       </main>
       <Toast toast={toast} onClose={close} />
@@ -248,44 +229,6 @@ function PracticeRow({ href }: { href: (side: Side) => string }) {
     </li>
   );
 }
-
-/** Ce que la carte du plan dit de son focus. */
-type FocusFigures = { kind: 'habit'; player: number; opponents: number } | { kind: 'opening'; priority: Priority };
-
-/**
- * Les chiffres du focus, même quand il n'est plus un point faible : une habitude tenue jusqu'à son point d'étape, une
- * ouverture travaillée cette semaine.
- */
-function focusFigures(focus: string, diagnosis: Diagnosis, openings: readonly Priority[]): FocusFigures | null {
-  if (focus === 'won-lost') {
-    const { won } = diagnosis;
-    if (!won || !won.player.reached || !won.opponents.reached) return null;
-    return { kind: 'habit', player: won.player.lost / won.player.reached, opponents: won.opponents.lost / won.opponents.reached };
-  }
-  const priority = openings.find((line) => focusOf({ kind: 'opening', priority: line, per100: 0 }) === focus);
-  return priority ? { kind: 'opening', priority } : null;
-}
-
-function planCopy(focus: FocusFigures, table: OpeningTable | null, convertHref: string, workOn: (priority: Priority) => string): PlanCopy {
-  if (focus.kind === 'habit') {
-    const habit = focus;
-    return {
-      title: 'Convert your won positions',
-      why: `You lose ${formatPercent(habit.player)} of them; players of your level ${formatPercent(habit.opponents)}, 2000+ ${formatPercent(LEVEL_2000.wonLost)}.`,
-      rule: 'once winning, for 5 moves list their checks, captures and threats before yours. Trade pieces.',
-      work: { label: `Convert ${WEEK_CONVERT} wins`, sub: '3 a day, from your own games', href: convertHref },
-    };
-  }
-  const { priority } = focus;
-  const name = openingName(table, shownLine(priority));
-  return {
-    title: `${name} as ${priority.side === 'w' ? 'White' : 'Black'}`,
-    why: `You score ${formatPercent(priority.score)} on this line over ${priority.games} games, ${formatPercent(priority.average)} on average.`,
-    work: { label: 'Work on this line', sub: 'prepare your answer in the tree', href: workOn(priority) },
-  };
-}
-
-const openingName = (table: OpeningTable | null, path: readonly string[]) => (table ? resolveOpening(replayLine(path).fens, table)?.name : undefined) ?? 'Unnamed line';
 
 function PriorityList({ priorities, table, href, workedOf, lived, action = 'Work on it' }: {
   priorities: readonly Priority[];
@@ -458,116 +401,6 @@ function NewGamesBanner({ games, check, href, judging, reading }: { games: reado
           {check.replace(/^Check /, 'Check · ')}
         </Link>
       )}
-    </section>
-  );
-}
-
-/** Les chiffres du joueur face à ses adversaires dans les mêmes parties ; le PC ajoute le niveau 2000. */
-function Numbers({ diagnosis }: { diagnosis: Diagnosis }) {
-  const { serious, analysed, analysing, loaded, won, clock } = diagnosis;
-  // La démo n'a pas de parties entières : rien à dire.
-  if (!serious) return null;
-  const reading = analysing && analysed < serious ? ` · ${analysed} analysed` : '';
-  return (
-    <section className="flex flex-col gap-2">
-      <h2 className="flex flex-wrap items-baseline gap-x-2 px-1 text-[17px] font-extrabold">
-        <span className="shrink-0">Your numbers</span>
-        <span className="text-[13px] font-medium" style={{ color: COLOURS.leafSoft }}>
-          last {serious} serious games{reading}
-        </span>
-      </h2>
-      {!clock ? (
-        <p className="px-1 text-[14px]" style={{ color: COLOURS.leafSoft }}>
-          Your numbers come with {MIN_ANALYSED} serious games (10 minutes or more): {serious} so far.
-        </p>
-      ) : (
-        <div className="grid grid-cols-2 gap-2 lg:grid-cols-4">
-          <NumberTile
-            label="Won positions lost"
-            value={won && won.player.reached ? won.player.lost / won.player.reached : null}
-            opponents={won && won.opponents.reached ? won.opponents.lost / won.opponents.reached : null}
-            level={LEVEL_2000.wonLost}
-            lowerIsBetter
-            waiting={!loaded ? 'reading…' : analysed < MIN_ANALYSED ? `${analysed} of ${MIN_ANALYSED} games analysed` : 'no won position yet'}
-          />
-          <NumberTile label={`Won positions lost · last ${TREND_GAMES}`} value={diagnosis.recent} opponents={null} lowerIsBetter waiting="fewer than 10 won positions" />
-          <NumberTile label="Clock left at move 30" value={clock.player.games ? clock.player.share : null} opponents={clock.opponents.games ? clock.opponents.share : null} waiting="no clocks in these games" />
-        </div>
-      )}
-    </section>
-  );
-}
-
-function NumberTile({ label, value, opponents, level, lowerIsBetter, waiting }: { label: string; value: number | null; opponents: number | null; level?: number; lowerIsBetter?: boolean; waiting: string }) {
-  const worse = value !== null && opponents !== null && (lowerIsBetter ? value > opponents : value < opponents);
-  return (
-    <div className="flex flex-col gap-1 rounded-2xl px-3.5 py-3" style={tile(COLOURS.paper)}>
-      <span className="min-h-9 text-[13px] font-semibold leading-tight" style={{ color: COLOURS.leafSoft }}>
-        {label}
-      </span>
-      {value === null ? (
-        <span className="text-[13px]" style={{ color: COLOURS.leafSoft }}>
-          {waiting}
-        </span>
-      ) : (
-        <>
-          <span className="text-[26px] font-extrabold leading-none tracking-[-0.02em] tabular-nums" style={{ color: worse ? COLOURS.terracotta : undefined }}>
-            {formatPercent(value)}
-          </span>
-          {opponents !== null && (
-            <span className="text-[12px]" style={{ color: COLOURS.leafSoft }}>
-              opponents {formatPercent(opponents)}
-              {level !== undefined && <span className="hidden lg:inline"> · 2000+ {formatPercent(level)}</span>}
-            </span>
-          )}
-        </>
-      )}
-    </div>
-  );
-}
-
-const HABIT_NAME: Record<Extract<WeakPoint, { kind: 'habit' }>['habit']['kind'], string> = { 'won-lost': 'Converting won positions' };
-
-/** Tous les points faibles, rangés par points à gagner : une ligne qui s'ouvre sur téléphone, la liste sur PC. */
-function WeakPoints({ points, table, href }: { points: readonly WeakPoint[]; table: OpeningTable | null; href: (priority: Priority) => string }) {
-  const [open, setOpen] = useState(false);
-  const heaviest = Math.max(...points.map((point) => point.per100));
-  return (
-    <section className="flex flex-col rounded-2xl" style={tile(COLOURS.paper)}>
-      <button type="button" aria-expanded={open} onClick={() => setOpen(!open)} className="flex min-h-12 items-center gap-3 px-4 text-left text-[15px] focus-visible:outline-2 lg:hidden">
-        <span className="font-bold">Where your points go</span>
-        <span className="ml-auto" style={{ color: COLOURS.leafSoft }}>
-          {points.length} weak {points.length === 1 ? 'point' : 'points'}
-        </span>
-        <span aria-hidden="true">{open ? '▴' : '▾'}</span>
-      </button>
-      <h2 className="hidden px-4 pt-3.5 text-[17px] font-extrabold lg:block">Where your points go</h2>
-      <ol className={`${open ? 'flex' : 'hidden'} flex-col px-4 pb-2 lg:flex`}>
-        {points.map((point, index) => {
-          const [name, detail] =
-            point.kind === 'habit'
-              ? [HABIT_NAME[point.habit.kind], `lost ${formatPercent(point.habit.player)} · opponents ${formatPercent(point.habit.opponents)}`]
-              : [openingName(table, shownLine(point.priority)), `${point.priority.side === 'w' ? 'White' : 'Black'} · ${point.priority.games} games · ${formatPercent(point.priority.score)} (avg ${formatPercent(point.priority.average)})`];
-          return (
-            <li key={point.kind === 'habit' ? point.habit.kind : `${point.priority.side} ${point.priority.path.join(' ')}`} className="flex flex-col gap-1 py-2.5" style={{ borderTop: index ? `1px solid ${COLOURS.sand}` : undefined }}>
-              <span className="flex items-baseline gap-2">
-                <span className="min-w-0 text-[14px] font-bold leading-tight">{name}</span>
-                {point.kind === 'opening' && (
-                  <Link to={href(point.priority)} className="ml-auto shrink-0 text-[13px] font-bold underline-offset-2 hover:underline">
-                    Work on it
-                  </Link>
-                )}
-              </span>
-              <span className="text-[12px]" style={{ color: COLOURS.leafSoft }}>
-                {detail}
-              </span>
-              <span className="h-1.5 overflow-hidden rounded-full" style={{ background: COLOURS.sand }}>
-                <span className="block h-full rounded-full" style={{ background: COLOURS.terracotta, width: `${(point.per100 / heaviest) * 100}%` }} />
-              </span>
-            </li>
-          );
-        })}
-      </ol>
     </section>
   );
 }

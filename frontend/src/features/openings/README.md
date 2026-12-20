@@ -264,8 +264,8 @@ Challenged once by a fresh reviewer before the POC: Today was four doors (the ro
 competed with Today on the first day, the review quizzed moves played 2 000 times, the games card counted
 games while the session counts positions. Fixed below.
 
-**Navigation: two places, three tasks** (the weak points live on Home since 2026-12-20: see "Beyond the opening" §4; target path, `docs/flow/target.html`, PMG 2026-11-17). Two tabs on
-every screen: **Home** says what waits, **Repertoire** is the tree, to browse and extend. Three tasks start from
+**Navigation: three places, three tasks** (the Roadmap since 2026-12-20: see "Beyond the opening" §4; target path, `docs/flow/target.html`, PMG 2026-11-17). Three tabs on
+every screen: **Home** says what waits, **Roadmap** where the work leads, **Repertoire** is the tree, to browse and extend. Three tasks start from
 Home and take the whole screen: **Check**, **Weak opening**, **Review**. A task shows a dark bar (✕ back to Home,
 its name, "2 of 5") and always ends on a summary with "Back to Home". Repertoire starts no task: a position with
 something to settle shows its card in place. The demo replay lives in the header's ⋯ menu. Games is dev-only;
@@ -317,14 +317,10 @@ board and the full list.
   week it started (worked, it leaves the weak points and the plan moves on on Monday). Stored under `plan`. A weak opening
   as focus has no checkpoint yet (its score moves too slowly). No weak point proven: "Review" → **"Start"** if due,
   else "Nothing to do now" → "Browse your repertoire".
-- **Your numbers**: "last 200 serious games · 142 analysed", then a tile per habit measured: "Won positions lost
-  22 % · opponents 12 %", "Clock left at move 30 36 % · opponents 60 %", "Won positions lost · last 50" (`recentWonLost`, nothing under 10 won
-  positions in those 50: the trend that says the work pays); the PC adds "2000+ 14 %" where the reference
-  compares (not the clock: 10+0 only). Under 30 serious games, a line says how many are needed.
 - **Rows** (right column on PC): "To settle", "No longer played", "Review · 15 positions", "Worked openings", "Gaps",
   "Practice".
-- **Where your points go**: every weak point, habits and weak openings, ranked by points to gain per 100 games, each
-  with its impact bar and, for an opening, "Work on it". One row that opens on the phone, the full list on the PC.
+- Under the plan, "Step 2 on your roadmap · 3 weeks held →" opens the Roadmap. Your numbers and Where your points go
+  moved there (2026-12-20).
 
 **Habits measured so far** (`domain/habits.ts`), on the last 200 serious games with an analysis, against the
 player's opponents in the same games:
@@ -359,6 +355,27 @@ game on Lichess. A Leitner card per game (`convert` in the player's state, the b
 it comes back tomorrow; kept the first time, a week later, so it does not push the new ones out. A phone without an
 engine cannot judge a move other than the engine's: that answer does not count. The end: "2 of 3 wins kept", "Wins converted: 5 of 27" (last answer kept the win). Rejected
 for now: playing the ending out against Stockfish in the app (twice the work, hard to judge fairly).
+
+### Screen 2c — Roadmap (`roadmap/`, `domain/roadmap.ts`, PMG 2026-12-20)
+
+**The tab where the player sees themselves move forward**: Home says what to do this week, the Roadmap where it
+leads. Same blocks on phone and PC; the PC puts the curve and the numbers in the right column.
+
+- **The road to 2000**: the rating of the moment ("About 1672 on Lichess, your recent games", `playerRating`), the
+  milestones up to 2000 (every hundred above it, `milestones`), weeks held and steps done.
+- **The steps, as a line**: the plans finished (✓ checkpoint passed, or "moved on"; dates; "lost 41 % → 33 %"), the
+  plan in progress (its checkpoint bar, "This week's plan →" back to Home), then the other weak points ranked, faded,
+  with "≈ 1.2 points per 100 games" and, for an opening, "Work on it now". A finished plan is stored when it gives way
+  to the next (`closePlan`); a week is held once all its commitments are done, counted once (`holdWeek`); both under
+  `plan-history`.
+- **Won positions lost, per 25 serious games** (`wonLostCurve`): one point per full block of 25 analysed serious
+  games with at least 10 won positions, oldest first, with the 2000 level and the checkpoint goal as dashed lines.
+  Under two points, a line says the curve comes with 50 analysed serious games.
+- **Your numbers** (moved from Home): "last 200 serious games · 142 analysed", then a tile per habit measured: "Won positions lost
+  22 % · opponents 12 %", "Clock left at move 30 36 % · opponents 60 %", "Won positions lost · last 50" (`recentWonLost`, nothing under 10 won
+  positions in those 50: the trend that says the work pays); the PC adds "2000+ 14 %" where the reference
+  compares (not the clock: 10+0 only). Under 30 serious games, a line says how many are needed.
+- **Where your points go** is the steps line above: the list on Home is gone.
 
 ### Screen 3 — Check (use 2)
 
@@ -636,11 +653,11 @@ that matters least to him. Research synthesis: `docs/road-to-2000.md`.
    ranked by **points to gain per 100 games**. Rejected: two lists (openings / the rest), which cannot be compared
    and keep the opening as the showcase. To verify on PMG's games while writing the PRD: the order of magnitude of
    a habit's points to gain against a weak opening's.
-4. **Two tabs: Home · Repertoire; the weak points live on Home** (PMG, 2026-12-20, rule changed: the grill chose a
-   third tab, Progress, and Home "what waits now"; opening Home, PMG did not know what to work on). Home's top card
-   is the heaviest weak point; what waits is a banner and rows. Rejected: a Progress tab (where you stand, one tap
-   away from where you land); a Games tab (a library helps less than "where am I", and each game opens from its
-   check).
+4. **Three tabs: Home · Roadmap · Repertoire** (PMG, 2026-12-20, rule changed twice: the grill chose a third tab,
+   Progress; then two tabs with the weak points on Home, because opening Home PMG did not know what to work on; then,
+   once Home carried the weekly plan, "a Roadmap tab where we see ourselves move forward"). Home's top card is this
+   week's plan on weak point #1; the Roadmap shows the steps done, the one in progress, the next ones and the curve.
+   Rejected: a Games tab (a library helps less than "where am I", and each game opens from its check).
 5. **The weekly plan lives on Home** (2026-12-20, was Progress), as one row ("Week: 2/3 serious games reviewed"), the top
    card stays the heaviest weak point. **The plan counts only what Kumquat sees itself**: serious games imported, their checks,
    decisive errors replayed. Work done elsewhere (Lichess puzzle themes, converting against Stockfish) is a

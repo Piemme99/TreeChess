@@ -194,6 +194,13 @@ plan starts afresh on Monday. Its **checkpoint** comes after 15 serious games, n
 number of weeks: the focus figure is measured again on those games, and once
 passed the next plan starts from the new figure.
 
+### Roadmap
+
+The road of [weekly plans](#weekly-plan): the plans finished, each with its
+checkpoint passed or not, the one in progress, the next
+[weak points](#weak-point) in order, and the weeks held (every commitment of the
+week done). It says where the week's work leads, not what to do today.
+
 ### Addition
 
 Moves the player adds to their [repertoire](#repertoire) by playing them on the
