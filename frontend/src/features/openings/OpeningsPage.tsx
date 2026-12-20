@@ -3,13 +3,10 @@ import { useEffect, useMemo, useState } from 'react';
 import type { Side } from './domain/playedGame';
 import type { Priority } from './domain/priorities';
 import { repertoireLines } from './domain/repertoire';
-import { gamesUntil } from './domain/replay';
 import { FlameTiles } from './flame/FlameTiles';
 import { BoardPanel } from './position/BoardPanel';
 import { PriorityTickets } from './priorities/PriorityTickets';
-import { useSource } from './source/useSource';
-import { useRepertoires } from './replay/useRepertoires';
-import { useReplayDay } from './replay/useReplayDay';
+import { useReplayedGames } from './replay/useReplayedGames';
 import { useWorkedLines } from './replay/useWorkedLines';
 import { openingTrees, weakOpenings } from './domain/weakOpenings';
 import { PageHeader } from './workshop/PageHeader';
@@ -32,13 +29,10 @@ export function OpeningsPage() {
   const [focusPath, setFocusPath] = useState<readonly string[]>([]);
   const [pointed, setPointed] = useState<Line | null>(null);
 
-  const source = useSource();
-  const replay = useReplayDay(source.games, source.firstDay, source.replay);
-  const knownGames = useMemo(() => gamesUntil(source.games, replay.day), [source.games, replay.day]);
-  const openings = useMemo(() => openingTrees(knownGames, replay.day), [knownGames, replay.day]);
+  const { replay, known: knownGames, recent, repertoires } = useReplayedGames();
+  const openings = useMemo(() => openingTrees(knownGames, recent), [knownGames, recent]);
   const { history: trees, recent: recentTrees } = openings;
   const { worked } = useWorkedLines();
-  const { repertoires } = useRepertoires(source.games, source.start);
   const coveredLines = useMemo(() => repertoireLines(repertoires[side], recentTrees[side]), [repertoires, recentTrees, side]);
   const priorities = useMemo(() => weakOpenings(openings, worked, knownGames).toWork, [openings, worked, knownGames]);
 

@@ -1,5 +1,6 @@
 import { useMemo } from 'react';
 import type { PlayedGame, Side } from '../domain/playedGame';
+import { recentGames } from '../domain/period';
 import { openingTrees, weakOpenings } from '../domain/weakOpenings';
 import type { WorkedLine } from '../replay/useWorkedLines';
 import type { SessionStep } from '../session/steps';
@@ -20,7 +21,7 @@ export function useRepertoireMaps(
   worked: readonly WorkedLine[],
 ) {
   return useMemo(() => {
-    const trees = openingTrees(known, day);
+    const trees = openingTrees(known, recentGames(known, day));
     const { recent } = trees;
     // Les travaillées restent sur la carte après les cinq à faire : « Open » y amène encore.
     const { toWork, treated } = weakOpenings(trees, worked, known);

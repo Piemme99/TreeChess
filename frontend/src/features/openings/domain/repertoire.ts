@@ -1,6 +1,6 @@
 import { Chess } from 'chess.js';
 import { buildOpeningTree, isPlayerMove, type OpeningNode, type OpeningTree } from './openingTree';
-import { gamesOfLastMonths } from './period';
+import { recentGames } from './period';
 import type { PlayedGame, Side } from './playedGame';
 import type { MoveSource } from './preparation';
 
@@ -17,7 +17,6 @@ export interface Repertoire {
   moves: ReadonlyMap<string, readonly RepertoireMove[]>;
 }
 
-const HABIT_MONTHS = 12;
 // Un coup du joueur est un choix : il faut qu'il pèse. Un coup adverse se subit : il suffit qu'il revienne.
 const MIN_SHARE = 0.2;
 const MIN_GAMES = 5;
@@ -35,7 +34,7 @@ const fenAfter = (fen: string, san: string) => {
 };
 
 export function createRepertoire(games: readonly PlayedGame[], side: Side, today: string): Repertoire {
-  const habits = gamesOfLastMonths(games, HABIT_MONTHS, new Date(today)).filter((game) => game.playedAt < today);
+  const habits = recentGames(games, today).filter((game) => game.playedAt < today);
   const moves = new Map<string, RepertoireMove[]>();
 
   const walk = (node: OpeningNode, fen: string, ply: number) => {

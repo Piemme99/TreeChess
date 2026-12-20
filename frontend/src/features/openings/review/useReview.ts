@@ -1,7 +1,7 @@
 import { startTransition, useCallback, useEffect, useMemo, useState } from 'react';
 import type { CheckedGame } from '../checks/checkedGame';
 import { buildOpeningTree } from '../domain/openingTree';
-import { gamesOfLastMonths } from '../domain/period';
+import { recentGames } from '../domain/period';
 import { gamesUntil } from '../domain/replay';
 import type { PlayedGame, Side } from '../domain/playedGame';
 import type { Repertoire } from '../domain/repertoire';
@@ -9,7 +9,6 @@ import { answeredAfterGames, dueCount, mastery, missedInPractice, seededState, w
 import { encountersOf, gameAnswersOf, lapsesOf, reviewWeight } from './weights';
 import { readStored, writeStored } from '../workshop/storage';
 
-const HABIT_MONTHS = 12;
 
 type Stored = Record<Side, [string, ReviewCard][]>;
 
@@ -35,7 +34,7 @@ export function useReview(games: readonly PlayedGame[], repertoires: Record<Side
     return positions ? (sides[0].known + sides[1].known) / positions : 0;
   }, [repertoires, state, today]);
   const encounters = useMemo(() => {
-    const recent = gamesUntil(gamesOfLastMonths(games, HABIT_MONTHS, new Date(today)), today);
+    const recent = gamesUntil(recentGames(games, today), today);
     return { w: encountersOf(recent, 'w'), b: encountersOf(recent, 'b') };
   }, [games, today]);
   const weight = useCallback(
@@ -60,7 +59,7 @@ export function useReview(games: readonly PlayedGame[], repertoires: Record<Side
 }
 
 function seed(games: readonly PlayedGame[], repertoires: Record<Side, Repertoire>, start: string): Record<Side, ReviewState> {
-  const habits = gamesOfLastMonths(games, HABIT_MONTHS, new Date(start)).filter((game) => game.playedAt < start);
+  const habits = recentGames(games, start).filter((game) => game.playedAt < start);
   return {
     w: seededState(repertoires.w, buildOpeningTree(habits, 'w', 40), start),
     b: seededState(repertoires.b, buildOpeningTree(habits, 'b', 40), start),

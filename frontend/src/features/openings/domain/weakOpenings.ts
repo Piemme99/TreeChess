@@ -1,12 +1,10 @@
 import { buildOpeningTree, type OpeningTree } from './openingTree';
-import { gamesOfLastMonths } from './period';
 import type { PlayedGame, Side } from './playedGame';
 import { findPriorities, type Priority } from './priorities';
 import { splitWorked } from './worked';
 
 // Au-delà de ce que la racine montre : la profondeur sert au zoom, la racine est coupée avant.
 const MAX_PLIES = 24;
-export const RECENT_MONTHS = 12;
 const MAX_WEAK_OPENINGS = 5;
 
 export interface OpeningTrees {
@@ -19,9 +17,9 @@ const treesOf = (games: readonly PlayedGame[]): Record<Side, OpeningTree> => ({
   b: buildOpeningTree(games, 'b', MAX_PLIES),
 });
 
-/** Les arbres des parties connues au jour donné : tout l'historique, et les 12 derniers mois. */
-export function openingTrees(known: readonly PlayedGame[], day: string): OpeningTrees {
-  return { history: treesOf(known), recent: treesOf(gamesOfLastMonths(known, RECENT_MONTHS, new Date(day))) };
+/** Les arbres des parties connues : tout l'historique, et les 12 derniers mois (`recentGames`). */
+export function openingTrees(known: readonly PlayedGame[], recent: readonly PlayedGame[]): OpeningTrees {
+  return { history: treesOf(known), recent: treesOf(recent) };
 }
 
 /**
