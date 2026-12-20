@@ -22,6 +22,7 @@ make test               # frontend (Vitest) + backend (go test) unit tests
 make test-integration   # Go integration tests — needs Docker, testcontainers, -timeout 300s
 make test-integration-local  # the same against the host's Postgres, no Docker (5 s)
 make local | local-stop # the whole app without Docker: host Postgres, backend with the dev sign-in, Vite
+make see                # every page at 390 px and 1280 on PMG's games: screenshots + what went wrong (see below)
 make lint               # ESLint + tsc --noEmit + go vet + golangci-lint
 make install-hooks      # installs scripts/pre-push (runs the lint suite before every push)
 ```
@@ -43,8 +44,14 @@ cd frontend && npx vitest run -t "test name"
 
 ## Seeing the app
 
-An agent has no Docker and no Lichess account: `make local`, then `frontend/scripts/shot.mjs` (Chromium through
-playwright-core) prints the screenshot's path, the text on screen and what failed (console errors, 4xx/5xx).
+An agent has no Docker and no Lichess account. `make see` is the check before a merge that touches a screen: it
+starts the app (`make local`), walks every page at 390 px and 1280 signed in on an account born from PMG's games,
+plus the Home of a visitor and of the sample player, and exits 1 if a page has a console error, a 4xx/5xx or nothing
+on it. Look at the two contact sheets it names first (`sheet-390.png`, `sheet-1280.png`), then at the page you
+changed (`NAME-WIDTH.png` and `.txt` beside them); `node scripts/see.mjs --only tree,review` walks some pages only.
+
+One page while working, `frontend/scripts/shot.mjs` (Chromium through playwright-core): it prints the screenshot's
+path, the text on screen and what failed.
 
 ```bash
 cd frontend
@@ -54,11 +61,12 @@ node scripts/shot.mjs /dev/home --as demo                 # the sample player, b
 ```
 
 Pages: `/dev/home`, `/dev/tree`, `/dev/review`, `/dev/practice?side=w`, `/dev/convert`, `/dev/roadmap`,
-`/dev/flame-graph`. `--seed FILE.json` starts the account from a scenario of your own, `--imported-on` sets the day its
-repertoire is born; for clicks and drags, import `openApp` from the script. Two blind spots: the fixture's games carry
-no clock, so what reads the serious games (decisive errors, Convert) needs a seed file with `initial` and `clocks`;
-and the Lichess explorer (Practice, Gaps, move stats) answers the dev account only with `DEV_LICHESS_TOKEN` in `.env`.
-Stop with `make local-stop`.
+`/dev/flame-graph`. `--seed fixture` is 5,654 games cut at 80 plies, the 75 latest serious ones whole with their
+clocks and their engine analyses (`frontend/scripts/seeds/`, redone by `seed-analyses.mjs` when `ANALYSIS_ENGINE`
+changes). `--seed FILE.json` starts the account from a scenario of your own, `--imported-on` sets the day its
+repertoire is born; for clicks and drags, import `openApp` from the script. One blind spot: the Lichess explorer
+(Gaps, the moves of your level in Practice, move stats) answers the dev account only with `DEV_LICHESS_TOKEN` in
+`.env`. Stop with `make local-stop`.
 
 ## Stack
 

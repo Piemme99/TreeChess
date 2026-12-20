@@ -13,8 +13,8 @@
 //   --full             the whole page, not just the screen
 //   --wait MS          extra time before looking (an engine evaluation, an animation)
 //   --as dev           needs the backend's dev sign-in; --user NAME picks another account (default dev)
-//   --seed fixture     starts the account over from PMG's games (implies --as dev). They carry no clock: what reads
-//                      the serious games (the decisive errors, Convert) stays empty.
+//   --seed fixture     starts the account over from PMG's games (implies --as dev): 5,654 of them cut at 80 plies,
+//                      the 75 latest serious ones whole, with their clocks and their engine analyses
 //   --seed FILE.json   starts it over from yours: [{ "color": "white", "moves": "e4 e5", "score": 1,
 //                      "playedAt": "2026-11-01" }, …]; a serious game adds "initial": 900, "increment": 10,
 //                      "speed": "rapid", "termination": "resignation", "clocks": [centiseconds left, one per ply]
@@ -29,19 +29,61 @@ import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright-core';
 
-const FIXTURE = fileURLToPath(new URL('../src/features/openings/fixtures/played-games.json', import.meta.url));
+const beside = (path) => fileURLToPath(new URL(path, import.meta.url));
+const FIXTURE = beside('../src/features/openings/fixtures/played-games.json');
+export const SERIOUS_ANALYSES = beside('./seeds/serious-analyses.json');
 const CHROMIUMS = ['/usr/bin/chromium', '/usr/bin/chromium-browser', '/usr/bin/google-chrome-stable', '/usr/bin/google-chrome'];
 
+const fixtureGame = (game, rank) => ({
+  id: `fixture${rank + 1}`,
+  color: game.side === 'w' ? 'white' : 'black',
+  moves: game.moves.join(' '),
+  score: game.score,
+  rating: game.rating,
+  playedAt: game.playedAt,
+});
+
+// The fixture keeps the first 80 plies of each game, enough for the opening tree. Its 75 latest serious games (10
+// minutes or more) are also in seeds/serious-games.json, whole and with their clocks: each takes the place of its
+// short self, so the screens that read serious games (decisive errors, Convert, the roadmap's curve) have something
+// to show. Their engine analyses come with them (seeds/serious-analyses.json, written by seed-analyses.mjs): the
+// browser would take half an hour to redo them.
+export const seriousGames = () => JSON.parse(readFileSync(beside('./seeds/serious-games.json'), 'utf8'));
+
+/** The name of the app's engine setting: the app redoes an analysis kept under another one. */
+export function analysisEngine() {
+  const name = /name: ['"]([^'"]+)['"]/.exec(readFileSync(beside('../src/features/openings/analysis/engineSetting.ts'), 'utf8'));
+  if (!name) throw new Error('analysis/engineSetting.ts: no engine name found (ANALYSIS_ENGINE = { name: … })');
+  return name[1];
+}
+
+/** The seeded analyses the app will read: of a game of the seed, whole, under its engine setting. */
+function seededAnalyses() {
+  const engine = analysisEngine();
+  const plies = new Map(seriousGames().map((game) => [game.id, game.moves.split(' ').length]));
+  const analyses = JSON.parse(readFileSync(SERIOUS_ANALYSES, 'utf8')).filter((analysis) => (
+    analysis.engine === engine && plies.get(analysis.id) === analysis.positions.length - 1
+  ));
+  const missing = plies.size - analyses.length;
+  // The app does the missing ones itself, half a minute each: what reads them fills up as the pages are opened.
+  const stale = missing ? `${missing} seeded serious games have no analysis under ${engine}: run \`node scripts/seed-analyses.mjs\`` : '';
+  return { analyses, stale };
+}
+
+function fixtureWithSeriousGames() {
+  const games = JSON.parse(readFileSync(FIXTURE, 'utf8')).map(fixtureGame);
+  const opening = (game) => `${game.color} ${game.moves.split(' ').slice(0, 80).join(' ')}`;
+  const rankOf = new Map(games.map((game, rank) => [opening(game), rank]));
+  for (const serious of seriousGames()) {
+    const rank = rankOf.get(opening(serious));
+    if (rank === undefined) throw new Error(`seeds/serious-games.json: game ${serious.id} is not in the fixture`);
+    games[rank] = serious;
+  }
+  return games;
+}
+
 function seededGames(seed) {
-  if (seed !== 'fixture') return JSON.parse(readFileSync(resolve(seed), 'utf8'));
-  return JSON.parse(readFileSync(FIXTURE, 'utf8')).map((game, rank) => ({
-    id: `fixture${rank + 1}`,
-    color: game.side === 'w' ? 'white' : 'black',
-    moves: game.moves.join(' '),
-    score: game.score,
-    rating: game.rating,
-    playedAt: game.playedAt,
-  }));
+  return seed === 'fixture' ? fixtureWithSeriousGames() : JSON.parse(readFileSync(resolve(seed), 'utf8'));
 }
 
 /** Opens the app at `path` and returns `{ browser, page, problems }`; the caller closes the browser. */
@@ -51,18 +93,37 @@ export async function openApp(path, { base = 'http://localhost:5174', width = 39
   const executablePath = process.env.CHROMIUM_PATH ?? CHROMIUMS.find((candidate) => existsSync(candidate));
   if (!executablePath) throw new Error('No Chromium found: set CHROMIUM_PATH');
   const browser = await chromium.launch({ executablePath });
+  // Nothing is left running when the sign-in or the page fails.
+  return signedIn(browser, path, { base, width, height, as, user, seed, importedOn }).catch(async (error) => {
+    await browser.close();
+    throw error;
+  });
+}
+
+async function signedIn(browser, path, { base, width, height, as, user, seed, importedOn }) {
   const phone = width < 600;
   const context = await browser.newContext({ viewport: { width, height }, isMobile: phone, hasTouch: phone });
 
+  const problems = [];
   if (as === 'demo') await context.addInitScript(() => localStorage.setItem('kumquat.v2.imported', '1'));
   if (as === 'dev') {
     const body = seed ? { username: user, reset: true, importedOn, games: seededGames(seed) } : { username: user };
-    const response = await context.request.post(`${base}/api/auth/dev-login`, { data: body, timeout: 120_000 });
+    const response = await context.request.post(`${base}/api/auth/dev-login`, { data: body, timeout: 120_000 }).catch((error) => {
+      throw new Error(`Nothing answers at ${base} (${error.message.split('\n')[0]}): start the app with \`make local\``);
+    });
     if (!response.ok()) throw new Error(`dev sign-in refused (${response.status()}): ${await response.text()}`);
+    if (seed === 'fixture') {
+      const headers = { Authorization: `Bearer ${(await response.json()).token}` };
+      const { analyses, stale } = seededAnalyses();
+      if (stale) problems.push(stale);
+      for (const { id, engine, positions } of analyses) {
+        const kept = await context.request.put(`${base}/api/v2/analyses/lichess/${id}`, { headers, data: { engine, positions } });
+        if (!kept.ok()) throw new Error(`analysis of ${id} refused (${kept.status()}): ${await kept.text()}`);
+      }
+    }
   }
 
   const page = await context.newPage();
-  const problems = [];
   // Failed requests are listed by the response handler, with their address.
   page.on('console', (message) => message.type() === 'error' && !message.text().startsWith('Failed to load resource') && problems.push(`console: ${message.text()}`));
   page.on('pageerror', (error) => problems.push(`exception: ${error.message}`));
@@ -77,8 +138,7 @@ export async function openApp(path, { base = 'http://localhost:5174', width = 39
     const expected = as !== 'dev' && response.status() === 401 && response.url().endsWith('/api/auth/refresh');
     if (response.status() >= 400 && !expected) problems.push(`${response.status()} ${response.request().method()} ${response.url()}`);
   });
-  await page.goto(base + path, { waitUntil: 'load' }).catch(async (error) => {
-    await browser.close();
+  await page.goto(base + path, { waitUntil: 'load' }).catch((error) => {
     throw new Error(`Nothing answers at ${base} (${error.message.split('\n')[0]}): start the app with \`make local\``);
   });
   // The explorer and the engine can keep the network busy for long: past 15 s, look at what is there.
