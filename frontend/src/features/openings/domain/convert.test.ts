@@ -2,8 +2,8 @@ import { describe, expect, it } from 'vitest';
 import type { Evaluation } from './diagnosis';
 import type { FullGame } from './fullGame';
 import type { AnalysedGame } from './habits';
-import { convertToday, keepsWin, recentWonLost, slipOf, slipsOf } from './convert';
-import { answered, type ReviewState } from './review';
+import { convertAnswered, convertToday, keepsWin, recentWonLost, slipOf, slipsOf } from './convert';
+import type { ReviewState } from './review';
 
 const evals = (...cps: number[]): Evaluation[] => cps.map((cp) => ({ cp }));
 const analysed = (key: string, score: 0 | 0.5 | 1, cps: number[]): AnalysedGame => ({
@@ -22,6 +22,11 @@ describe('slipOf', () => {
     expect(slipOf(analysed('g', 0, [0, 500, 500, 400, 400, 300, 300, 200, 200]))).toBeNull();
   });
 
+  it('needs the win held two plies in a row, as for the habit', () => {
+    // +5 une seule fois, après une gaffe adverse, puis lâché : pas une position gagnée tenue.
+    expect(slipOf(analysed('g', 0, [0, 0, 500, -900, -900]))).toBeNull();
+  });
+
   it('gives nothing for a game that was not lost', () => {
     expect(slipOf({ ...lostWin('g'), game: { ...lostWin('g').game, score: 0.5 } })).toBeNull();
   });
@@ -34,12 +39,13 @@ describe('convertToday', () => {
     expect(convertToday(slips, new Map(), '2026-12-20').positions.map(({ game }) => game.key)).toEqual(['e', 'd', 'c']);
   });
 
-  it('counts the positions already done today, and brings them back the next day', () => {
+  it('counts the positions already done today; a win let go comes back the next day, a win kept a week later', () => {
     let state: ReviewState = new Map();
-    state = answered(state, 'e', false, '2026-12-20');
-    state = answered(state, 'd', true, '2026-12-20');
+    state = convertAnswered(state, 'e', false, '2026-12-20');
+    state = convertAnswered(state, 'd', true, '2026-12-20');
     expect(convertToday(slips, state, '2026-12-20')).toMatchObject({ done: 2, positions: [{ game: { key: 'c' } }] });
-    expect(convertToday(slips, state, '2026-12-21').positions.map(({ game }) => game.key)).toEqual(['e', 'd', 'c']);
+    expect(convertToday(slips, state, '2026-12-21').positions.map(({ game }) => game.key)).toEqual(['e', 'c', 'b']);
+    expect(convertToday(slips, state, '2026-12-27').positions.map(({ game }) => game.key)).toEqual(['e', 'd', 'c']);
   });
 });
 

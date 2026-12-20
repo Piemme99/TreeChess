@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
-import { answered, type ReviewCard, type ReviewState } from '../domain/review';
+import { convertAnswered } from '../domain/convert';
+import type { ReviewCard, ReviewState } from '../domain/review';
 import { readStored, writeStored } from '../workshop/storage';
 
 const read = (): ReviewState => new Map(JSON.parse(readStored('convert') ?? '[]') as [string, ReviewCard][]);
@@ -11,5 +12,5 @@ export const todayIso = () => new Date().toISOString().slice(0, 10);
 export function useConvert(today: string) {
   const [state, setState] = useState<ReviewState>(read);
   useEffect(() => writeStored('convert', JSON.stringify([...state])), [state]);
-  return { state, answer: (key: string, right: boolean) => setState((current) => answered(current, key, right, today)) };
+  return { state, answer: (key: string, right: boolean) => setState((current) => convertAnswered(current, key, right, today)) };
 }

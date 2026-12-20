@@ -1,7 +1,7 @@
 import { lostChances } from './judgement';
 import { chancesOf, MIN_REACHED, WON, wonPositions, type AnalysedGame } from './habits';
 import type { FullGame } from './fullGame';
-import { isDue, type ReviewState } from './review';
+import { addDays, answered, isDue, type ReviewState } from './review';
 
 // Le seuil d'une gaffe (CONTEXT.md) : un coup qui coûte moins n'a pas, seul, laissé filer le gain.
 const SLIP = 0.15;
@@ -24,14 +24,16 @@ export interface Slip {
 }
 
 /**
- * Dans une partie perdue, le coup du joueur qui a coûté le plus de chances quand il tenait encore une position gagnée,
+ * Dans une partie perdue, le coup du joueur qui a coûté le plus de chances quand il tenait encore une position gagnée
+ * (deux demi-coups de suite),
  * s'il coûte au moins une gaffe. Une position perdue peu à peu, sans coup qui la lâche, n'en donne pas.
  */
 export function slipOf({ game, positions }: AnalysedGame): Slip | null {
   if (game.score !== 0 || positions.length !== game.moves.length + 1) return null;
   let worst: { ply: number; lost: number } | null = null;
   for (let ply = game.side === 'w' ? 0 : 1; ply < game.moves.length; ply += 2) {
-    if (chancesOf(positions[ply], game.side) < WON) continue;
+    // Une position gagnée se tient deux demi-coups de suite, comme pour l'habitude : avant le coup adverse et avant le sien.
+    if (ply === 0 || chancesOf(positions[ply - 1], game.side) < WON || chancesOf(positions[ply], game.side) < WON) continue;
     const lost = lostChances(positions[ply].cp, positions[ply + 1].cp, game.side);
     if (lost >= SLIP && (!worst || lost > worst.lost)) worst = { ply, lost };
   }
@@ -52,6 +54,15 @@ export function convertToday(slips: readonly Slip[], state: ReviewState, today: 
   const done = slips.filter(({ game }) => state.get(game.key)?.reviewedAt === today).length;
   const due = slips.filter(({ game }) => isDue(state, game.key, today));
   return { positions: due.slice(0, Math.max(0, PER_DAY - done)), done };
+}
+
+// Gardée du premier coup, une position revient dans une semaine : demain, elle prendrait la place des nouvelles.
+const FIRST_KEPT = 7;
+
+/** Une réponse : lâchée, la position revient demain ; gardée, plus loin à chaque fois, une semaine la première. */
+export function convertAnswered(state: ReviewState, key: string, kept: boolean, today: string): ReviewState {
+  if (!kept || state.has(key)) return answered(state, key, kept, today);
+  return new Map(state).set(key, { box: 2, due: addDays(today, FIRST_KEPT), reviewedAt: today });
 }
 
 /** Les positions dont la dernière réponse a gardé le gain. */

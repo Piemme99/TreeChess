@@ -340,13 +340,14 @@ shows the worst score first.
 ### Screen 2b — Convert your wins (`convert/`, `domain/convert.ts`, PMG 2026-12-20)
 
 The exercise of the won-positions weak point, from the player's own games. In each serious game lost after holding a
-won position, the **slip**: the player's costliest move played while still winning (≥ 75 %), if it cost at least a
+won position, the **slip**: the player's costliest move played while still winning (≥ 75 % two plies in a row), if it cost at least a
 blunder (15 points); a win lost little by little gives none. Three a day, the latest game first, counting those
 already done today. The board stands before the slip with "You are winning (86 %). Keep it: play your move." A move
 keeps the win when it is the engine's or leaves the position won (≥ 75 %, judged by the engine at depth 14); "Show me"
 counts as let go. Then the move played in the game (terracotta), the engine's (kumquat), the chances, and the whole
 game on Lichess. A Leitner card per game (`convert` in the player's state, the boxes of Review: 1, 7, 30 days): let go,
-it comes back tomorrow. The end: "2 of 3 wins kept", "Wins converted: 5 of 27" (last answer kept the win). Rejected
+it comes back tomorrow; kept the first time, a week later, so it does not push the new ones out. A phone without an
+engine cannot judge a move other than the engine's: that answer does not count. The end: "2 of 3 wins kept", "Wins converted: 5 of 27" (last answer kept the win). Rejected
 for now: playing the ending out against Stockfish in the app (twice the work, hard to judge fairly).
 
 ### Screen 3 — Check (use 2)

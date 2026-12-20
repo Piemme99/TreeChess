@@ -33,7 +33,7 @@ import { useDiagnosis, type Diagnosis } from './useDiagnosis';
 import { LEVEL_2000, MIN_ANALYSED, type WeakPoint } from '../domain/habits';
 import { WorkshopBoard } from '../board/WorkshopBoard';
 import { lichessGameAt } from '../domain/lichessLink';
-import { convertedCount, convertToday, PER_DAY, TREND_GAMES } from '../domain/convert';
+import { convertedCount, convertToday, TREND_GAMES } from '../domain/convert';
 import { todayIso, useConvert } from '../convert/useConvert';
 import { ImportScreen, SignInScreen } from './ImportScreen';
 import { SourceProvider } from '../source/SourceContext';
@@ -483,11 +483,11 @@ function WonLostCard({ diagnosis, table, day }: { diagnosis: Diagnosis; table: O
               </Link>
             ) : (
               <span role="status" className="text-[16px] font-bold" style={{ color: COLOURS.apricot }}>
-                ✓ Done for today
+                {today.done ? '✓ Done for today' : '✓ Nothing to convert today'}
               </span>
             )}
             <span className="text-[12px] opacity-75">
-              {today.positions.length ? 'Positions from your own games where you were winning: keep the win. ' : `${PER_DAY} more tomorrow. `}
+              {today.positions.length ? 'Positions from your own games where you were winning: keep the win. ' : ''}
               Converted so far: {converted} of {slips.length}.
             </span>
           </span>

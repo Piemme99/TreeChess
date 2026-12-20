@@ -105,8 +105,9 @@ function ConvertStep({ slip, last, onAnswer, onNext }: { slip: Slip; last: boole
   const evaluation = useEvaluations(after, ENGINE_DEPTH, judging).get(after[0] ?? '');
   const engineFailed = useEngineFailed();
   const chances = evaluation ? chancesOf(evaluation, game.side) : null;
-  // Sans moteur sur cet appareil, seul le coup du moteur gardé par l'analyse peut être reconnu.
-  const right = tried === null ? null : chances !== null ? keepsWin(tried, bestSan, chances) : tried === bestSan ? true : engineFailed ? false : null;
+  const right = tried === null ? null : chances !== null ? keepsWin(tried, bestSan, chances) : tried === bestSan ? true : null;
+  // Sans moteur sur cet appareil, un autre coup que celui du moteur ne peut pas être jugé : rien n'est compté.
+  const unjudged = tried !== null && right === null && engineFailed;
 
   // Une seule réponse compte par position : le premier essai, ou « Show me ».
   const answered = useRef(false);
@@ -122,7 +123,7 @@ function ConvertStep({ slip, last, onAnswer, onNext }: { slip: Slip; last: boole
     onAnswer(false);
   };
 
-  const revealed = gaveUp || right !== null;
+  const revealed = gaveUp || right !== null || unjudged;
   const arrows = [
     { san: slip.played, share: 1, kind: 'costly' as const },
     ...(bestSan && bestSan !== slip.played ? [{ san: bestSan, share: 1, kind: 'engine' as const }] : []),
@@ -138,7 +139,7 @@ function ConvertStep({ slip, last, onAnswer, onNext }: { slip: Slip; last: boole
         </p>
       </div>
       <div className={`-mx-2 lg:mx-0 ${BOARD_CELL}`}>
-        {revealed ? <ArrowBoard path={path} flipped={flipped} arrows={arrows} /> : <PlayableBoard path={path} flipped={flipped} onMove={setTried} />}
+        {revealed ? <ArrowBoard path={path} flipped={flipped} arrows={arrows} /> : <PlayableBoard path={path} flipped={flipped} onMove={(san) => tried === null && setTried(san)} />}
       </div>
       <div className={`flex flex-col gap-3 ${SIDE_BELOW}`}>
         {!revealed && tried === null && (
@@ -153,12 +154,22 @@ function ConvertStep({ slip, last, onAnswer, onNext }: { slip: Slip; last: boole
           </section>
         )}
         {!revealed && tried !== null && (
-          <p role="status" className="rounded-2xl px-4 py-3 text-[16px] font-bold" style={tile(COLOURS.paper)}>
-            {figurineMove(tried, ply)}: the engine is looking…
-          </p>
+          <section className="flex flex-col gap-2 rounded-2xl px-4 py-3" style={tile(COLOURS.paper)}>
+            <p role="status" className="text-[16px] font-bold">
+              {figurineMove(tried, ply)}: the engine is looking…
+            </p>
+            <button type="button" onClick={showMe} className="self-start rounded-lg py-1 text-[14px] font-semibold underline-offset-4 hover:underline focus-visible:outline-2" style={{ color: COLOURS.leafSoft }}>
+              Show me
+            </button>
+          </section>
         )}
         {revealed && (
           <section className="flex flex-col gap-3 rounded-2xl px-4 py-3.5" style={raised(false)}>
+            {unjudged && tried !== null && (
+              <p role="status" className="text-[15px] font-semibold leading-snug" style={{ color: COLOURS.leafSoft }}>
+                No engine on this device to judge {figurineMove(tried, ply)}: this one doesn't count.
+              </p>
+            )}
             {tried !== null && right !== null && (
               <p role="status" className="text-[17px] font-bold leading-snug" style={{ color: right ? REPERTOIRE : COLOURS.terracotta }}>
                 {right
