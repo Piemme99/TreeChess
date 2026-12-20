@@ -107,8 +107,8 @@ function Home({ onForget, syncing, synced, syncError }: { onForget: () => void; 
   const check = !judging && (waiting > 0 || errors.length > 0) ? checkLabel({ toSettle: waiting, errors: errors.length }) : null;
   const [first] = diagnosis.weakPoints;
   const today = todayIso();
-  const plan = usePlan(diagnosis, review.state, worked, today);
-  const focusPoint = plan ? diagnosis.weakPoints.find((weakPoint) => focusOf(weakPoint) === plan.plan.focus) : undefined;
+  const plan = usePlan(diagnosis, review.answered, worked, today);
+  const focusPoint = plan ? focusFigures(plan.plan.focus, diagnosis, [...toWork, ...treated]) : null;
   const copy = focusPoint ? planCopy(focusPoint, table, pathOf('convert'), workOn) : null;
 
   return (
@@ -250,9 +250,25 @@ function PracticeRow({ href }: { href: (side: Side) => string }) {
 }
 
 /** Ce que la carte du plan dit de son focus. */
-function planCopy(focus: WeakPoint, table: OpeningTable | null, convertHref: string, workOn: (priority: Priority) => string): PlanCopy {
+type FocusFigures = { kind: 'habit'; player: number; opponents: number } | { kind: 'opening'; priority: Priority };
+
+/**
+ * Les chiffres du focus, même quand il n'est plus un point faible : une habitude tenue jusqu'à son point d'étape, une
+ * ouverture travaillée cette semaine.
+ */
+function focusFigures(focus: string, diagnosis: Diagnosis, openings: readonly Priority[]): FocusFigures | null {
+  if (focus === 'won-lost') {
+    const { won } = diagnosis;
+    if (!won || !won.player.reached || !won.opponents.reached) return null;
+    return { kind: 'habit', player: won.player.lost / won.player.reached, opponents: won.opponents.lost / won.opponents.reached };
+  }
+  const priority = openings.find((line) => focusOf({ kind: 'opening', priority: line, per100: 0 }) === focus);
+  return priority ? { kind: 'opening', priority } : null;
+}
+
+function planCopy(focus: FocusFigures, table: OpeningTable | null, convertHref: string, workOn: (priority: Priority) => string): PlanCopy {
   if (focus.kind === 'habit') {
-    const { habit } = focus;
+    const habit = focus;
     return {
       title: 'Convert your won positions',
       why: `You lose ${formatPercent(habit.player)} of them; players of your level ${formatPercent(habit.opponents)}, 2000+ ${formatPercent(LEVEL_2000.wonLost)}.`,

@@ -23,7 +23,7 @@ describe('weekStart', () => {
 
 describe('weekItems', () => {
   it('asks for 3 serious games each checked, 9 wins converted and a review, for the won-positions focus', () => {
-    expect(weekItems('won-lost', counts({ games: 1, checked: 1, converted: 4 }))).toEqual([
+    expect(weekItems('won-lost', counts({ games: 1, checked: 1, converted: 4 }), 27)).toEqual([
       { kind: 'games', done: 1, target: 3 },
       { kind: 'checks', done: 1, target: 3 },
       { kind: 'convert', done: 4, target: 9 },
@@ -32,11 +32,15 @@ describe('weekItems', () => {
   });
 
   it('asks to check every game played, beyond the 3', () => {
-    expect(weekItems('won-lost', counts({ games: 5, checked: 4 }))[1]).toEqual({ kind: 'checks', done: 4, target: 5 });
+    expect(weekItems('won-lost', counts({ games: 5, checked: 4 }), 27)[1]).toEqual({ kind: 'checks', done: 4, target: 5 });
+  });
+
+  it('asks no more wins to convert than the player has let go, since each comes back once a week at most', () => {
+    expect(weekItems('won-lost', counts({}), 5)[2]).toEqual({ kind: 'convert', done: 0, target: 5 });
   });
 
   it('asks to work the line of a weak-opening focus', () => {
-    expect(weekItems('opening:b:d4 d5 Nc3', counts({ worked: true }))[2]).toEqual({ kind: 'opening', done: 1, target: 1 });
+    expect(weekItems('opening:b:d4 d5 Nc3', counts({ worked: true }), 0)[2]).toEqual({ kind: 'opening', done: 1, target: 1 });
   });
 });
 
@@ -74,8 +78,14 @@ describe('currentPlan', () => {
     expect(currentPlan(stored, [habit(0.2)], passed, '2027-01-18')).toEqual({ focus: 'won-lost', since: '2027-01-18', baseline: 0.13 });
   });
 
-  it('moves to the next weak point when its focus is no longer one', () => {
-    expect(currentPlan(stored, [opening], null, '2027-01-18')).toEqual({ focus: 'opening:b:d4 d5 Nc3', since: '2027-01-18' });
+  it('keeps a habit until its checkpoint, even when it drops under the weak-point bar for a while', () => {
+    expect(currentPlan(stored, [opening], null, '2027-01-18')).toBe(stored);
+  });
+
+  it('keeps a weak opening the week it was worked, then moves to the next weak point on Monday', () => {
+    const line = { focus: 'opening:b:d4 d5 Nc3', since: '2026-12-21' };
+    expect(currentPlan(line, [habit(0.22)], null, '2026-12-27')).toBe(line);
+    expect(currentPlan(line, [habit(0.22)], null, '2026-12-28')).toEqual({ focus: 'won-lost', since: '2026-12-28', baseline: 0.22 });
   });
 });
 
@@ -105,8 +115,18 @@ describe('weekCounts', () => {
   });
 });
 
+describe('weekCounts, worked line', () => {
+  it('counts a weak opening worked again this week, though it was first worked long ago', () => {
+    const counts = weekCounts('opening:b:d4 d5', '2026-12-21', {
+      games: [], causes: {}, convert: new Map(), review: [],
+      worked: [{ side: 'b', path: ['d4', 'd5'], since: '2026-10-01', last: '2026-12-22' }],
+    });
+    expect(counts.worked).toBe(true);
+  });
+});
+
 describe('todayTask', () => {
-  const items = (convert: number, review: number) => weekItems('won-lost', counts({ converted: convert, reviewed: review > 0 }));
+  const items = (convert: number, review: number) => weekItems('won-lost', counts({ converted: convert, reviewed: review > 0 }), 27);
 
   it('brings the day’s conversion first, then the review, then nothing', () => {
     expect(todayTask(items(3, 0), 3, 15)).toBe('convert');

@@ -53,10 +53,16 @@ export interface WeekCounts {
 
 export type PlanItem = { kind: 'games' | 'checks' | 'convert' | 'review' | 'opening'; done: number; target: number };
 
-/** Les engagements de la semaine : des parties, chacune relue, le travail du focus, une révision du répertoire. */
-export function weekItems(focus: string, counts: WeekCounts): PlanItem[] {
+/**
+ * Les engagements de la semaine : des parties, chacune relue, le travail du focus, une révision du répertoire. Une
+ * position convertie revient au mieux une fois dans la semaine : on n'en demande pas plus que de positions lâchées
+ * (`slips`).
+ */
+export function weekItems(focus: string, counts: WeekCounts, slips: number): PlanItem[] {
   const work: PlanItem =
-    focus === 'won-lost' ? { kind: 'convert', done: counts.converted, target: WEEK_CONVERT } : { kind: 'opening', done: counts.worked ? 1 : 0, target: 1 };
+    focus === 'won-lost'
+      ? { kind: 'convert', done: counts.converted, target: Math.max(1, Math.min(WEEK_CONVERT, slips)) }
+      : { kind: 'opening', done: counts.worked ? 1 : 0, target: 1 };
   const items: PlanItem[] = [
     { kind: 'games', done: counts.games, target: WEEK_GAMES },
     // Chaque partie jouée se relit, au moins les trois demandées.
@@ -91,15 +97,16 @@ export function checkpoint(baseline: number, since: readonly AnalysedGame[]): Ch
 }
 
 /**
- * Le plan en cours, ou celui qui commence aujourd'hui : un plan tient jusqu'à son point d'étape franchi, ou jusqu'à ce
- * que son focus ne soit plus un point faible ; alors le point faible n°1 du moment devient le focus. Son départ : le
- * chiffre du point d'étape franchi s'il garde le même focus (les 200 parties retardent sur les dernières), sinon son
- * chiffre du moment.
+ * Le plan en cours, ou celui qui commence aujourd'hui. Une habitude tient jusqu'à son point d'étape franchi, même si
+ * elle passe un moment sous le seuil d'un point faible. Une ouverture tient tant qu'elle est faible, et au moins la
+ * semaine où elle a commencé : travaillée, elle quitte les points faibles, et le plan passe au suivant le lundi. Alors
+ * le point faible n°1 du moment devient le focus. Son départ : le chiffre du point d'étape franchi s'il garde le même
+ * focus (les 200 parties retardent sur les dernières), sinon son chiffre du moment.
  */
 export function currentPlan(stored: PlanStart | null, weakPoints: readonly WeakPoint[], reached: Checkpoint | null, today: string): PlanStart | null {
   const [first] = weakPoints;
   const stillWeak = stored !== null && weakPoints.some((weakPoint) => focusOf(weakPoint) === stored.focus);
-  if (stored && stillWeak && !reached?.passed) return stored;
+  if (stored && !reached?.passed && (stored.focus === 'won-lost' || stillWeak || stored.since >= weekStart(today))) return stored;
   if (!first) return null;
   const focus = focusOf(first);
   if (first.kind !== 'habit') return { focus, since: today };
@@ -114,7 +121,8 @@ export interface WeekSources {
   causes: Readonly<Record<string, unknown>>;
   convert: ReviewState;
   review: readonly ReviewState[];
-  worked: readonly { side: Side; path: readonly string[]; since: string }[];
+  /** `last` : le dernier jour où la ligne a été travaillée, quand ce n'est pas le premier. */
+  worked: readonly { side: Side; path: readonly string[]; since: string; last?: string }[];
 }
 
 /**
@@ -131,7 +139,7 @@ export function weekCounts(focus: string, week: string, sources: WeekSources): W
     checked,
     converted: [...sources.convert.values()].filter(since).length,
     reviewed: sources.review.some((state) => [...state.values()].some(since)),
-    worked: sources.worked.some((line) => line.side === side && line.path.join(' ') === path && line.since >= week),
+    worked: sources.worked.some((line) => line.side === side && line.path.join(' ') === path && (line.last ?? line.since) >= week),
   };
 }
 

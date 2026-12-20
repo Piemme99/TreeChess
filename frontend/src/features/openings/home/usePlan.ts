@@ -15,7 +15,7 @@ const read = (): PlanStart | null => JSON.parse(readStored('plan') ?? 'null') as
  * Le plan du joueur (README, « Screen 2 — Home ») : gardé avec ses décisions, repris au point faible n°1 quand son point
  * d'étape est franchi ; la semaine se compte sur ce que Kumquat a vu depuis lundi.
  */
-export function usePlan({ weakPoints, loaded }: { weakPoints: readonly WeakPoint[]; loaded: boolean }, review: Record<Side, ReviewState>, worked: readonly WorkedLine[], today: string) {
+export function usePlan({ weakPoints, loaded, slips }: { weakPoints: readonly WeakPoint[]; loaded: boolean; slips: readonly unknown[] }, review: Record<Side, ReviewState>, worked: readonly WorkedLine[], today: string) {
   const { window, analysed } = useAnalysedGames();
   const { state: convert } = useConvert(today);
   const [causes] = useState(readCauses);
@@ -43,7 +43,7 @@ export function usePlan({ weakPoints, loaded }: { weakPoints: readonly WeakPoint
     plan,
     week,
     convert,
-    items: weekItems(plan.focus, counts),
+    items: weekItems(plan.focus, counts, slips.length),
     checkpoint: plan.baseline !== undefined ? checkpoint(plan.baseline, since(plan.since)) : null,
   };
 }

@@ -137,6 +137,7 @@ function Checkpoint({ checkpoint, start }: { checkpoint: NonNullable<Plan['check
         <span className="shrink-0">start {formatPercent(start)}</span>
       </span>
       {checkpoint.games >= CHECKPOINT_GAMES && checkpoint.share === null && <span className="opacity-80">Waiting for 10 won positions in these games.</span>}
+      {checkpoint.share !== null && !checkpoint.passed && <span className="opacity-80">Now {formatPercent(checkpoint.share)}: not there yet, the plan goes on.</span>}
     </div>
   );
 }

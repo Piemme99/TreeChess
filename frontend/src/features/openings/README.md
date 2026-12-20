@@ -306,12 +306,15 @@ board and the full list.
   One button says what to do today, in this order: "Today: convert 3 wins →" (Screen 2b), "Today: work on this line
   →", "Today: review N positions →" if due, else "✓ Done for today". Then the week, ticked from what Kumquat sees
   itself, Monday to Sunday (UTC): **3 serious games** played, **each checked** (a cause named, or no decisive error),
-  **9 wins converted** (or the focus line worked), **one review**. Phone: a list with ticks; PC: 4 tiles. A habit adds
+  **9 wins converted** (no more than the slips there are: each comes back once a week at most; or the focus line
+  worked, again if it was worked long ago), **one review session** (a due position played in a game does not tick it). Phone: a list with ticks; PC: 4 tiles. A habit adds
   its rule at the board ("At the board: once winning, …"), beside the title on PC, under the items on the phone.
   **Checkpoint**, counted in games, not weeks: "Checkpoint · 6 of 15 serious games", "Goal: lose ≤ 36 % of won
   positions · start 41 %" (the baseline minus 5 points, never under the 2000 level); measured only once the 15
-  serious games since the plan started hold 10 won positions. Passed, the next plan starts on weak point #1 again,
-  from the new figure. The plan stays while its focus is still a weak point; it is stored under `plan`. A weak opening
+  serious games since the plan started hold 10 won positions; missed, the card says "Now 38 %: not there yet" and the
+  plan goes on. Passed, the next plan starts on weak point #1 again, from the new figure. A habit stays the focus until
+  its checkpoint, even if it drops under the weak-point bar for a while; a weak opening stays while weak and at least the
+  week it started (worked, it leaves the weak points and the plan moves on on Monday). Stored under `plan`. A weak opening
   as focus has no checkpoint yet (its score moves too slowly). No weak point proven: "Review" → **"Start"** if due,
   else "Nothing to do now" → "Browse your repertoire".
 - **Your numbers**: "last 200 serious games · 142 analysed", then a tile per habit measured: "Won positions lost
