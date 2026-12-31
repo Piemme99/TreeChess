@@ -105,12 +105,12 @@ export function useGameSource() {
       if (state.kind !== 'to-import') return;
       try {
         const { data } = chesscom ? await api.put<ImportState>('/v2/games/chesscom', { username: chesscom }) : await api.post<ImportState>('/v2/games/import');
-        setState({ ...state, state: data });
+        if (isCurrent()) setState({ ...state, state: data });
       } catch (err) {
-        setState({ ...state, state: { ...state.state, status: 'failed', imported: 0, error: getApiErrorMessage(err) ?? 'The import could not start. Try again in a minute.' } });
+        if (isCurrent()) setState({ ...state, state: { ...state.state, status: 'failed', imported: 0, error: getApiErrorMessage(err) ?? 'The import could not start. Try again in a minute.' } });
       }
     },
-    [state],
+    [state, isCurrent],
   );
 
   // Une fois les parties là, celles jouées depuis le dernier import arrivent en tâche de fond.
