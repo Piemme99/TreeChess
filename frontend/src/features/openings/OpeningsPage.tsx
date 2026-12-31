@@ -80,10 +80,10 @@ export function OpeningsPage() {
       <div className="min-h-screen pb-28" style={{ fontFamily: FONT_FAMILY, background: COLOURS.cream, color: COLOURS.leaf }}>
         <PageHeader replay={{ ...replay, reset: undefined }} />
 
-        <div className="mx-auto max-w-[84rem] px-4 pt-5 sm:px-8">
+        <div className="mx-auto max-w-[100rem] px-4 pt-5 sm:px-8">
           <SideSwitch side={side} onChange={showSide} />
         </div>
-        <main className="mx-auto flex max-w-[84rem] flex-col gap-8 px-4 pt-5 sm:px-8 lg:grid lg:grid-cols-[minmax(0,30rem)_1fr] lg:gap-10">
+        <main className="mx-auto flex max-w-[100rem] flex-col gap-8 px-4 pt-5 sm:px-8 lg:grid lg:grid-cols-[minmax(0,30rem)_1fr] lg:gap-10">
             <BoardPanel
               history={trees[shown.side]}
               recent={recentTrees[shown.side]}
