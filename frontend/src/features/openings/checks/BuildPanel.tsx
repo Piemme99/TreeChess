@@ -8,12 +8,14 @@ import { formatPercent } from '../flame/format';
 import { JUDGEMENT_MARK, judgeMove, type Judgement } from '../domain/judgement';
 import { useEngineFailed, useEvaluations } from '../services/engine';
 import { levelLabel } from '../domain/level';
+import { lichessAt } from '../domain/lichessLink';
 import { lichessSignInUrl } from '../services/explorer';
 import { useExplorerLevel } from '../source/useExplorerLevel';
 import { repertoireMovesAt, type Repertoire } from '../domain/repertoire';
 import type { Side } from '../domain/playedGame';
-import { replayLine } from '../position/replay';
+import { lineThrough, replayLine } from '../position/replay';
 import { formatShortDay } from '../replay/formatDay';
+import { LichessLink } from '../workshop/LichessLink';
 import { COLOURS, raised, REPERTOIRE, SPRING, tile } from '../workshop/theme';
 import type { Builder, Explored } from './useBuilder';
 import { ENGINE_DEPTH, type Candidate, type Candidates } from './useCandidates';
@@ -42,6 +44,8 @@ export function BuildPanel({ builder, candidates, fresh, onPoint, onAccept, onCa
   // « To add » montre dès le premier coup donné (adverse imprévu, ligne hors répertoire), sinon depuis le départ.
   const shownFrom = origin.given.length ? origin.given[0].length - 1 : origin.start.length;
   const lines = draftLines(draft);
+  // Reculé dans une ligne du brouillon : Lichess en reçoit aussi la suite.
+  const builtLine = lines.map((line) => lineThrough(builder.path, line)).find((line) => line.length > builder.path.length) ?? builder.path;
   const toAdd = fresh.length;
   const isFresh = (path: readonly string[]) => fresh.some((move) => move.path.length === path.length && move.path.every((san, at) => path[at] === san));
   const complete = fresh.some((move) => isPlayerMove(origin.side, move.path.length));
@@ -186,6 +190,7 @@ export function BuildPanel({ builder, candidates, fresh, onPoint, onAccept, onCa
         </div>
       )}
       <CandidateTable builder={builder} candidates={candidates} onPoint={onPoint} compact={compact} planned={planned} />
+      <LichessLink href={lichessAt(origin.side, builtLine, builder.path.length, origin.game)} />
       {compact && notes}
 
       <Help compact={compact}>

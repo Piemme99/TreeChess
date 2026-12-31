@@ -25,7 +25,7 @@ export interface BuildOrigin {
   /** Le titre de la construction quand elle a un but précis (une priorité à travailler). */
   heading?: string;
   /** La partie d'où part la construction : elle reste sous les yeux pendant qu'on prépare. */
-  game?: { moves: readonly string[]; playedAt?: string; score?: GameScore };
+  game?: { key?: string; moves: readonly string[]; playedAt?: string; score?: GameScore };
 }
 
 export function originOf(checked: CheckedGame & { check: Deviation }, keep = false): BuildOrigin {

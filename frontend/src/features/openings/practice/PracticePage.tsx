@@ -12,6 +12,7 @@ import type { Evaluation } from '../domain/diagnosis';
 import { checkGame, type GameCheck } from '../domain/gameCheck';
 import type { Judgement } from '../domain/judgement';
 import { levelLabel } from '../domain/level';
+import { lichessAt } from '../domain/lichessLink';
 import { evaluationWords, figurine, figurineMove, formatCp } from '../domain/notation';
 import type { PlayedGame, Side } from '../domain/playedGame';
 import { lapseOf, opponentTurn, pastLastMove, practiceStep, reviewStart, startingLine, type DepartureVerdict, type PracticeEnd, type PracticeStep } from '../domain/practice';
@@ -311,7 +312,7 @@ function PracticeReview({ side, path, from, end, repertoire, habits, day, onAdd,
       </motion.section>
       {/* Au téléphone, l'échiquier, les coups et la barre du bas tiennent ensemble à l'écran : on relit sans défiler. */}
       <div ref={boardRef} className={`flex scroll-mt-16 flex-col gap-2 ${BOARD_CELL}`}>
-        <LineName path={path.slice(0, shown)} />
+        <LineName path={path.slice(0, shown)} lichess={lichessAt(side, path, shown)} />
         <div className="-mx-2 lg:mx-0">
           <WithEvalBar evaluation={evaluations.get(fens[shown])} flipped={side === 'b'} blind={blind}>
             <ArrowBoard path={path.slice(0, shown)} flipped={side === 'b'} arrows={boardArrows} />

@@ -1,14 +1,15 @@
 import { useEffect, useMemo, useRef } from 'react';
 import { useOpeningLabel } from '../workshop/useOpeningLabel';
 import { figurineMove } from '../domain/notation';
-import { replayLine } from '../position/replay';
+import { lineThrough, replayLine } from '../position/replay';
+import { LichessLink } from '../workshop/LichessLink';
 import { COLOURS } from '../workshop/theme';
 
 /** Le nom de l'ouverture et la ligne jouée, qui défile comme la barre de coups de Lichess ; un coup y ramène. */
-export function LineStrip({ path, trail, known, onJump }: { path: readonly string[]; trail: readonly string[]; known: number; onJump: (path: readonly string[]) => void }) {
+export function LineStrip({ path, trail, known, lichess, onJump }: { path: readonly string[]; trail: readonly string[]; known: number; /** L'adresse de la position dans Lichess. */ lichess?: string; onJump: (path: readonly string[]) => void }) {
   const fens = useMemo(() => replayLine(path).fens, [path]);
   const opening = useOpeningLabel(fens);
-  const line = trail.length > path.length && path.every((san, index) => trail[index] === san) ? trail : path;
+  const line = lineThrough(path, trail);
   const strip = useRef<HTMLOListElement>(null);
   useEffect(() => {
     strip.current?.querySelector('[aria-current]')?.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'center' });
@@ -16,7 +17,10 @@ export function LineStrip({ path, trail, known, onJump }: { path: readonly strin
 
   return (
     <div className="flex min-w-0 flex-col gap-1 px-1">
-      <h2 className="text-[16px] font-bold leading-tight">{opening}</h2>
+      <div className="flex items-start justify-between gap-3">
+        <h2 className="min-w-0 text-[16px] font-bold leading-tight">{opening}</h2>
+        {lichess && <LichessLink href={lichess} />}
+      </div>
       {line.length > 0 && (
         <ol
           aria-label="Line"

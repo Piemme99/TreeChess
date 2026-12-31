@@ -4,6 +4,7 @@ import { PlayableBoard } from '../board/PlayableBoard';
 import { BuildSession } from '../checks/BuildSession';
 import type { BuildOrigin } from '../checks/useBuilder';
 import type { AddedMove } from '../domain/addition';
+import { lichessAt } from '../domain/lichessLink';
 import { figurineMove } from '../domain/notation';
 import type { Side } from '../domain/playedGame';
 import { positionKey } from '../domain/repertoire';
@@ -203,7 +204,7 @@ export function ReviewPage() {
           {line && !building && !(sessionOver && line.status === 'done') && (
             <div className={BOARD_BESIDE}>
               <div className={SIDE_TOP}>
-                <LineName path={line.path} wrap />
+                <LineName path={line.path} wrap lichess={line.status === 'wrong' || line.status === 'done' ? lichessAt(line.side, line.path, line.path.length) : undefined} />
               </div>
               <div className={`-mx-2 lg:mx-0 ${BOARD_CELL}`}>
                 <PlayableBoard path={line.path} flipped={line.side === 'b'} arrows={arrows} onMove={play} />

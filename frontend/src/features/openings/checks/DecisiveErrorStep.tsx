@@ -5,6 +5,7 @@ import { PlayableBoard } from '../board/PlayableBoard';
 import { uciToSan } from '../domain/diagnosis';
 import { figurineMove } from '../domain/notation';
 import { formatShortDay } from '../replay/formatDay';
+import { LichessLink } from '../workshop/LichessLink';
 import { COLOURS, ENGINE, SPRING, tile } from '../workshop/theme';
 import { CAUSES, errorPositions, lichessUrl, type Cause, type ErrorStep } from './errorSteps';
 
@@ -121,9 +122,7 @@ export function DecisiveErrorStep({ step, wide, onCause, onSkip }: { step: Error
               ))}
             </div>
             <span className="flex flex-wrap items-center justify-between gap-x-3">
-              <a href={lichessUrl(step)} target="_blank" rel="noreferrer" className="rounded-lg py-1.5 text-[13px] font-semibold underline underline-offset-4 focus-visible:outline-2" style={{ color: COLOURS.leaf }}>
-                Play it out on Lichess ↗
-              </a>
+              <LichessLink href={lichessUrl(step)} />
               <Skip onSkip={onSkip} />
             </span>
           </div>

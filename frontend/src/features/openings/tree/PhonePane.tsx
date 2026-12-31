@@ -25,7 +25,7 @@ export function PhonePane(props: PhonePaneProps) {
       <div className="-mx-2">
         <PlayableBoard path={path} flipped={side === 'b'} arrows={arrows} suggestions={suggestions} onMove={onMove} />
       </div>
-      <LineStrip path={path} trail={trail} known={node.path.length} onJump={onJump} />
+      <LineStrip path={path} trail={trail} known={node.path.length} lichess={props.lichess} onJump={onJump} />
       <div className="flex flex-col gap-3 empty:hidden">
         {settling && <SettleCard steps={steps} facts={facts} actions={actions} onSkip={onSkip} rank={props.priorityRank ?? node.priority} recall={props.recall} />}
         {prioritised && !settling && (
