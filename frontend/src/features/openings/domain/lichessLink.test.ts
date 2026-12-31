@@ -23,6 +23,10 @@ describe('lichessAt', () => {
     expect(lichessAt('b', ['e4', 'c6', 'Nf3'], 3, game)).toBe('https://lichess.org/analysis/pgn/e4_c6_Nf3?color=black#3');
   });
 
+  it('opens the game again once the player steps back into it from another line', () => {
+    expect(lichessAt('b', ['e4', 'c6', 'Nf3'], 2, game)).toBe('https://lichess.org/abcd1234/black#2');
+  });
+
   it('keeps the moves that follow when the player stepped back in a line', () => {
     expect(lichessAt('w', ['e4', 'e5', 'Nf3'], 1)).toBe('https://lichess.org/analysis/pgn/e4_e5_Nf3?color=white#1');
   });

@@ -14,11 +14,12 @@ export function lichessGameAt(game: Pick<FullGame, 'key' | 'side' | 'moves'>, pl
 }
 
 /**
- * Lichess, sur la position qu'on regarde : dans `game`, la partie d'où elle vient, tant que `line` la suit ; sinon
+ * Lichess, sur la position qu'on regarde : dans `game`, la partie d'où elle vient, tant que la position y est,
+ * même si la suite de `line` s'en écarte ; sinon
  * l'échiquier d'analyse chargé de `line`, arrêté après `ply` demi-coups.
  */
 export function lichessAt(side: Side, line: readonly string[], ply: number, game?: { key?: string; moves: readonly string[] }): string {
-  if (game && line.every((san, index) => game.moves[index] === san)) return lichessGameAt({ key: game.key ?? '', side, moves: [...game.moves] }, ply);
+  if (game && line.slice(0, ply).every((san, index) => game.moves[index] === san)) return lichessGameAt({ key: game.key ?? '', side, moves: [...game.moves] }, ply);
   return analysisBoard(side, line, ply);
 }
 

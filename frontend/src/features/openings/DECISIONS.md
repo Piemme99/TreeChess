@@ -682,7 +682,8 @@ A walk through every flow at 320, 390, 768 and 1280 px, signed in, as a visitor 
 
 Every position the player analyses has "Open in Lichess ↗" (new tab): the tree and its tasks, building an addition, the
 review of a Practice game, Convert, the decisive error, the flame graph (`lichessAt`). It opens the game the position
-comes from, at that move, when the screen knows it and the line still follows it; otherwise Lichess's analysis board
+comes from, at that move, when the screen knows it and the position is still in it (a Chess.com game opened from Check
+stops at move 40: the games list carries 80 plies); otherwise Lichess's analysis board
 with the line, the moves after the current one included. The board is seen from the player's side. **Never while the
 player is looking for a move** (Review, the recall in Check, Convert, a Practice game under way): Lichess's engine
 would give the answer; in Review it comes once the answer is shown or the line is over.
