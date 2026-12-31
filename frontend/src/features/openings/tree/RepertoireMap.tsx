@@ -377,10 +377,12 @@ function boxOf(nodes: readonly PlacedNode[]): Box {
  * « Start » : cadrée sur lui, la carte coupait les réponses en deux au bord droit.
  */
 function frameOf(nodes: readonly PlacedNode[], key: string, narrow: boolean): Box {
-  if (!narrow || key !== '') return boxOf(around(nodes, key));
-  const box = boxOf(nodes.filter(({ node }) => node.ply <= 2));
+  const box = boxOf(around(nodes, key));
+  if (!narrow || key !== '') return box;
+  // En largeur seulement : un arbre plus haut que le volet serait tiré vers son bas, loin de la ligne principale.
+  const { x, width } = boxOf(nodes.filter(({ node }) => node.ply <= 2));
   // Au ras des coups, sans la place de leur onglet « + » : chaque pixel de plus cacherait « Start » davantage.
-  return { ...box, width: box.width - 52 };
+  return { ...box, x, width: width - 52 };
 }
 
 function MapButton({ label, onClick, children }: { label: string; onClick: () => void; children: ReactNode }) {
