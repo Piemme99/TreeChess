@@ -659,7 +659,8 @@ A walk through every flow at 320, 390, 768 and 1280 px, signed in, as a visitor 
 - **Review has "Show me"**, as Convert and Check do: the repertoire move is shown, the player plays it to go on, and the
   position counts as missed. Before, the only way to see the answer was to play a wrong move.
 - **The demo says it is one**: a strip on Home with "Use my games", "Next day" and "Leave" (it was only in ⋯).
-- **No tab without games**: signed out or before the import, the tabs led back to Home; they are hidden.
+- **No tab without games**: signed out or before the import, the tabs led back to Home; they are hidden (once the sign-in is known: the loading
+  screen keeps them, for the players who have an account).
 - **A server that does not answer is not a missing import**: "Your games did not load · Try again", never the import form.
 - **A page opens at its top**, a tapped move on the phone brings the board back, and the browser tab names the page.
 - **Zeros are not news**: "0 weeks held · 0 steps done" is not written.

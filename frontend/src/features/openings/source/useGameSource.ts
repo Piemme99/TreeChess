@@ -42,9 +42,16 @@ export function useGameSource() {
   );
   const linked = Boolean(user?.lichessLinked && user.lichessUsername);
 
+  // Une réponse arrivée après une déconnexion (ou un autre compte) ne parle plus à personne.
+  const isCurrent = useCallback(() => useAuthStore.getState().user?.id === user?.id, [user]);
+  const fail = useCallback(() => {
+    if (isCurrent()) setState({ kind: 'failed' });
+  }, [isCurrent]);
+
   const load = useCallback(async () => {
     if (!user || !linked) return;
     const { data } = await api.get<ImportState>('/v2/games/import');
+    if (!isCurrent()) return;
     // Une synchro en cours ou ratée ne cache pas les parties d'un import déjà réussi.
     if (data.status !== 'done' && !data.firstDoneAt) {
       setState({ kind: 'to-import', username: user.lichessUsername!, state: data });
@@ -54,24 +61,25 @@ export function useGameSource() {
       api.get<{ games: ImportedGame[] }>('/v2/games'),
       api.get<{ state: Record<string, unknown> }>('/v2/state'),
     ]);
+    if (!isCurrent()) return;
     const source = importedSource(user.lichessUsername!, list.games, (data.firstDoneAt ?? data.finishedAt ?? new Date().toISOString()).slice(0, 10));
     const { values, upload } = mergeSaved(kept.state, (key) => localStorage.getItem(`kumquat.v2.${source.id}.${key}`));
     uploadStored(upload, values);
     source.saved = values;
     cached = { userId: user.id, source };
     setState({ kind: 'ready', source });
-  }, [user, linked]);
+  }, [user, linked, isCurrent]);
 
   useEffect(() => {
     if (loading) return;
     if (linked) {
       if (cached?.userId === user!.id) setState({ kind: 'ready', source: cached.source });
-      else load().catch(() => setState({ kind: 'failed' }));
+      else load().catch(fail);
       return;
     }
     if (demo) skipGameAnalyses(DEMO_SOURCE.id);
     setState(demo ? { kind: 'ready', source: DEMO_SOURCE } : { kind: 'signed-out' });
-  }, [loading, linked, user, demo, load]);
+  }, [loading, linked, user, demo, load, fail]);
 
   // Pendant l'import, son état se relit jusqu'à la fin.
   const running = state.kind === 'to-import' && state.state.status === 'running';
@@ -79,16 +87,17 @@ export function useGameSource() {
     if (!running) return;
     const timer = window.setTimeout(
       // Une lecture ratée n'arrête pas le suivi : un état neuf relance la suivante.
-      () => void load().catch(() => setState((current) => ({ ...current }))),
+      () => void load().catch(() => isCurrent() && setState((current) => ({ ...current }))),
       1500,
     );
     return () => window.clearTimeout(timer);
-  }, [running, state, load]);
+  }, [running, state, load, isCurrent]);
 
   const reload = useCallback(() => {
+    if (!linked) return;
     setState({ kind: 'loading' });
-    load().catch(() => setState({ kind: 'failed' }));
-  }, [load]);
+    load().catch(fail);
+  }, [load, linked, fail]);
 
   /** Avec un compte Chess.com, ses parties s'importent après celles de Lichess. */
   const startImport = useCallback(

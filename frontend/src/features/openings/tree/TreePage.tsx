@@ -207,7 +207,10 @@ export function TreePage() {
         }
       : undefined,
     onMove: asking ? recall!.onTry : walk.play,
-    onJump: walk.walk,
+    onJump: (line: readonly string[]) => {
+      walk.walk(line);
+      toTop();
+    },
   };
   const header =
     task === 'check' ? (

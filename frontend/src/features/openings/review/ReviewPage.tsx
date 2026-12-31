@@ -34,6 +34,8 @@ interface Line {
   expected: readonly string[];
   /** Le dernier coup joué hors du répertoire, que le joueur peut y ajouter. */
   tried?: string;
+  /** La réponse a été montrée : la position est un oubli, même si le joueur change ensuite sa préparation. */
+  shown?: boolean;
   missed: number;
 }
 
@@ -138,14 +140,14 @@ export function ReviewPage() {
     if (line?.status !== 'player') return;
     const key = positionKey(fen);
     setResults((current) => ({ ...current, seen: new Set(current.seen).add(key), due: dueAtStart.has(key) ? new Set(current.due).add(key) : current.due }));
-    setLine({ ...line, status: 'wrong', expected: acceptedMoves(repertoires[line.side], fen), tried: undefined });
+    setLine({ ...line, status: 'wrong', expected: acceptedMoves(repertoires[line.side], fen), tried: undefined, shown: true });
   };
 
   const advance = (current: Line, san: string, right: boolean) => {
     const key = positionKey(fen);
     review.answer(current.side, key, right);
     if (!right) setResults((results) => ({ ...results, missed: new Set(results.missed).add(key) }));
-    setLine({ ...current, path: [...current.path, san], status: 'opponent', expected: [], tried: undefined, missed: current.missed + (right ? 0 : 1) });
+    setLine({ ...current, path: [...current.path, san], status: 'opponent', expected: [], tried: undefined, shown: false, missed: current.missed + (right ? 0 : 1) });
   };
 
   const changePrep = () => {
@@ -170,7 +172,7 @@ export function ReviewPage() {
     const key = positionKey(fen);
     const fresh = moves.find((move) => move.position === key)?.san;
     const chosen = fresh ?? lines.find((drafted) => drafted.length > line.path.length)?.[line.path.length];
-    if (chosen) advance(line, chosen, fresh !== undefined);
+    if (chosen) advance(line, chosen, fresh !== undefined && !line.shown);
   };
 
   const sessionOver = exhausted || sessionDone(results.due.size, planned, line?.status === 'done');
