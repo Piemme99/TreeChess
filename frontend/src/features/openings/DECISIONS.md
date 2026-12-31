@@ -192,7 +192,7 @@ there the name tells which opening the player has just transposed into.
 **A narrow tree is tightened, not shrunk** (2026-12-31): in a panel under 420 px the map was drawn at 55 % (moves 8 px high)
 with columns sized for a wide one. Its columns now take only the room of their moves, at 80 % (12 px), and the board keeps
 its size. The position opened and its next moves are framed, the path before them as far as it fits (the line above the
-moves has it whole). At every width the other branches fade to 60 % instead of 35 %.
+moves has it whole). On arrival the first two moves are shown whole; short of room, Start is the one cut. At every width the other branches fade to 60 % instead of 35 %.
 
 **The board in the middle, a panel on each side** (PMG, 2026-12-31: "I should never have to scroll to see what is under
 the board", "explore openings like on Lichess"). On the computer, from 1024 px, the board takes the height of the screen
