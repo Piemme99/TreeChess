@@ -66,8 +66,9 @@ export function TreePage() {
   const task = (['check', 'weak', 'gap'] as const).find((name) => params.get('task') === name) ?? null;
   const wide = useWide();
   // Au téléphone, tout ce qui change la position remonte en haut : l'échiquier entier et la carte tiennent dans l'écran.
+  const scrollUp = () => window.scrollTo({ top: 0, behavior: 'smooth' });
   const toTop = () => {
-    if (!wide) window.scrollTo({ top: 0, behavior: 'smooth' });
+    if (!wide) scrollUp();
   };
   const { toast, show, close } = useToast();
   const [pinned, setPinned] = useState<readonly string[]>([]);
@@ -76,7 +77,7 @@ export function TreePage() {
   const { maps, recent, priorities } = useRepertoireMaps(known, replay.day, repertoires, steps, source.start, worked);
   const walk = useTreeWalk(maps, asked);
   const { side, root, path, node } = walk;
-  const { building, buildPath, build, follow, showLines, habits, shownPreview } = useBuilding({ walk, known, day: replay.day, toTop });
+  const { building, buildPath, build, follow, showLines, habits, shownPreview } = useBuilding({ walk, known, day: replay.day, toTop, scrollUp });
   const check = useCheckSession({ ...replayed, active: task === 'check', maps, walk, day: replay.day, show, pin, build, toTop });
   const { session, current } = check;
   // Les nouvelles parties, celles du dernier jour joué comme sur Home : leurs erreurs décisives suivent les ouvertures.
@@ -258,7 +259,7 @@ export function TreePage() {
         ) : done ? (
           <main className="px-4">{done}</main>
         ) : wide ? (
-          <main className="mx-auto flex max-w-[84rem] flex-col gap-4 px-8 pt-5 min-[100rem]:max-w-[160rem]">
+          <main className="mx-auto flex max-w-[84rem] flex-col gap-4 px-8 pt-5 min-[90rem]:max-w-[160rem]">
             {!task && (
               <div className="flex flex-wrap items-center gap-3">
                 <SideSwitch side={side} onChange={(next) => !building && walk.setSide(next)} counts={perSide} />
@@ -266,7 +267,7 @@ export function TreePage() {
             )}
             {/* Une seule géométrie : la carte garde sa largeur, le volet aussi, construction comprise. Sur grand écran, le
                 volet se partage (./split.ts) et prend la largeur de ses deux colonnes. */}
-            <div className="grid grid-cols-[minmax(0,1fr)_27rem] gap-5 xl:grid-cols-[minmax(0,1fr)_30rem] min-[100rem]:grid-cols-[minmax(0,1fr)_auto]">
+            <div className="grid grid-cols-[minmax(0,1fr)_27rem] gap-5 xl:grid-cols-[minmax(0,1fr)_30rem] min-[90rem]:grid-cols-[minmax(0,1fr)_auto]">
               <div className="sticky top-20 h-[calc(100vh-9rem)]">
                 <RepertoireMap
                   root={root}

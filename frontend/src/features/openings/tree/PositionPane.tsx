@@ -17,7 +17,7 @@ import type { StoppedMove } from '../domain/stopped';
 import { COLOURS, raised, REPERTOIRE, SPRING, tile } from '../workshop/theme';
 import { usePositionFacts, type PositionFacts } from './positionFacts';
 import type { MapNode } from './repertoireMap';
-import { SPLIT_BOARD, SPLIT_SIDE } from './split';
+import { SPLIT_BOARD, SPLIT_SIDE, STACKED_BOARD } from './split';
 
 export interface StepActions {
   /** Le coup joué entre au répertoire tel quel, en un clic. */
@@ -99,8 +99,8 @@ export function PositionPane(props: PositionPaneProps) {
   // Sur grand écran, une grille : l'échiquier à gauche sur deux rangées, le titre puis le reste à droite. Le titre
   // reste le premier dans le code : le clavier et les lecteurs d'écran le trouvent avant l'échiquier.
   return (
-    <aside aria-label="Position" className="flex flex-col gap-4 min-[100rem]:grid min-[100rem]:grid-cols-[auto_22rem] min-[100rem]:grid-rows-[auto_1fr] min-[100rem]:items-start min-[100rem]:gap-x-5">
-      <div className="order-1 flex items-start gap-3 px-1 min-[100rem]:col-start-2 min-[100rem]:row-start-1">
+    <aside aria-label="Position" className="flex flex-col gap-4 min-[90rem]:grid min-[90rem]:grid-cols-[auto_22rem] min-[90rem]:grid-rows-[auto_1fr] min-[90rem]:items-start min-[90rem]:gap-x-5">
+      <div className="order-1 flex items-start gap-3 px-1 min-[90rem]:col-start-2 min-[90rem]:row-start-1">
         {onBack && (
           <motion.button
             type="button"
@@ -125,13 +125,13 @@ export function PositionPane(props: PositionPaneProps) {
           )}
         </div>
       </div>
-      {/* Borné par la hauteur, pour qu'une carte à trancher tienne dessous ; la même borne partout, sinon l'échiquier
+      {/* Borné par la hauteur, pour qu'une carte à trancher tienne dessous (dès 770px de haut environ) ; la même borne partout, sinon l'échiquier
           change de taille d'une position à l'autre. Sur grand écran, la carte passe à côté : l'échiquier suit la carte. */}
-      <div className={`order-2 mx-auto w-full max-w-[max(16rem,calc(100dvh_-_36rem))] min-[100rem]:col-start-1 min-[100rem]:row-span-2 min-[100rem]:row-start-1 ${SPLIT_BOARD}`}>
+      <div className={`order-2 mx-auto w-full ${STACKED_BOARD} min-[90rem]:col-start-1 min-[90rem]:row-span-2 min-[90rem]:row-start-1 ${SPLIT_BOARD}`}>
         <PlayableBoard path={path} flipped={side === 'b'} arrows={arrows} suggestions={suggestions} onMove={onMove} />
       </div>
       {/* Sans boîte quand le volet empile : l'ordre des enfants vaut alors pour tout le volet. */}
-      <div className={`contents min-[100rem]:col-start-2 min-[100rem]:row-start-2 min-[100rem]:flex min-[100rem]:flex-col min-[100rem]:gap-4 ${SPLIT_SIDE}`}>
+      <div className={`contents min-[90rem]:col-start-2 min-[90rem]:row-start-2 min-[90rem]:flex min-[90rem]:flex-col min-[90rem]:gap-4 ${SPLIT_SIDE}`}>
         {settling && (
           <div className="order-3">
             <SettleCard steps={steps} facts={facts} actions={actions} onSkip={onSkip} rank={props.priorityRank ?? node.priority} recall={props.recall} />
