@@ -181,6 +181,18 @@ selected position is drawn dark and thick, the selected pill gets a ring, its ne
 everything else fades (back in full under the pointer). At Start nothing fades. The rule is `emphasisOf` in
 `tree/fold.ts`.
 
+**The board first, the tree folds away** (PMG, 2026-12-31: "I should never have to scroll to see what is under the
+board", "explore openings like on Lichess"). On the computer the board takes the height of the screen and everything
+else is beside it, never under it, at every width from 1024 px; the page does not scroll, a column that is too long
+scrolls alone (`tree/split.ts`). The tree has three sizes, kept on the device (`tree/treeSize.ts`): **Mini** (the
+default, at the bottom of the column), **Full** (its own column on the left, the board gives it width), **Hidden**.
+Walking the tree shows what building did: the moves of the Lichess explorer (up to six), the engine, the player's own
+games and the evaluation bar, on every position, in or off the repertoire (`tree/useExploration.ts`); nothing of it while
+the player looks for a move in Check. The engine's move is a third arrow colour on the tree, orange as everywhere; at
+three arrows it replaces the least played repertoire move, never the costly one. In a task the decision comes above the
+moves, otherwise the moves come first. → follows the line one stepped back from, then the most played move. The phone
+keeps its screen: board, line, repertoire moves.
+
 ## Path by use (PMG, 2026-11-16)
 
 Why: on the phone Tree, Openings and Games looked alike (same board on top, same header, same "Next day";

@@ -22,3 +22,19 @@ export function relevantArrows(planned: readonly ArrowCandidate[], total: number
   }
   return arrows;
 }
+
+/**
+ * En se promenant, le coup du moteur s'ajoute aux flèches du répertoire, puis celui que le joueur pointe dans le tableau.
+ * À trois flèches, c'est le coup du répertoire le moins joué qui cède sa place, jamais celui qui coûte des points.
+ */
+export function withExplored(arrows: readonly BoardArrow[], engine: string | null, pointed: string | null): BoardArrow[] {
+  let shown = [...arrows];
+  const has = (san: string) => shown.some((arrow) => arrow.san === san && !arrow.played);
+  if (engine && !has(engine)) {
+    const least = shown.filter((arrow) => 'kind' in arrow && arrow.kind === 'repertoire').at(-1);
+    if (shown.length >= MAX_ARROWS) shown = shown.filter((arrow) => arrow !== least);
+    shown.push({ san: engine, kind: 'engine', share: 0.5, emphasis: true });
+  }
+  if (pointed && !has(pointed)) shown.push({ san: pointed, kind: 'neutral', share: 0.5, emphasis: true });
+  return shown;
+}

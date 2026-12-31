@@ -4,7 +4,7 @@ import { uciToSan, type Evaluation } from '../domain/diagnosis';
 import { judgeMove, type Judgement } from '../domain/judgement';
 import type { Side } from '../domain/playedGame';
 import { useEvaluations } from '../services/engine';
-import type { Builder } from './useBuilder';
+import type { Explored } from './useBuilder';
 import { useExplorerAt } from './useExplorerAt';
 
 export const ENGINE_DEPTH = 14;
@@ -12,8 +12,11 @@ export const ENGINE_DEPTH = 14;
 const MAX_CANDIDATES = 3;
 const MAX_REPLIES = 4;
 const MAX_OWN = 3;
+// En se promenant sur l'arbre, on regarde au lieu de choisir : la liste va plus loin, comme sur Lichess.
+const MAX_EXPLORED = 6;
 // Une réponse adverse plus rare que ça à ton niveau ne vaut pas une ligne ; on peut toujours la jouer.
 const MIN_REPLY_SHARE = 0.05;
+const MIN_EXPLORED_SHARE = 0.01;
 
 export interface Candidate {
   san: string;
@@ -51,23 +54,25 @@ const afterMove = (fen: string, san: string) => {
 };
 
 /** Les coups entre lesquels choisir depuis la position courante, avec tout ce qui aide à choisir. */
-export function useCandidates(builder: Builder): Candidates {
+export function useCandidates(builder: Explored, { enabled = true, exploring = false }: { enabled?: boolean; exploring?: boolean } = {}): Candidates {
   const { fen, playerToMove, mine } = builder;
   const side = builder.origin.side;
   // Ses propres coups se choisissent sur ce que jouent les forts joueurs ; les réponses adverses à préparer
   // sont celles des joueurs de son niveau et un peu au-dessus : ceux contre qui il veut se préparer.
   const pool = playerToMove ? 'strong' : 'level';
-  const explorer = useExplorerAt(fen, playerToMove ? 'strong' : 'lichess');
+  const explorer = useExplorerAt(fen, playerToMove ? 'strong' : 'lichess', enabled);
 
   const hereFens = useMemo(() => [fen], [fen]);
-  const here = useEvaluations(hereFens, ENGINE_DEPTH).get(fen);
+  const here = useEvaluations(hereFens, ENGINE_DEPTH, enabled).get(fen);
   const engineSan = playerToMove ? uciToSan(fen, here?.best) : null;
 
   const stats = typeof explorer === 'object' ? explorer : null;
   const base = useMemo(() => {
     const total = stats ? stats.white + stats.draws + stats.black : 0;
     const known = stats?.moves ?? [];
-    const listed = playerToMove
+    const listed = exploring
+      ? known.filter((move) => (move.white + move.draws + move.black) / total >= MIN_EXPLORED_SHARE).slice(0, MAX_EXPLORED)
+      : playerToMove
       ? known.slice(0, MAX_CANDIDATES)
       : known.filter((move) => (move.white + move.draws + move.black) / total >= MIN_REPLY_SHARE).slice(0, MAX_REPLIES);
     const sans = [...listed.map((move) => move.san)];
@@ -92,10 +97,10 @@ export function useCandidates(builder: Builder): Candidates {
         fen: afterMove(fen, san),
       };
     });
-  }, [stats, playerToMove, mine, engineSan, side, fen, builder.origin.reply, builder.path.length, builder.start.length, builder.minePoints]);
+  }, [stats, playerToMove, exploring, mine, engineSan, side, fen, builder.origin.reply, builder.path.length, builder.start.length, builder.minePoints]);
 
   const fens = useMemo(() => base.map((row) => row.fen), [base]);
-  const evaluations = useEvaluations(fens, ENGINE_DEPTH);
+  const evaluations = useEvaluations(fens, ENGINE_DEPTH, enabled);
   const mover: Side = playerToMove ? side : side === 'w' ? 'b' : 'w';
 
   const evaluated = base.map(({ fen: after, ...row }): Candidate => {

@@ -1,23 +1,28 @@
 import { Link } from 'react-router';
 import { motion } from 'framer-motion';
 import { useMemo, useState, type ReactNode } from 'react';
-import { useOpeningName } from '../../../shared/hooks/useOpeningName';
+import { WithEvalBar } from '../board/EvalBar';
 import { PlayableBoard } from '../board/PlayableBoard';
+import { CandidateTable } from '../checks/BuildPanel';
 import { JUDGEMENT_MARK } from '../domain/judgement';
-import { figurine, figurineLine, figurineMove, formatCp } from '../domain/notation';
+import { figurine, figurineMove, formatCp } from '../domain/notation';
 import { isPlayerMove, type OpeningNode, type OpeningTree } from '../domain/openingTree';
 import { scoreRate } from '../domain/performance';
-import type { Side } from '../domain/playedGame';
+import type { PlayedGame, Side } from '../domain/playedGame';
 import type { Priority } from '../domain/priorities';
-import { replayLine } from '../position/replay';
+import { withExplored } from '../position/arrows';
+import { repertoireMovesAt, type Repertoire as RepertoireMoves } from '../domain/repertoire';
+import { useEngineBlind } from '../session/useJudgedSteps';
 import type { RecallVerdict, SessionStep } from '../session/steps';
 import { betterScoringMove, MIN_GAMES_TO_COMPARE } from '../session/verdict';
 import type { Recall } from './useCheckSession';
 import type { StoppedMove } from '../domain/stopped';
 import { COLOURS, raised, REPERTOIRE, SPRING, tile } from '../workshop/theme';
+import { LineStrip } from './LineStrip';
 import { usePositionFacts, type PositionFacts } from './positionFacts';
 import type { MapNode } from './repertoireMap';
-import { SPLIT_BOARD, SPLIT_SIDE, STACKED_BOARD } from './split';
+import { SPLIT_ROW, SPLIT_SIDE } from './split';
+import { useExploration } from './useExploration';
 
 export interface StepActions {
   /** Le coup joué entre au répertoire tel quel, en un clic. */
@@ -42,6 +47,8 @@ export interface PositionPaneProps {
   side: Side;
   /** La ligne jouée sur l'échiquier ; au-delà de `node`, elle a quitté le répertoire. */
   path: readonly string[];
+  /** La ligne d'où l'on a reculé : sa suite reste visible, en grisé, comme sur Lichess. */
+  trail: readonly string[];
   node: MapNode;
   recent: OpeningTree;
   /** Les étapes de la séance qui tombent sur cette position. */
@@ -75,7 +82,6 @@ export interface PositionPaneProps {
   onMove: (san: string) => void;
   /** Aller à une ligne entière : revenir au répertoire depuis un écart. */
   onJump: (path: readonly string[]) => void;
-  onBack?: () => void;
 }
 
 export interface GapShown {
@@ -88,100 +94,69 @@ export interface GapShown {
 
 const SHOWN_MOVES = 4;
 
-/** Le volet : on y joue comme sur l'explorateur Lichess, et on y tranche ce que la position porte. */
-export function PositionPane(props: PositionPaneProps) {
-  const { side, path, node, steps, priority, actions, onLead, onSkip, onNextPriority, onExtend, onRemove, onPrepareFollows, onMove, onJump, onBack } = props;
-  const fens = useMemo(() => replayLine(path).fens, [path]);
-  const opening = useOpeningName(fens);
+/**
+ * Le volet de l'ordinateur : on y joue comme sur l'explorateur de Lichess, et on y tranche ce que la position porte. Les
+ * coups possibles sont à côté de l'échiquier, jamais dessous.
+ */
+export function PositionPane(props: PositionPaneProps & { games: readonly PlayedGame[]; repertoire: RepertoireMoves; task: boolean }) {
+  const { side, path, trail, node, steps, priority, actions, onLead, onSkip, onNextPriority, onExtend, onRemove, onPrepareFollows, onMove, onJump } = props;
   const facts = usePositionFacts(props);
-  const { inRepertoire, ply, arrows, suggestions, prioritised, settling } = facts;
+  const { inRepertoire, ply, prioritised, settling } = facts;
+  const asking = props.recall?.asking ?? false;
+  const { position, candidates } = useExploration({ side, path, games: props.games, play: onMove, enabled: !asking });
+  const blind = useEngineBlind();
+  const planned = useMemo(() => new Set(repertoireMovesAt(props.repertoire, position.fen).map((move) => move.san)), [props.repertoire, position.fen]);
+  // Un coup pointé n'a de sens que dans sa position.
+  const [pointedAt, setPointedAt] = useState<{ fen: string; san: string } | null>(null);
+  const pointed = pointedAt?.fen === position.fen ? pointedAt.san : null;
+  const engine = position.playerToMove ? (candidates.here?.san ?? null) : null;
+  const arrows = useMemo(() => (asking ? facts.arrows : withExplored(facts.arrows, engine, pointed)), [asking, facts.arrows, engine, pointed]);
+  const suggestions = useMemo(() => (asking ? facts.suggestions : [...new Set([...facts.suggestions, ...(engine ? [engine] : [])])]), [asking, facts.suggestions, engine]);
 
-  // Sur grand écran, une grille : l'échiquier à gauche sur deux rangées, le titre puis le reste à droite. Le titre
-  // reste le premier dans le code : le clavier et les lecteurs d'écran le trouvent avant l'échiquier.
+  const cards = (
+    <>
+      {settling && <SettleCard steps={steps} facts={facts} actions={actions} onSkip={onSkip} rank={props.priorityRank ?? node.priority} recall={props.recall} />}
+      {prioritised && !settling && (
+        <PriorityCard priority={priority!} rank={props.priorityRank ?? node.priority!} total={props.priorityCount} facts={facts} waiting={steps.length} onLead={onLead} onNextPriority={onNextPriority} onPrepareFollows={onPrepareFollows} />
+      )}
+      {props.stopped && props.stopped.moves.length > 0 && !asking && <StoppedCard stopped={props.stopped} ply={node.path.length + 1} />}
+      {props.gap && <GapCard gap={props.gap} onPrepare={onExtend} />}
+    </>
+  );
+
+  // La colonne d'abord dans le code : le clavier et les lecteurs d'écran trouvent le titre avant l'échiquier.
   return (
-    <aside aria-label="Position" className="flex flex-col gap-4 min-[90rem]:grid min-[90rem]:grid-cols-[auto_22rem] min-[90rem]:grid-rows-[auto_1fr] min-[90rem]:items-start min-[90rem]:gap-x-5">
-      <div className="order-1 flex items-start gap-3 px-1 min-[90rem]:col-start-2 min-[90rem]:row-start-1">
-        {onBack && (
-          <motion.button
-            type="button"
-            onClick={onBack}
-            aria-label="Back one move"
-            title="Back one move (←)"
-            whileHover={{ y: -2 }}
-            whileTap={{ scale: 0.95 }}
-            transition={SPRING}
-            className="shrink-0 rounded-full px-3.5 py-1.5 text-[15px] font-bold focus-visible:outline-2"
-            style={{ ...tile(COLOURS.sand), color: COLOURS.leaf }}
-          >
-            ←
-          </motion.button>
-        )}
-        <div className="flex min-w-0 flex-col">
-          <h2 className="text-[19px] font-semibold leading-snug tracking-[-0.01em]">{opening?.name ?? (path.length ? 'Unnamed line' : 'Starting position')}</h2>
-          {path.length > 0 && (
-            <span className="text-[14px]" style={{ color: COLOURS.leafSoft }}>
-              {figurineLine(path)}
-            </span>
-          )}
-        </div>
-      </div>
-      {/* Borné par la hauteur, pour qu'une carte à trancher tienne dessous (dès 770px de haut environ) ; la même borne partout, sinon l'échiquier
-          change de taille d'une position à l'autre. Sur grand écran, la carte passe à côté : l'échiquier suit la carte. */}
-      <div className={`order-2 mx-auto w-full ${STACKED_BOARD} min-[90rem]:col-start-1 min-[90rem]:row-span-2 min-[90rem]:row-start-1 ${SPLIT_BOARD}`}>
-        <PlayableBoard path={path} flipped={side === 'b'} arrows={arrows} suggestions={suggestions} onMove={onMove} />
-      </div>
-      {/* Sans boîte quand le volet empile : l'ordre des enfants vaut alors pour tout le volet. */}
-      <div className={`contents min-[90rem]:col-start-2 min-[90rem]:row-start-2 min-[90rem]:flex min-[90rem]:flex-col min-[90rem]:gap-4 ${SPLIT_SIDE}`}>
-        {settling && (
-          <div className="order-3">
-            <SettleCard steps={steps} facts={facts} actions={actions} onSkip={onSkip} rank={props.priorityRank ?? node.priority} recall={props.recall} />
+    <section aria-label="Position" className={SPLIT_ROW}>
+      <div className={`flex min-w-0 flex-col gap-4 lg:col-start-2 lg:row-start-1 ${SPLIT_SIDE}`}>
+        <LineStrip path={path} trail={trail} known={node.path.length} onJump={onJump} />
+        {/* Dans une tâche, la décision est le but ; en se promenant, ce sont les coups possibles. */}
+        {props.task && cards}
+        {!asking && (
+          <div className="rounded-2xl px-4 py-3" style={{ background: COLOURS.paper }}>
+            <CandidateTable builder={position} candidates={candidates} onPoint={(san) => setPointedAt(san ? { fen: position.fen, san } : null)} compact planned={planned} />
           </div>
         )}
-        {prioritised && !settling && (
-          <div className="order-3">
-            <PriorityCard priority={priority!} rank={props.priorityRank ?? node.priority!} total={props.priorityCount} facts={facts} waiting={steps.length} onLead={onLead} onNextPriority={onNextPriority} onPrepareFollows={onPrepareFollows} />
-          </div>
-        )}
-        {props.stopped && props.stopped.moves.length > 0 && !props.recall?.asking && (
-          <div className="order-3">
-            <StoppedCard stopped={props.stopped} ply={node.path.length + 1} />
-          </div>
-        )}
-        {props.gap && (
-          <div className="order-3">
-            <GapCard gap={props.gap} onPrepare={onExtend} />
-          </div>
-        )}
-        {!props.recall?.asking && !props.gap && <Repertoire side={side} node={node} inRepertoire={inRepertoire} ply={ply} counted={prioritised && !settling && node.games === priority?.games} onMove={onMove} />}
+        {!props.task && cards}
+        {!asking && !props.gap && <Repertoire side={side} node={node} inRepertoire={inRepertoire} ply={ply} counted={prioritised && !settling && node.games === priority?.games} onMove={onMove} />}
         {props.gap ? null : !inRepertoire ? (
-          <div className="order-5">
-            <OffRepertoire path={path} node={node} facts={facts} onExtend={onExtend} onJump={onJump} />
-          </div>
+          <OffRepertoire path={path} node={node} facts={facts} onExtend={onExtend} onJump={onJump} />
         ) : (
-          !(prioritised && !settling && onPrepareFollows) &&
-          !props.recall?.asking && (
-            <div className="order-5">
-              <Action onClick={onExtend}>Extend from here</Action>
-            </div>
-          )
+          !(prioritised && !settling && onPrepareFollows) && !asking && <Action onClick={onExtend}>Extend from here</Action>
         )}
-        {props.practise && (
-          <div className="order-6">
-            <PractiseLink href={props.practise} />
-          </div>
-        )}
-        {onRemove && (
-          <div className="order-6">
-            <RemoveMove path={path} onRemove={onRemove} />
-          </div>
-        )}
-        {!props.recall?.asking && (
-          <p className="order-7 hidden px-1 text-[12px] lg:block" style={{ color: COLOURS.leafSoft }}>
+        {props.practise && <PractiseLink href={props.practise} />}
+        {onRemove && <RemoveMove path={path} onRemove={onRemove} />}
+        {!asking && (
+          <p className="px-1 text-[12px]" style={{ color: COLOURS.leafSoft }}>
             Keys: ← → ↑ ↓ move
           </p>
         )}
       </div>
-    </aside>
+      <div className="lg:col-start-1 lg:row-start-1">
+        <WithEvalBar evaluation={asking ? undefined : candidates.value} flipped={side === 'b'} blind={blind || asking}>
+          <PlayableBoard path={path} flipped={side === 'b'} arrows={arrows} suggestions={suggestions} onMove={onMove} />
+        </WithEvalBar>
+      </div>
+    </section>
   );
 }
 
@@ -380,7 +355,7 @@ function Repertoire({ side, node, inRepertoire, ply, counted, onMove }: { side: 
   const moves = [...node.children].sort((a, b) => b.games - a.games);
   const shown = all ? moves : moves.slice(0, SHOWN_MOVES);
   return (
-    <div className="order-4 flex flex-col gap-1 px-1 text-[14px]">
+    <div className="flex flex-col gap-1 px-1 text-[14px]">
       <span className="text-[12px] font-semibold" style={{ color: COLOURS.leafSoft }}>
         {mine ? 'Your move' : 'Your prepared replies'}
         {node.games > 0 && !counted && ` · ${node.games} ${node.games === 1 ? 'game' : 'games'} in 12 months`}
