@@ -6,10 +6,8 @@ import App from './App'
 import './tailwind.css'
 import './overrides.css'
 
-// In dev mode, update the page title and swap to dev-specific favicon
+// In dev mode, swap to the dev-specific favicon (the title says it too, workshop/routes.ts)
 if (import.meta.env.DEV) {
-  document.title = '[DEV] Kumquat';
-
   const icons = document.querySelectorAll<HTMLLinkElement>('link[rel="icon"]');
   icons.forEach((link) => {
     link.href = link.href.replace(/favicon-(\d+x\d+)\.png/, 'favicon-dev-$1.png');

@@ -18,7 +18,6 @@ import { PageHeader } from '../workshop/PageHeader';
 import { COLOURS, FONT_FAMILY, raised, REPERTOIRE, SPRING, tile, ZOOM } from '../workshop/theme';
 import { Toast } from '../workshop/Toast';
 import { useToast } from '../workshop/useToast';
-import { useWorkshopFont } from '../workshop/useWorkshopFont';
 import { dayTally, openingOutcome, type OpeningOutcome } from './dayGames';
 import type { ErrorStep } from '../checks/errorSteps';
 import { useOpenErrors } from '../checks/useErrorSession';
@@ -27,7 +26,8 @@ import { convertToday } from '../domain/convert';
 import { PlanCard } from './PlanCard';
 import { focusFigures, openingName, planCopy } from './focusCopy';
 import { useTraining } from './useTraining';
-import { ImportScreen, SignInScreen } from './ImportScreen';
+import { DemoBanner } from './DemoBanner';
+import { ImportScreen, LoadFailedScreen, SignInScreen } from './ImportScreen';
 import { SourceProvider } from '../source/SourceContext';
 import { useGameSource } from '../source/useGameSource';
 import { PageSkeleton } from '../workshop/PageSkeleton';
@@ -35,14 +35,14 @@ import { PageSkeleton } from '../workshop/PageSkeleton';
 
 /** Ce qui attend le joueur (docs/flow/target.html) : une carte en avant, la plus urgente, les autres tâches en lignes. */
 export function HomePage() {
-  useWorkshopFont();
-  const { state, syncing, synced, syncError, startImport, tryDemo, leaveDemo } = useGameSource();
+  const { state, syncing, synced, syncError, startImport, reload, tryDemo, leaveDemo } = useGameSource();
   if (state.kind === 'loading') return <PageSkeleton />;
   return (
     <MotionConfig reducedMotion="user">
       <div className="min-h-screen pb-20" style={{ fontFamily: FONT_FAMILY, background: COLOURS.cream, color: COLOURS.leaf }}>
         {state.kind === 'signed-out' && <SignInScreen onDemo={tryDemo} />}
-        {state.kind === 'to-import' && <ImportScreen username={state.username} state={state.state} onImport={(chesscom) => void startImport(chesscom)} />}
+        {state.kind === 'to-import' && <ImportScreen username={state.username} state={state.state} onImport={startImport} />}
+        {state.kind === 'failed' && <LoadFailedScreen onRetry={reload} />}
         {state.kind === 'ready' && (
           <SourceProvider source={state.source}>
             <Home onForget={leaveDemo} syncing={syncing} synced={synced} syncError={syncError} />
@@ -119,6 +119,7 @@ function Home({ onForget, syncing, synced, syncError }: { onForget: () => void; 
     <>
       <PageHeader replay={{ ...replay, reset }} />
       <main className="mx-auto flex max-w-[34rem] flex-col gap-4 px-4 pt-5 lg:grid lg:max-w-[100rem] lg:grid-cols-[minmax(0,1fr)_25rem] lg:items-start lg:gap-6 lg:px-8">
+        {replayed.source.replay && <DemoBanner replay={replay} onLeave={onForget} />}
         {syncing && (
           <p role="status" className="-mb-2 px-1 text-[13px] font-semibold lg:col-span-2" style={{ color: COLOURS.leafSoft }}>
             {synced ? `Importing your games… ${synced.toLocaleString('en-GB')} so far` : 'Looking for new games…'}

@@ -19,7 +19,6 @@ import { useEngineFailed, useEvaluations } from '../services/engine';
 import { TaskBar, TaskDone } from '../workshop/Task';
 import { BOARD_BESIDE, BOARD_CELL, SIDE_BELOW, SIDE_TOP, TASK_MAIN } from '../workshop/taskLayout';
 import { COLOURS, ENGINE, FONT_FAMILY, raised, REPERTOIRE, SPRING, tile } from '../workshop/theme';
-import { useWorkshopFont } from '../workshop/useWorkshopFont';
 import { todayIso, useConvert } from './useConvert';
 
 // Le nom d'une ouverture se lit sur ses premiers coups.
@@ -30,7 +29,6 @@ const OPENING_PLIES = 24;
  * le joueur tenait le gain et l'a lâché. Il cherche un coup qui le garde ; le moteur juge.
  */
 export function ConvertPage() {
-  useWorkshopFont();
   const [today] = useState(todayIso);
   const { analysed, loaded } = useAnalysedGames();
   const slips = useMemo(() => slipsOf(analysed), [analysed]);

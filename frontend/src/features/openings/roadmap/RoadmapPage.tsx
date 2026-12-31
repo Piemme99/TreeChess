@@ -15,15 +15,14 @@ import type { Plan } from '../home/usePlan';
 import { useTraining } from '../home/useTraining';
 import { formatShortDay } from '../replay/formatDay';
 import { PageHeader } from '../workshop/PageHeader';
+import { cameFrom } from '../workshop/routes';
 import { COLOURS, FONT_FAMILY, SPRING, tile } from '../workshop/theme';
-import { useWorkshopFont } from '../workshop/useWorkshopFont';
 
 /**
  * Le chemin du joueur (DECISIONS.md, « Screen 2c — Roadmap ») : les plans finis, l'étape en cours, les points faibles qui
  * suivent, la courbe qui dit si le travail paie, et ses chiffres.
  */
 export function RoadmapPage() {
-  useWorkshopFont();
   const { pathOf, session, table, diagnosis, plan, history, workOn } = useTraining();
   const { analysed } = useAnalysedGames();
   const rating = playerRating(session.source.games);
@@ -43,7 +42,7 @@ export function RoadmapPage() {
                 <Step marker="now" title="No weak point proven yet" sub="Play serious games: the first plan starts as soon as one shows." />
               )}
               {next.map((point, index) => (
-                <NextStep key={focusOf(point)} point={point} table={table} href={workOn} last={index === next.length - 1} />
+                <NextStep key={focusOf(point)} point={point} table={table} href={workOn} back={pathOf('roadmap')} last={index === next.length - 1} />
               ))}
             </ol>
           </div>
@@ -67,7 +66,9 @@ function Road({ rating, held, steps }: { rating: number; held: number; steps: nu
       </span>
       <h1 className="text-[26px] font-extrabold leading-tight tracking-[-0.02em] lg:text-[30px]">{ahead.length ? 'The road to 2000' : 'Past 2000'}</h1>
       <span className="text-[14px] opacity-90">
-        About {rating}, your recent games · {held} {held === 1 ? 'week' : 'weeks'} held · {steps} {steps === 1 ? 'step' : 'steps'} done
+        About {rating}, your recent games
+        {held > 0 && ` · ${held} ${held === 1 ? 'week' : 'weeks'} held`}
+        {steps > 0 && ` · ${steps} ${steps === 1 ? 'step' : 'steps'} done`}
       </span>
       {ahead.length > 0 && (
         <ol className="flex flex-wrap items-center gap-1.5" aria-label="Milestones">
@@ -110,7 +111,7 @@ function Step({ marker, title, sub, last = false, action, children }: { marker: 
         </span>
         {!last && <span aria-hidden="true" className="w-0.5 flex-1" style={{ background: COLOURS.sand }} />}
       </span>
-      <span className={`flex min-w-0 flex-col gap-1 pb-5 lg:flex-row lg:items-start lg:gap-6 ${marker === 'next' ? 'opacity-80' : ''}`}>
+      <span className={`flex min-w-0 flex-col gap-1 pb-5 lg:flex-row lg:items-start lg:gap-6`}>
         <span className="flex min-w-0 flex-1 flex-col gap-1">
           <span className="pt-1 text-[16px] font-bold leading-tight">{title}</span>
           <span className="text-[13px]" style={{ color: COLOURS.leafSoft }}>
@@ -162,20 +163,21 @@ function NowStep({ plan, table, home }: { plan: Plan; table: OpeningTable | null
   );
 }
 
-function NextStep({ point, table, href, last }: { point: WeakPoint; table: OpeningTable | null; href: (priority: Priority) => string; last: boolean }) {
+function NextStep({ point, table, href, back, last }: { point: WeakPoint; table: OpeningTable | null; href: (priority: Priority) => string; back: string; last: boolean }) {
   const gain = `≈ ${point.per100.toFixed(1)} points per 100 games`;
   if (point.kind === 'habit') {
     return <Step marker="next" last={last} title="Convert your won positions" sub={`Then · lost ${formatPercent(point.habit.player)}, opponents ${formatPercent(point.habit.opponents)} · ${gain}`} />;
   }
   const { priority } = point;
+  const name = `${openingName(table, shownLine(priority))} as ${priority.side === 'w' ? 'White' : 'Black'}`;
   return (
     <Step
       marker="next"
       last={last}
-      title={`${openingName(table, shownLine(priority))} as ${priority.side === 'w' ? 'White' : 'Black'}`}
+      title={name}
       sub={`Then · ${formatPercent(priority.score)} over ${priority.games} games, ${formatPercent(priority.average)} on average · ${gain}`}
       action={
-        <Link to={href(priority)} className="shrink-0 self-start text-[13px] font-bold underline-offset-2 hover:underline lg:pt-1.5">
+        <Link to={href(priority)} state={cameFrom(back, 'Back to Roadmap')} aria-label={`Work on it now: ${name}`} className="shrink-0 self-start py-1 text-[14px] font-bold underline underline-offset-4 focus-visible:outline-2">
           Work on it now
         </Link>
       }
@@ -191,10 +193,12 @@ function Curve({ points, goal }: { points: readonly { until: string; share: numb
   const top = Math.max(0.3, ...points.map((point) => point.share)) + 0.05;
   const x = (index: number) => pad.left + (points.length > 1 ? (index / (points.length - 1)) * (width - pad.left - pad.right) : (width - pad.left - pad.right) / 2);
   const y = (share: number) => pad.top + (1 - share / top) * (height - pad.top - pad.bottom);
+  // Des graduations rondes : 0, 20 %, 40 %…
+  const ticks = Array.from({ length: Math.floor(top / 0.2) + 1 }, (_, index) => index * 0.2);
   const line = (share: number, colour: string, label: string) => (
     <g>
       <line x1={pad.left} x2={width - pad.right} y1={y(share)} y2={y(share)} stroke={colour} strokeWidth={1.5} strokeDasharray="4 4" />
-      <text x={width - pad.right} y={y(share) - 4} textAnchor="end" fontSize={10} fill={colour}>
+      <text x={width - pad.right} y={y(share) - 4} textAnchor="end" fontSize={10} fill={COLOURS.leafSoft}>
         {label}
       </text>
     </g>
@@ -213,7 +217,7 @@ function Curve({ points, goal }: { points: readonly { until: string; share: numb
         </p>
       ) : (
         <svg viewBox={`0 0 ${width} ${height}`} className="w-full" role="img" aria-label={`From ${formatPercent(points[0].share)} to ${formatPercent(points[points.length - 1].share)} of won positions lost`}>
-          {[0, top / 2].map((tick) => (
+          {ticks.map((tick) => (
             <text key={tick} x={pad.left - 6} y={y(tick) + 3} textAnchor="end" fontSize={10} fill={COLOURS.leafSoft}>
               {formatPercent(tick)}
             </text>

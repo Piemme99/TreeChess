@@ -39,7 +39,7 @@ export function PhonePane(props: PhonePaneProps) {
       ) : (
         <OffRepertoire path={path} node={node} facts={facts} onExtend={onExtend} onJump={onJump} />
       )}
-      {props.practise && <PractiseLink href={props.practise} />}
+      {props.practise && <PractiseLink {...props.practise} />}
       {onRemove && <RemoveMove path={path} onRemove={onRemove} />}
     </div>
   );

@@ -16,6 +16,8 @@ export interface GapScan {
   read: number;
   /** L'explorateur ne répond pas (joueur non connecté à Lichess, réseau) : on n'en saura pas plus. */
   unavailable: boolean;
+  /** Relancer la recherche après une panne. */
+  retry: () => void;
 }
 
 // Le relais limite chaque adresse IP à 100 requêtes par minute : la recherche en laisse pour le reste de l'application.
@@ -75,5 +77,5 @@ export function useGaps(repertoires: Record<Side, Repertoire>, enabled = true): 
   }, [missing, opponents, unavailable]);
 
   const done = !found.missing.length;
-  return { gaps: found.gaps, done, settled: done || (found.gaps.length > 0 && found.gaps[0].reach >= (found.gaps[1]?.reach ?? 0) + found.pending), read, unavailable };
+  return { gaps: found.gaps, done, settled: done || (found.gaps.length > 0 && found.gaps[0].reach >= (found.gaps[1]?.reach ?? 0) + found.pending), read, unavailable, retry: () => setUnavailable(false) };
 }

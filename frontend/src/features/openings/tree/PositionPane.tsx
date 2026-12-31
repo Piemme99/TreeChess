@@ -1,4 +1,4 @@
-import { Link } from 'react-router';
+import { Link, useNavigate } from 'react-router';
 import { motion } from 'framer-motion';
 import { useMemo, useState, type ReactNode } from 'react';
 import { WithEvalBar } from '../board/EvalBar';
@@ -17,6 +17,7 @@ import type { RecallVerdict, SessionStep } from '../session/steps';
 import { betterScoringMove, MIN_GAMES_TO_COMPARE } from '../session/verdict';
 import type { Recall } from './useCheckSession';
 import type { StoppedMove } from '../domain/stopped';
+import { cameFrom } from '../workshop/routes';
 import { COLOURS, raised, REPERTOIRE, SPRING, tile } from '../workshop/theme';
 import { LineStrip } from './LineStrip';
 import { usePositionFacts, type PositionFacts } from './positionFacts';
@@ -24,6 +25,12 @@ import type { MapNode } from './repertoireMap';
 import { PanelToggle } from './SidePanel';
 import { SPLIT_BOARD, SPLIT_ROW, SPLIT_SIDE } from './split';
 import { useExploration } from './useExploration';
+
+/** La partie d'entraînement qui part d'ici, et l'adresse de la position pour y revenir. */
+export interface PractiseFrom {
+  href: string;
+  back: string;
+}
 
 export interface StepActions {
   /** Le coup joué entre au répertoire tel quel, en un clic. */
@@ -73,7 +80,7 @@ export interface PositionPaneProps {
   /** Retirer du répertoire le coup du joueur qui a mené ici, et sa suite. */
   onRemove?: () => void;
   /** L'adresse d'une partie d'entraînement qui part de cette position. */
-  practise?: string;
+  practise?: PractiseFrom;
   /** Les coups de cette position que le joueur ne joue plus, proposés au retrait. */
   stopped?: StoppedActions;
   /** Construire depuis une ligne de la priorité : la sienne, ou celle où elle perd ses points. */
@@ -152,7 +159,7 @@ export function PositionPane(props: PositionPaneProps & { games: readonly Played
           ) : (
             !(prioritised && !settling && onPrepareFollows) && !asking && <Action onClick={onExtend}>Extend from here</Action>
           )}
-          {props.practise && <PractiseLink href={props.practise} />}
+          {props.practise && <PractiseLink {...props.practise} />}
           {onRemove && <RemoveMove path={path} onRemove={onRemove} />}
           {!asking && (
             <p className="px-1 text-[12px]" style={{ color: COLOURS.leafSoft }}>
@@ -340,9 +347,12 @@ export function StoppedCard({ stopped, ply }: { stopped: StoppedActions; ply: nu
 }
 
 /** S'entraîner depuis la position : une partie contre les coups de son niveau, comme depuis Home. */
-export function PractiseLink({ href }: { href: string }) {
+export function PractiseLink({ href, back }: PractiseFrom) {
+  const navigate = useNavigate();
+  // L'adresse prend la position avant de partir : « précédent » y ramène aussi, pas au début de l'arbre.
+  const keepPlace = () => void navigate(back, { replace: true });
   return (
-    <Link to={href} className="grid min-h-11 place-items-center rounded-xl px-3 text-[15px] font-bold focus-visible:outline-2 focus-visible:outline-offset-2" style={{ ...tile(COLOURS.sand), color: COLOURS.leaf }}>
+    <Link to={href} state={cameFrom(back, 'Back to your repertoire')} onClick={keepPlace} className="grid min-h-11 place-items-center rounded-xl px-3 text-[15px] font-bold focus-visible:outline-2 focus-visible:outline-offset-2" style={{ ...tile(COLOURS.sand), color: COLOURS.leaf }}>
       Practise from here
     </Link>
   );

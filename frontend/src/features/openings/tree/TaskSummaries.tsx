@@ -59,6 +59,11 @@ export function GapsLooking({ scan }: { scan: GapScan }) {
     return (
       <section className="mx-auto mt-6 flex max-w-[30rem] flex-col gap-3 rounded-3xl px-5 py-6 text-[15px]" style={{ background: COLOURS.paper }}>
         <p>The Lichess explorer did not answer: the gaps need what players at your level play.</p>
+        {!signIn && (
+          <button type="button" onClick={scan.retry} className="min-h-12 rounded-full px-5 font-bold focus-visible:outline-2" style={{ ...tile(COLOURS.sand), color: COLOURS.leaf }}>
+            Try again
+          </button>
+        )}
         {signIn && (
           <a href={lichessSignInUrl()} className="grid min-h-12 place-items-center rounded-full px-5 font-bold focus-visible:outline-2" style={{ ...tile(COLOURS.sand), color: COLOURS.leaf }}>
             Sign in with Lichess

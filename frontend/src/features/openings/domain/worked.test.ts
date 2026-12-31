@@ -41,11 +41,11 @@ describe('splitWorked', () => {
     expect(splitWorked([caroKann, sicilian, philidor], worked, [], 2)).toEqual({ toWork: [sicilian, philidor], treated: [caroKann] });
   });
 
-  it('lists the weak openings to do worst score first, once the costliest are picked', () => {
+  it('numbers the weak openings by points to gain, as the Roadmap does, not by worst score', () => {
     const sicilian = { side: 'w' as const, path: ['e4', 'c5', 'd4'], average: 0.58, score: 0.45 };
     const philidor = { side: 'w' as const, path: ['e4', 'e5', 'Nf3', 'd6', 'd4'], average: 0.58, score: 0.3 };
     const english = { side: 'b' as const, path: ['c4', 'e5'], average: 0.5, score: 0.2 };
-    expect(splitWorked([sicilian, philidor, english], [], [], 2).toWork).toEqual([philidor, sicilian]);
+    expect(splitWorked([sicilian, philidor, english], [], [], 2).toWork).toEqual([sicilian, philidor]);
   });
 
   it('leaves the weak openings nobody worked on to do', () => {

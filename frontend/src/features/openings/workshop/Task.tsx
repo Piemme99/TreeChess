@@ -1,16 +1,17 @@
 import { motion } from 'framer-motion';
 import type { ReactNode } from 'react';
 import { Link } from 'react-router';
-import { useNoIndex, useV2Path } from './routes';
+import { useNoIndex, usePageTitle, useWayBack } from './routes';
 import { COLOURS, raised, REPERTOIRE, SPRING, tile } from './theme';
 
-/** Une tâche partie de Home (docs/flow/target.html) : son nom, où l'on en est, et ✕ pour y revenir. */
+/** Une tâche partie de Home (docs/flow/target.html) : son nom, où l'on en est, et ✕ pour revenir là d'où elle est partie. */
 export function TaskBar({ title, progress }: { title: string; progress?: string }) {
-  const pathOf = useV2Path();
+  const back = useWayBack();
   useNoIndex();
+  usePageTitle(title);
   return (
     <header className="sticky top-0 z-30 flex min-h-14 items-center gap-3 px-3 sm:px-8" style={{ background: COLOURS.leaf, color: COLOURS.cream }}>
-      <Link to={pathOf('home')} aria-label="Close, back to Home" className="grid size-10 place-items-center rounded-full text-[20px] font-bold focus-visible:outline-2 focus-visible:outline-offset-[-4px]">
+      <Link to={back.to} aria-label={`Close, ${back.label.charAt(0).toLowerCase()}${back.label.slice(1)}`} className="grid size-10 place-items-center rounded-full text-[20px] font-bold focus-visible:outline-2 focus-visible:outline-offset-[-4px]">
         ✕
       </Link>
       <span className="min-w-0 truncate text-[17px] font-extrabold tracking-[-0.01em]">{title}</span>
@@ -19,9 +20,9 @@ export function TaskBar({ title, progress }: { title: string; progress?: string 
   );
 }
 
-/** La fin d'une tâche : ce qui a été fait, puis la suite ou le retour à Home. */
+/** La fin d'une tâche : ce qui a été fait, puis la suite ou le retour. */
 export function TaskDone({ title, children, next }: { title: string; children?: ReactNode; next?: { label: string; onClick: () => void } }) {
-  const pathOf = useV2Path();
+  const back = useWayBack();
   return (
     <motion.section
       aria-label="Done"
@@ -47,11 +48,11 @@ export function TaskDone({ title, children, next }: { title: string; children?: 
           </motion.button>
         )}
         <Link
-          to={pathOf('home')}
+          to={back.to}
           className="grid min-h-12 place-items-center rounded-full px-5 text-[15px] font-bold focus-visible:outline-2"
           style={next ? { ...tile(COLOURS.sand), color: COLOURS.leaf } : raised(true)}
         >
-          Back to Home
+          {back.label}
         </Link>
       </div>
     </motion.section>

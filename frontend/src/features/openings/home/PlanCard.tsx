@@ -87,7 +87,7 @@ export function PlanCard({ plan, copy, convertToday, review, roadmap }: { plan: 
         </div>
       )}
       <Link to={roadmap} className="self-start text-[14px] font-bold underline underline-offset-4 focus-visible:outline-2" style={{ color: COLOURS.apricot }}>
-        Step {plan.history.done.length + 1} on your roadmap · {plan.history.held.length} {plan.history.held.length === 1 ? 'week' : 'weeks'} held →
+        Step {plan.history.done.length + 1} on your roadmap{plan.history.held.length > 0 && ` · ${plan.history.held.length} ${plan.history.held.length === 1 ? 'week' : 'weeks'} held`} →
       </Link>
     </motion.section>
   );

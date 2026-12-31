@@ -4,10 +4,12 @@ import { resolveOpening, type OpeningTable, type ResolvedOpening } from '../util
 // The opening dataset is ~60KB gzipped, so it is loaded lazily as its own chunk
 // the first time any board needs an opening name, then cached for the session.
 let tablePromise: Promise<OpeningTable> | null = null;
+// Kept once loaded: a screen opened later names its lines from its first render.
+let loadedTable: OpeningTable | null = null;
 
 function loadOpeningTable(): Promise<OpeningTable> {
   if (!tablePromise) {
-    tablePromise = import('../data/openings.json').then((m) => m.default as OpeningTable);
+    tablePromise = import('../data/openings.json').then((m) => (loadedTable = m.default as OpeningTable));
   }
   return tablePromise;
 }
@@ -25,7 +27,7 @@ export function useOpeningName(fenPath: string[]): ResolvedOpening | null {
 
 /** The opening table itself, for screens naming many lines at once; null until loaded. */
 export function useOpeningTable(): OpeningTable | null {
-  const [table, setTable] = useState<OpeningTable | null>(null);
+  const [table, setTable] = useState<OpeningTable | null>(loadedTable);
 
   useEffect(() => {
     let active = true;
