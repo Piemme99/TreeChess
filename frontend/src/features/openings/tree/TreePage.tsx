@@ -77,8 +77,7 @@ export function TreePage() {
   const { maps, recent, priorities } = useRepertoireMaps(known, replay.day, repertoires, steps, source.start, worked);
   const walk = useTreeWalk(maps, asked);
   const { side, root, path, node } = walk;
-  // Construire remonte à toute largeur : le bouton peut être sous l'échiquier, et c'est sur lui qu'on joue.
-  const { building, buildPath, build, follow, showLines, habits, shownPreview } = useBuilding({ walk, known, day: replay.day, toTop: scrollUp });
+  const { building, buildPath, build, follow, showLines, habits, shownPreview } = useBuilding({ walk, known, day: replay.day, toTop, scrollUp });
   const check = useCheckSession({ ...replayed, active: task === 'check', maps, walk, day: replay.day, show, pin, build, toTop });
   const { session, current } = check;
   // Les nouvelles parties, celles du dernier jour joué comme sur Home : leurs erreurs décisives suivent les ouvertures.

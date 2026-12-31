@@ -12,7 +12,7 @@ export interface Building {
 }
 
 /** La construction d'une ligne à la place du volet, et ce qu'elle montre sur la carte. */
-export function useBuilding({ walk, known, day, toTop }: { walk: TreeWalk; known: readonly PlayedGame[]; day: string; toTop: () => void }) {
+export function useBuilding({ walk, known, day, toTop, scrollUp }: { walk: TreeWalk; known: readonly PlayedGame[]; day: string; toTop: () => void; scrollUp: () => void }) {
   const [building, setBuilding] = useState<Building | null>(null);
   const [preview, setPreview] = useState<readonly (readonly string[])[]>([]);
   const [buildPath, setBuildPath] = useState<readonly string[] | null>(null);
@@ -37,7 +37,10 @@ export function useBuilding({ walk, known, day, toTop }: { walk: TreeWalk; known
     setBuilding(next);
     setPreview([]);
     setBuildPath(null);
-    toTop();
+    // Ouvrir ou fermer la construction remonte à toute largeur : son bouton peut être sous l'échiquier. Un ajout en un
+    // clic passe aussi par ici sans rien construire : sur grand écran, la page ne bouge pas.
+    if (next || building) scrollUp();
+    else toTop();
     if (next) focusOn(next.origin.start.join(' '), true);
   };
   const habits = useMemo(
