@@ -1,11 +1,13 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useOpeningTable } from '../../../shared/hooks/useOpeningName';
 import { figurineLine } from '../domain/notation';
 import { isPlayerMove } from '../domain/openingTree';
 import type { Side } from '../domain/playedGame';
 import { WorkshopBoard } from '../board/WorkshopBoard';
 import { COLOURS, REPERTOIRE } from '../workshop/theme';
 import { emphasisOf, visibleNodes, type Emphasis, type Folding } from './fold';
-import { COMPACT_TAB, FONT_SIZE, layoutMap, PILL_HEIGHT, ROW, TAB, type PlacedNode } from './mapLayout';
+import { COMPACT_TAB, fitNames, FONT_SIZE, type FittedName, layoutMap, NAME_DROP, NAME_SIZE, PILL_HEIGHT, ROW, TAB, type PlacedNode } from './mapLayout';
+import { openingNames } from './openingNames';
 import { withPreview, type MapNode } from './repertoireMap';
 import { BOTTOM_BAR, useElementSize, usePanZoom, type Box } from './usePanZoom';
 
@@ -88,6 +90,18 @@ export function RepertoireMap({ root: drawn, side, selected, onSelect, focus, lo
     () => layoutMap(root, visibleNodes(root, LANDING_DEPTH, (share ?? LANDING_SHARES[0]) * root.games, kept), mini),
     [root, kept, share, mini],
   );
+  const table = useOpeningTable();
+  const names = useMemo(() => (table ? openingNames(root, table) : null), [root, table]);
+  // Volet étroit : les noms de la ligne ouverte et de ses coups suivants seulement, le reste n'a pas la place.
+  const written = useMemo(() => {
+    const labels = new Map<string, string>();
+    for (const { node } of layout.nodes) {
+      const label = names?.get(node.key)?.label;
+      const near = selected === '' ? node.ply === 1 : emphasisOf(node.key, selected) !== 'faded';
+      if (label && (!mini || near)) labels.set(node.key, label);
+    }
+    return fitNames(layout.nodes, labels, mini ? COMPACT_TAB : TAB);
+  }, [layout, names, mini, selected]);
   const maxGames = root.games || 1;
   // Un autre camp, une autre carte : le repli repart de zéro. Un nouveau jour ou un ajout ne touchent pas au repli
   // du joueur. Déclaré avant le dévoilement, qui doit lui survivre.
@@ -279,6 +293,8 @@ export function RepertoireMap({ root: drawn, side, selected, onSelect, focus, lo
               placed={placed}
               side={side}
               compact={mini}
+              name={names?.get(placed.node.key)?.full}
+              written={written.get(placed.node.key)}
               selected={placed.node.key === selected}
               emphasis={placed.node.ghost ? 'plain' : emphasisOf(placed.node.key, selected)}
               onClick={() => select(placed)}
@@ -330,7 +346,7 @@ export function RepertoireMap({ root: drawn, side, selected, onSelect, focus, lo
         </div>
       </div>
       )}
-      {hover && !dragged.current && <HoverBoard hover={hover} side={side} frame={container.current?.getBoundingClientRect()} />}
+      {hover && !dragged.current && <HoverBoard hover={hover} name={names?.get(hover.placed.node.key)?.full} side={side} frame={container.current?.getBoundingClientRect()} />}
     </div>
       {!mini && <Legend />}
     </div>
@@ -407,6 +423,9 @@ interface PillProps {
   side: Side;
   /** Volet étroit : l'onglet des coups repliés dit « + », son nombre reste dans l'étiquette. */
   compact: boolean;
+  /** Le nom de l'ouverture, entier pour l'étiquette, et ce qui s'en écrit sous le coup. */
+  name?: string;
+  written?: FittedName;
   selected: boolean;
   emphasis: Emphasis;
   onClick: () => void;
@@ -417,7 +436,7 @@ interface PillProps {
   register: (element: SVGGElement | null) => void;
 }
 
-function Pill({ placed, side, compact, selected, emphasis, onClick, onDoubleClick, onOpen, onHover, onLeave, register }: PillProps) {
+function Pill({ placed, side, compact, name, written, selected, emphasis, onClick, onDoubleClick, onOpen, onHover, onLeave, register }: PillProps) {
   const { node, x, y, width, label, hidden } = placed;
   const mine = node.san !== null && isPlayerMove(side, node.ply);
   const ghost = node.ghost === true;
@@ -428,6 +447,7 @@ function Pill({ placed, side, compact, selected, emphasis, onClick, onDoubleClic
   const tab = compact ? COMPACT_TAB : TAB;
   const title = [
     node.san === null ? 'Starting position' : figurineLine(node.path),
+    name ?? '',
     node.games ? `${node.games} ${node.games === 1 ? 'game' : 'games'}` : '',
     node.priority !== undefined ? `weak opening ${node.priority}` : '',
     node.toSettle ? `${node.toSettle} ${node.toSettle === 1 ? 'move' : 'moves'} to settle` : '',
@@ -490,6 +510,25 @@ function Pill({ placed, side, compact, selected, emphasis, onClick, onDoubleClic
       >
         {label}
       </text>
+      {written && (
+        <text
+          x={written.shift}
+          y={NAME_DROP}
+          textAnchor="middle"
+          dominantBaseline="central"
+          fontSize={NAME_SIZE}
+          fontWeight={500}
+          fill={COLOURS.leafSoft}
+          // Un liseré de la couleur du fond : une branche qui passe derrière ne barre pas le nom.
+          stroke={COLOURS.paper}
+          strokeWidth={4}
+          strokeLinejoin="round"
+          paintOrder="stroke"
+          aria-hidden="true"
+        >
+          {written.text}
+        </text>
+      )}
       {node.toSettle > 0 && !node.stub && (
         <g transform={`translate(${width / 2 - 2} ${-h / 2 - 3})`} aria-hidden="true">
           <rect x={-11} y={-9} width={node.toSettle > 9 ? 28 : 22} height={18} rx={9} fill={BADGE} stroke={COLOURS.paper} strokeWidth={2} />
@@ -527,22 +566,27 @@ function Pill({ placed, side, compact, selected, emphasis, onClick, onDoubleClic
   );
 }
 
-function HoverBoard({ hover, side, frame }: { hover: Hover; side: Side; frame: DOMRect | undefined }) {
+function HoverBoard({ hover, name, side, frame }: { hover: Hover; name?: string; side: Side; frame: DOMRect | undefined }) {
   // Toujours au même coin de la carte, loin du pointeur : il ne cache pas la branche qu'on manipule.
   const width = 188;
-  const height = 224;
+  // Le nom de l'ouverture peut prendre deux ou trois lignes.
+  const height = 300;
   const place = () => {
     if (!frame) return { left: hover.x + 16, top: hover.y + 16 };
     // En miniature, l'aperçu couvrirait la carte : il se pose à côté d'elle, à la hauteur du pointeur.
-    if (frame.width < 2 * width + 40) return { left: frame.right + 8, top: Math.max(12, Math.min(hover.y - height / 2, window.innerHeight - height - 12)) };
+    if (frame.width < 2 * width + 40) {
+      const low = hover.y + height / 2 > window.innerHeight - 12;
+      return { left: frame.right + 8, ...(low ? { bottom: 12 } : { top: Math.max(12, hover.y - height / 2) }) };
+    }
     // En haut à droite, là où la carte a le moins de nœuds ; à gauche si le pointeur y est déjà.
-    const nearRight = hover.x > frame.right - width - 40 && hover.y < frame.top + 260;
+    const nearRight = hover.x > frame.right - width - 40 && hover.y < frame.top + height;
     return { left: nearRight ? frame.left + 12 : frame.right - width - 12, top: frame.top + 12 };
   };
   return (
     <div role="tooltip" className="pointer-events-none fixed z-40 flex flex-col gap-1.5" style={{ width, ...place() }}>
       <WorkshopBoard path={hover.placed.node.path} flipped={side === 'b'} />
       <span className="rounded-lg px-2 py-1 text-[11px] font-semibold" style={{ background: COLOURS.leaf, color: COLOURS.cream }}>
+        {name && <strong className="block text-[12px]">{name}</strong>}
         {hover.placed.node.san === null ? 'Starting position' : figurineLine(hover.placed.node.path)}
         {hover.placed.node.games ? ` · ${hover.placed.node.games} games` : ''}
       </span>
