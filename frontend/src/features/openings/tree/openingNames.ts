@@ -34,6 +34,6 @@ function newPart(name: string, before: string | undefined): string | undefined {
 }
 
 /** « Normal Variation » ou « Main Line » n'apprennent rien sous un coup ; le survol les garde dans le nom entier. */
-const SAYS_NOTHING = /^(Normal( (Variation|Line|System|Defense|Attack))?|Main Line|Standard Line)$/;
+const SAYS_NOTHING = /^(Normal( (Variation|Line|System|Defense|Attack))?|Main Line|Standard (Line|Defense))$/;
 
 const partsOf = (name: string) => name.split(/: |, /);
