@@ -569,13 +569,17 @@ function Pill({ placed, side, compact, name, written, selected, emphasis, onClic
 function HoverBoard({ hover, name, side, frame }: { hover: Hover; name?: string; side: Side; frame: DOMRect | undefined }) {
   // Toujours au même coin de la carte, loin du pointeur : il ne cache pas la branche qu'on manipule.
   const width = 188;
-  const height = 256;
+  // Le nom de l'ouverture peut prendre deux ou trois lignes.
+  const height = 300;
   const place = () => {
     if (!frame) return { left: hover.x + 16, top: hover.y + 16 };
     // En miniature, l'aperçu couvrirait la carte : il se pose à côté d'elle, à la hauteur du pointeur.
-    if (frame.width < 2 * width + 40) return { left: frame.right + 8, top: Math.max(12, Math.min(hover.y - height / 2, window.innerHeight - height - 12)) };
+    if (frame.width < 2 * width + 40) {
+      const low = hover.y + height / 2 > window.innerHeight - 12;
+      return { left: frame.right + 8, ...(low ? { bottom: 12 } : { top: Math.max(12, hover.y - height / 2) }) };
+    }
     // En haut à droite, là où la carte a le moins de nœuds ; à gauche si le pointeur y est déjà.
-    const nearRight = hover.x > frame.right - width - 40 && hover.y < frame.top + 260;
+    const nearRight = hover.x > frame.right - width - 40 && hover.y < frame.top + height;
     return { left: nearRight ? frame.left + 12 : frame.right - width - 12, top: frame.top + 12 };
   };
   return (

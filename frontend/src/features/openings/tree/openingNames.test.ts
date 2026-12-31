@@ -7,7 +7,7 @@ import { positionKey, type Repertoire, type RepertoireMove } from '../domain/rep
 import { visibleNodes } from './fold';
 import { COMPACT_TAB, fitNames, layoutMap, NAME_DROP, NAME_SIZE, PILL_HEIGHT, TAB } from './mapLayout';
 import { openingNames } from './openingNames';
-import { buildRepertoireMap } from './repertoireMap';
+import { buildRepertoireMap, withPreview } from './repertoireMap';
 
 function mapOf(...lines: string[]) {
   const moves = new Map<string, RepertoireMove[]>();
@@ -42,6 +42,30 @@ describe('opening names on the tree', () => {
   it('a position reached by another move order is named once, where it is drawn', () => {
     const names = written('d4 d5 c4', 'c4 d5 d4');
     expect(Object.values(names).filter((name) => name === "Queen's Gambit")).toHaveLength(1);
+  });
+
+  it('a move being added to the repertoire already gets the name of its opening', () => {
+    const names = openingNames(withPreview(mapOf('e4 c5'), [['e4', 'c5', 'd4']]), table as OpeningTable);
+    expect(names.get('e4 c5 d4')?.full).toBe('Sicilian Defense: Smith-Morra Gambit');
+  });
+
+  it('a name cut short never reads as another opening', () => {
+    const root = mapOf('Nf3 d5 g3 c5');
+    const { nodes } = layoutMap(root, visibleNodes(root, 9, 0, { opened: new Set(), closed: new Set(), revealed: new Set() }), true);
+    const names = fitNames(nodes, new Map([['Nf3 d5 g3', "King's Indian Attack"]]), COMPACT_TAB);
+    expect(names.get('Nf3 d5 g3')?.text).not.toBe("King's Indian");
+  });
+
+  it('the "to settle" badge of the move below never covers a name', () => {
+    const root = mapOf('e4 c5', 'e4 e6', 'e4 c6', 'e4 d6');
+    const { nodes } = layoutMap(root, visibleNodes(root, 9, 0, { opened: new Set(), closed: new Set(), revealed: new Set() }), false);
+    const replies = nodes.filter(({ node }) => node.ply === 2).sort((a, b) => a.y - b.y);
+    const [above, below] = replies;
+    below.node.toSettle = 1;
+    const name = fitNames(nodes, new Map([[above.node.key, 'Sicilian Defense']]), TAB).get(above.node.key);
+    expect(name?.text).toContain('Sicilian');
+    // Le bord gauche de la pastille, au coin du coup d'en dessous.
+    expect((name?.shift ?? 0) + (name?.text.length ?? 0) * 3.25).toBeLessThan(below.width / 2 - 13);
   });
 
   it.each([true, false])('a name touches neither a move nor another name (narrow tree: %s)', (compact) => {

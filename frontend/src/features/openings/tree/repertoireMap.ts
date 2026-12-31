@@ -121,7 +121,7 @@ export function withPreview(root: MapNode, lines: readonly (readonly string[])[]
         return;
       }
       const path = line.slice(0, index + 1);
-      const ghost: MapNode = { key: keyOf(path), path, san, ply: index + 1, position: '', games: 0, children: [], stub: false, toSettle: 0, ghost: true };
+      const ghost: MapNode = { key: keyOf(path), path, san, ply: index + 1, position: positionAfter(path), games: 0, children: [], stub: false, toSettle: 0, ghost: true };
       parent.children.push(ghost);
       parent = ghost;
     });
@@ -166,7 +166,7 @@ export function findNode(root: MapNode, key: string): MapNode | undefined {
 export function findByPosition(root: MapNode, position: string): MapNode | undefined {
   let found: MapNode | undefined;
   forEachNode(root, (node) => {
-    if (!found && node.position === position && !node.stub) found = node;
+    if (!found && node.position === position && !node.stub && !node.ghost) found = node;
   });
   return found;
 }

@@ -77,6 +77,10 @@ export const NAME_SIZE = 13;
 export const NAME_DROP = 21;
 const NAME_CHAR = 7;
 const NAME_MAX = 180;
+/** La pastille « à trancher » dessinée par la carte : au-dessus du coup, large de deux chiffres au plus. */
+const BADGE_RISE = PILL_HEIGHT / 2 + 3;
+const BADGE_HEIGHT = 18;
+const BADGE_WIDTH = 28;
 
 export interface FittedName {
   text: string;
@@ -101,6 +105,12 @@ export function fitNames(nodes: readonly PlacedNode[], labels: ReadonlyMap<strin
     for (const other of nodes) {
       const drop = other.y - node.y;
       const gap = Math.abs(other.x - node.x);
+      // La pastille des coups à trancher, posée au coin du coup d'en dessous, se peint par-dessus le nom.
+      if (other.node.toSettle > 0 && !other.node.stub && Math.abs(drop - BADGE_RISE - NAME_DROP) < (BADGE_HEIGHT + NAME_SIZE) / 2) {
+        const start = other.x - node.x + other.width / 2 - 13;
+        if (start + BADGE_WIDTH / 2 > 0) right = Math.min(right, start - 3);
+        else left = Math.min(left, -start - BADGE_WIDTH - 3);
+      }
       if (!gap) continue;
       if (Math.abs(drop - NAME_DROP) < PILL_HEIGHT / 2 + NAME_SIZE / 2) {
         if (other.x > node.x) right = Math.min(right, gap - other.width / 2 - 4);
@@ -123,8 +133,8 @@ export function fitNames(nodes: readonly PlacedNode[], labels: ReadonlyMap<strin
   return fitted;
 }
 
-/** « Sicilian Defense » se comprend sans « Defense ». */
-const plain = (label: string) => label.replace(/ (Defense|Variation|Attack|Game|Opening|Gambit|System)$/, '');
+/** « Sicilian Defense » se comprend sans « Defense » ; mais « King's Indian Attack » n'est pas la « King's Indian ». */
+const plain = (label: string) => label.replace(/ (Defense|Variation)$/, '');
 
 /** Coupé entre deux mots si possible ; sous cinq lettres, un bout de nom ne dit plus rien. */
 function shorten(label: string, room: number): string | null {

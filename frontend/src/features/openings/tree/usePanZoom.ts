@@ -84,6 +84,10 @@ export function usePanZoom(ref: RefObject<HTMLElement | null>, bar = BOTTOM_BAR)
 
   const onPointerUp = useCallback(() => {
     drag.current = null;
+    // Une fois passé le clic qui suit le glissement, qu'il fallait ignorer : sans ça, le survol restait muet.
+    setTimeout(() => {
+      if (!drag.current) dragged.current = false;
+    });
   }, []);
 
   /**
