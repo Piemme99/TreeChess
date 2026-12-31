@@ -3,7 +3,8 @@ import { figurine } from '../domain/notation';
 import type { VisibleNode } from './fold';
 import type { MapNode } from './repertoireMap';
 
-export const ROW = 34;
+// De quoi écrire le nom de l'ouverture sous le coup.
+export const ROW = 40;
 export const COLUMN = 112;
 export const PILL_HEIGHT = 24;
 export const FONT_SIZE = 15;
@@ -69,6 +70,69 @@ export function layoutMap(root: MapNode, visible: readonly VisibleNode[], compac
   const maxY = Math.max(...nodes.map((node) => node.y)) + ROW;
   const maxX = Math.max(...nodes.map((node) => node.x + node.width / 2 + 40));
   return { nodes, edges, bounds: { x: -40, y: minY, width: maxX + 40, height: maxY - minY } };
+}
+
+/** Le nom de l'ouverture, sous la pastille du coup. */
+export const NAME_SIZE = 13;
+export const NAME_DROP = 21;
+const NAME_CHAR = 7;
+const NAME_MAX = 180;
+
+export interface FittedName {
+  text: string;
+  /** Décalage du nom par rapport au centre de son coup, vers le côté libre. */
+  shift: number;
+}
+
+/**
+ * Les noms tels qu'ils tiennent sous leur coup, posés de gauche à droite : décalés vers le côté libre, puis coupés avant
+ * de toucher un coup ou un autre nom, tus quand il n'en resterait rien de lisible (le survol les donne en entier).
+ */
+export function fitNames(nodes: readonly PlacedNode[], labels: ReadonlyMap<string, string>, tab: number): Map<string, FittedName> {
+  const fitted = new Map<string, FittedName>();
+  const placed: { y: number; right: number }[] = [];
+  for (const node of [...nodes].sort((a, b) => a.x - b.x)) {
+    const label = labels.get(node.node.key);
+    if (!label) continue;
+    let left = NAME_MAX / 2;
+    let right = NAME_MAX / 2;
+    // La place à droite si le nom voisin garde la sienne ; un nom court peut aller jusque sous le coup suivant.
+    let shared = right;
+    for (const other of nodes) {
+      const drop = other.y - node.y;
+      const gap = Math.abs(other.x - node.x);
+      if (!gap) continue;
+      if (Math.abs(drop - NAME_DROP) < PILL_HEIGHT / 2 + NAME_SIZE / 2) {
+        if (other.x > node.x) right = Math.min(right, gap - other.width / 2 - 4);
+        else left = Math.min(left, gap - other.width / 2 - 4 - (other.hidden > 0 ? tab + 6 : 0));
+      }
+      if (other.x > node.x && labels.has(other.node.key) && Math.abs(drop) < NAME_SIZE) {
+        right = Math.min(right, gap - other.width / 2);
+        shared = Math.min(shared, gap / 2 - 3);
+      }
+    }
+    for (const name of placed) if (Math.abs(name.y - node.y) < NAME_SIZE) left = Math.min(left, node.x - name.right - 6);
+    const room = (side: number) => Math.floor((left + side) / NAME_CHAR);
+    const text = label.length <= room(Math.min(shared, right)) ? label : shorten(plain(label), room(right));
+    if (!text) continue;
+    const half = (text.length * NAME_CHAR) / 2;
+    const shift = Math.min(Math.max(0, half - left), right - half);
+    fitted.set(node.node.key, { text, shift });
+    placed.push({ y: node.y, right: node.x + shift + half });
+  }
+  return fitted;
+}
+
+/** « Sicilian Defense » se comprend sans « Defense ». */
+const plain = (label: string) => label.replace(/ (Defense|Variation|Attack|Game|Opening|Gambit|System)$/, '');
+
+/** Coupé entre deux mots si possible ; sous cinq lettres, un bout de nom ne dit plus rien. */
+function shorten(label: string, room: number): string | null {
+  if (label.length <= room) return label;
+  if (room < 6) return null;
+  const cut = label.slice(0, room - 1);
+  const word = cut.lastIndexOf(' ');
+  return `${(word >= 5 ? cut.slice(0, word) : cut).replace(/[\s,'-]+$/, '')}…`;
 }
 
 function tighten(nodes: readonly PlacedNode[]) {
