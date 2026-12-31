@@ -1,6 +1,7 @@
 import { useRef, type KeyboardEvent, type PointerEvent, type ReactNode } from 'react';
 import { COLOURS } from '../workshop/theme';
 import { TREE_MIN } from './split';
+import { useElementSize } from './usePanZoom';
 
 interface PanelToggleProps {
   edge: 'left' | 'right';
@@ -37,10 +38,19 @@ export function PanelToggle({ edge, label, open, onToggle }: PanelToggleProps) {
  */
 export function TreePanel({ open, onToggle, onWidth, children }: { open: boolean; onToggle: () => void; onWidth: (width: number | undefined) => void; children: ReactNode }) {
   const panel = useRef<HTMLElement>(null);
-  const toggle = <PanelToggle edge="left" label="Tree" open={open} onToggle={onToggle} />;
+  const { width } = useElementSize(panel);
+  // L'écart entre le pointeur et le bord de l'arbre : la poignée se prend n'importe où sans que l'arbre saute.
+  const grab = useRef({ x: 0, offset: 0, moved: false });
   const drag = (event: PointerEvent) => {
     if (!event.currentTarget.hasPointerCapture(event.pointerId) || !panel.current) return;
-    onWidth(Math.max(TREE_MIN, Math.round(event.clientX - panel.current.getBoundingClientRect().left)));
+    if (!grab.current.moved && Math.abs(event.clientX - grab.current.x) < 4) return;
+    grab.current.moved = true;
+    onWidth(Math.max(TREE_MIN, Math.round(event.clientX - grab.current.offset - panel.current.getBoundingClientRect().left)));
+  };
+  // Tirée au-delà de la place, la largeur gardée est celle qu'on voit, pas celle du pointeur.
+  const release = () => {
+    if (grab.current.moved && panel.current) onWidth(panel.current.offsetWidth);
+    grab.current.moved = false;
   };
   const nudge = (event: KeyboardEvent) => {
     if ((event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') || !panel.current) return;
@@ -51,16 +61,15 @@ export function TreePanel({ open, onToggle, onWidth, children }: { open: boolean
   };
   return (
     <section ref={panel} aria-label="Repertoire tree" className="relative flex h-[var(--pane)] min-w-0 flex-col gap-1">
-      {open ? (
-        <div className="flex shrink-0 items-center gap-1.5">
-          {toggle}
+      {/* Un seul bouton, ouvert ou replié : le focus y reste. */}
+      <div className="flex shrink-0 items-center gap-1.5">
+        <PanelToggle edge="left" label="Tree" open={open} onToggle={onToggle} />
+        {open && (
           <h2 className="text-[13px] font-bold" style={{ color: COLOURS.leafSoft }}>
             Tree
           </h2>
-        </div>
-      ) : (
-        toggle
-      )}
+        )}
+      </div>
       <div className="min-h-0 flex-1" hidden={!open}>
         {children}
       </div>
@@ -71,8 +80,15 @@ export function TreePanel({ open, onToggle, onWidth, children }: { open: boolean
           aria-label="Width of the tree"
           title="Drag to resize, double-click to reset"
           tabIndex={0}
-          onPointerDown={(event) => event.currentTarget.setPointerCapture(event.pointerId)}
+          aria-valuemin={TREE_MIN}
+          aria-valuemax={window.innerWidth}
+          aria-valuenow={Math.round(width)}
+          onPointerDown={(event) => {
+            event.currentTarget.setPointerCapture(event.pointerId);
+            grab.current = { x: event.clientX, offset: event.clientX - (panel.current?.getBoundingClientRect().right ?? event.clientX), moved: false };
+          }}
           onPointerMove={drag}
+          onLostPointerCapture={release}
           onDoubleClick={() => onWidth(undefined)}
           onKeyDown={nudge}
           className="group absolute inset-y-0 -right-5 flex w-5 cursor-col-resize touch-none items-center justify-center rounded focus-visible:outline-2"

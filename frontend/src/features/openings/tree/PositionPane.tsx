@@ -129,39 +129,37 @@ export function PositionPane(props: PositionPaneProps & { games: readonly Played
   // La colonne d'abord dans le code : le clavier et les lecteurs d'écran trouvent le titre avant l'échiquier.
   return (
     <section aria-label="Position" className={SPLIT_ROW}>
-      {!props.open && (
-        <div className="lg:col-start-2 lg:row-start-1">
-          <PanelToggle edge="right" label="Moves" open={false} onToggle={props.onToggle!} />
-        </div>
-      )}
-      <div hidden={!props.open} className={`min-w-0 flex-col gap-4 lg:col-start-2 lg:row-start-1 ${props.open ? 'flex' : ''} ${SPLIT_SIDE}`}>
-        <div className="flex items-start gap-2">
-          <div className="min-w-0 flex-1">
+      <div className="flex min-w-0 flex-col gap-4 lg:col-start-2 lg:row-start-1 lg:max-h-[var(--pane)]">
+        {/* Hors de ce qui défile, et un seul bouton, ouvert ou replié : il reste dans son coin et garde le focus. */}
+        <div className="flex shrink-0 items-start gap-2">
+          <div className="min-w-0 flex-1" hidden={!props.open}>
             <LineStrip path={path} trail={trail} known={node.path.length} onJump={onJump} />
           </div>
-          {props.onToggle && <PanelToggle edge="right" label="Moves" open onToggle={props.onToggle} />}
+          {props.onToggle && <PanelToggle edge="right" label="Moves" open={props.open} onToggle={props.onToggle} />}
         </div>
-        {/* Dans une tâche, la décision est le but ; en se promenant, ce sont les coups possibles. */}
-        {props.task && cards}
-        {!asking && (
-          <div className="rounded-2xl px-4 py-3" style={{ background: COLOURS.paper }}>
-            <CandidateTable builder={position} candidates={candidates} onPoint={(san) => setPointedAt(san ? { fen: position.fen, san } : null)} compact planned={planned} />
-          </div>
-        )}
-        {!props.task && cards}
-        {!asking && !props.gap && <Repertoire side={side} node={node} inRepertoire={inRepertoire} ply={ply} counted={prioritised && !settling && node.games === priority?.games} onMove={onMove} />}
-        {props.gap ? null : !inRepertoire ? (
-          <OffRepertoire path={path} node={node} facts={facts} onExtend={onExtend} onJump={onJump} />
-        ) : (
-          !(prioritised && !settling && onPrepareFollows) && !asking && <Action onClick={onExtend}>Extend from here</Action>
-        )}
-        {props.practise && <PractiseLink href={props.practise} />}
-        {onRemove && <RemoveMove path={path} onRemove={onRemove} />}
-        {!asking && (
-          <p className="px-1 text-[12px]" style={{ color: COLOURS.leafSoft }}>
-            Keys: ← → ↑ ↓ move
-          </p>
-        )}
+        <div hidden={!props.open} className={`min-h-0 flex-col gap-4 ${props.open ? 'flex' : ''} ${SPLIT_SIDE}`}>
+          {/* Dans une tâche, la décision est le but ; en se promenant, ce sont les coups possibles. */}
+          {props.task && cards}
+          {!asking && (
+            <div className="rounded-2xl px-4 py-3" style={{ background: COLOURS.paper }}>
+              <CandidateTable builder={position} candidates={candidates} onPoint={(san) => setPointedAt(san ? { fen: position.fen, san } : null)} compact planned={planned} />
+            </div>
+          )}
+          {!props.task && cards}
+          {!asking && !props.gap && <Repertoire side={side} node={node} inRepertoire={inRepertoire} ply={ply} counted={prioritised && !settling && node.games === priority?.games} onMove={onMove} />}
+          {props.gap ? null : !inRepertoire ? (
+            <OffRepertoire path={path} node={node} facts={facts} onExtend={onExtend} onJump={onJump} />
+          ) : (
+            !(prioritised && !settling && onPrepareFollows) && !asking && <Action onClick={onExtend}>Extend from here</Action>
+          )}
+          {props.practise && <PractiseLink href={props.practise} />}
+          {onRemove && <RemoveMove path={path} onRemove={onRemove} />}
+          {!asking && (
+            <p className="px-1 text-[12px]" style={{ color: COLOURS.leafSoft }}>
+              Keys: ← → ↑ ↓ move
+            </p>
+          )}
+        </div>
       </div>
       <div className={`lg:col-start-1 lg:row-start-1 ${SPLIT_BOARD}`}>
         <WithEvalBar evaluation={asking ? undefined : candidates.value} flipped={side === 'b'} blind={blind || asking}>

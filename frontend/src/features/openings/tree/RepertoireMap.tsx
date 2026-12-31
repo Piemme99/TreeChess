@@ -49,7 +49,9 @@ interface Hover {
 export function RepertoireMap({ root: drawn, side, selected, onSelect, focus, locked = false, preview = NO_PREVIEW, pinned = NO_PINS, concealed }: RepertoireMapProps) {
   const container = useRef<HTMLDivElement>(null);
   const size = useElementSize(container);
-  const mini = size.width > 0 && size.width < NARROW;
+  // Une carte repliée ne mesure rien : elle garde la taille qu'elle avait.
+  const [mini, setMini] = useState(false);
+  if (size.width > 0 && mini !== size.width < NARROW) setMini(!mini);
   const readable = mini ? READABLE_MINI : READABLE;
   const bar = mini ? 0 : BOTTOM_BAR;
   const root = useMemo(() => withPreview(drawn, preview), [drawn, preview]);
@@ -74,12 +76,14 @@ export function RepertoireMap({ root: drawn, side, selected, onSelect, focus, lo
   // Le seuil est choisi une fois, à l'arrivée (ou sur « Fit ») : recalculé à chaque dépliage, il replierait
   // d'autres branches dès qu'on en ouvre une, et la carte bougerait sous le joueur.
   const room = Math.max(0, size.height - bar - 24);
-  const [share, setShare] = useState<number | null>(null);
+  // Un seuil ne vaut que pour la taille où il a été choisi : d'une taille à l'autre, il se recalcule avant tout cadrage.
+  const [landing, setLanding] = useState<{ share: number; mini: boolean } | null>(null);
+  const share = landing?.mini === mini ? landing.share : null;
   useEffect(() => {
     if (share !== null || !room) return;
     const fits = LANDING_SHARES.find((candidate) => layoutMap(root, visibleNodes(root, LANDING_DEPTH, candidate * root.games, kept)).bounds.height * readable <= room);
-    setShare(fits ?? LANDING_SHARES[LANDING_SHARES.length - 1]);
-  }, [share, room, root, kept, readable]);
+    setLanding({ share: fits ?? LANDING_SHARES[LANDING_SHARES.length - 1], mini });
+  }, [share, room, root, kept, readable, mini]);
   const layout = useMemo(
     () => layoutMap(root, visibleNodes(root, LANDING_DEPTH, (share ?? LANDING_SHARES[0]) * root.games, kept)),
     [root, kept, share],
@@ -93,7 +97,7 @@ export function RepertoireMap({ root: drawn, side, selected, onSelect, focus, lo
   // du joueur. Déclaré avant le dévoilement, qui doit lui survivre.
   useEffect(() => {
     setFolding({ opened: new Set(), closed: new Set(), revealed: new Set() });
-    setShare(null);
+    setLanding(null);
   }, [side]);
   // Ce qui se voyait reste visible quand la carte change sous le joueur (un jour de plus, une décision) :
   // sans ça, une branche réglée se replie et le joueur perd ses repères.
@@ -128,7 +132,6 @@ export function RepertoireMap({ root: drawn, side, selected, onSelect, focus, lo
     if (lastMini.current === mini) return;
     lastMini.current = mini;
     refit.current = 'selected';
-    setShare(null);
   }, [mini]);
   useEffect(() => {
     if (!refit.current || share === null || !size.width) return;
@@ -318,7 +321,7 @@ export function RepertoireMap({ root: drawn, side, selected, onSelect, focus, lo
             label="Reset the view"
             onClick={() => {
               setFolding({ opened: new Set(), closed: new Set(), revealed: new Set() });
-              setShare(null);
+              setLanding(null);
               refit.current = 'whole';
             }}
           >
