@@ -33,11 +33,11 @@ import { PhonePane } from './PhonePane';
 import { PositionPane } from './PositionPane';
 import { RepertoireMap } from './RepertoireMap';
 import { findByPosition, nodeAlong } from './repertoireMap';
+import { storedPanels, storePanels, type Panels } from './panels';
+import { TreePanel } from './SidePanel';
 import { paneSizes } from './split';
 import { SideTabs } from './SideTabs';
 import { CheckSummary, GapsLooking, GapSummary, PreparedSummary } from './TaskSummaries';
-import { TreeFrame } from './TreeFrame';
-import { storedTreeSize, storeTreeSize, type TreeSize } from './treeSize';
 import { useBuilding } from './useBuilding';
 import { useCheckSession } from './useCheckSession';
 import { useDayAnnouncements } from './useDayAnnouncements';
@@ -73,10 +73,11 @@ export function TreePage() {
   const toTop = () => {
     if (!wide) scrollUp();
   };
-  const [treeSize, setTreeSize] = useState(storedTreeSize);
-  const resizeTree = (size: TreeSize) => {
-    setTreeSize(size);
-    storeTreeSize(size);
+  const [panels, setPanels] = useState(storedPanels);
+  const arrange = (change: Partial<Panels>) => {
+    const next = { ...panels, ...change };
+    setPanels(next);
+    storePanels(next);
   };
   const { toast, show, close } = useToast();
   const [pinned, setPinned] = useState<readonly string[]>([]);
@@ -225,7 +226,7 @@ export function TreePage() {
     ) : task === 'gap' ? (
       <TaskBar title="Gaps" progress={gapTask.prepared ? 'done' : gapTask.gap ? `${gapTask.rank} of ${scan.gaps.length}` : undefined} />
     ) : (
-      <PageHeader wide={treeSize === 'full'} replay={{ ...replay, reset, next: nextDay }} />
+      <PageHeader wide replay={{ ...replay, reset, next: nextDay }} />
     );
   const done = check.over && errors.reading ? (
     <p role="status" className="mx-auto mt-6 max-w-[30rem] px-1 text-[15px]" style={{ color: COLOURS.leafSoft }}>
@@ -241,6 +242,8 @@ export function TreePage() {
     <GapsLooking scan={scan} />
   ) : null;
 
+  // Une tâche se tranche et une ligne s'ajoute dans le volet de droite : il ne se replie qu'en se promenant.
+  const foldable = !task && !building;
   const offWeak = task === 'weak' && weak.priority && !weak.onLine && !building && !done;
   const offGap = task === 'gap' && gapTask.gap && !gapTask.onLine && !building && !done;
 
@@ -270,35 +273,28 @@ export function TreePage() {
         ) : done ? (
           <main className="px-4">{done}</main>
         ) : wide ? (
-          <main className={`mx-auto flex max-w-[100rem] flex-col gap-4 px-8 pt-5 ${treeSize === 'full' ? 'min-[90rem]:max-w-[160rem]' : ''}`}>
+          <main className="mx-auto flex max-w-[160rem] flex-col gap-4 px-8 pt-5">
             {!task && (
               <div className="flex flex-wrap items-center gap-3">
                 <SideSwitch side={side} onChange={(next) => !building && walk.setSide(next)} counts={perSide} />
               </div>
             )}
-            {/* Les mêmes largeurs dans le volet et en construction (./split.ts). Grande, la carte a sa colonne ; sinon elle
-                se range en bas de celle du volet, qui lui laisse la place. */}
-            <div className={`relative grid gap-5 ${treeSize === 'full' ? 'grid-cols-[minmax(0,1fr)_auto]' : ''}`} style={{ ...paneSizes(treeSize, task !== null && !offWeak && !offGap), minHeight: 'var(--pane)' }}>
-              <div className={treeSize === 'full' ? 'h-[var(--pane)]' : 'absolute bottom-0 right-0 left-[calc(var(--board)+1.25rem)] h-[calc(var(--tree)-0.75rem)]'}>
-                <TreeFrame size={treeSize} onSize={resizeTree}>
-                  {treeSize !== 'hidden' && (
-                    <RepertoireMap
-                      key={treeSize}
-                      mini={treeSize === 'mini'}
-                      root={root}
-                      side={side}
-                      selected={building && buildPath ? buildPath.join(' ') : node.key}
-                      onSelect={(key) => walk.goTo(side, key, false)}
-                      focus={walk.focus}
-                      locked={building !== null}
-                      preview={shownPreview}
-                      pinned={pinned}
-                      concealed={asking ? node.key : undefined}
-                    />
-                  )}
-                </TreeFrame>
-              </div>
-              <div className="min-w-0">{pane$ ?? <PositionPane {...paneProps} games={habits} repertoire={repertoires[side]} task={task !== null} />}</div>
+            {/* L'arbre, l'échiquier, les coups : les mêmes largeurs dans le volet et en construction (./split.ts). */}
+            <div className="grid grid-cols-[var(--tree)_minmax(0,1fr)] gap-5" style={paneSizes({ ...panels, moves: panels.moves || !foldable }, task !== null && !offWeak && !offGap)}>
+              <TreePanel open={panels.tree} onToggle={() => arrange({ tree: !panels.tree })} onWidth={(treeWidth) => arrange({ treeWidth })}>
+                <RepertoireMap
+                  root={root}
+                  side={side}
+                  selected={building && buildPath ? buildPath.join(' ') : node.key}
+                  onSelect={(key) => walk.goTo(side, key, false)}
+                  focus={walk.focus}
+                  locked={building !== null}
+                  preview={shownPreview}
+                  pinned={pinned}
+                  concealed={asking ? node.key : undefined}
+                />
+              </TreePanel>
+              <div className="min-w-0">{pane$ ?? <PositionPane {...paneProps} games={habits} repertoire={repertoires[side]} task={task !== null} open={panels.moves || !foldable} onToggle={foldable ? () => arrange({ moves: !panels.moves }) : undefined} />}</div>
             </div>
           </main>
         ) : (

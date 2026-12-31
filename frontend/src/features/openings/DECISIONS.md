@@ -181,11 +181,15 @@ selected position is drawn dark and thick, the selected pill gets a ring, its ne
 everything else fades (back in full under the pointer). At Start nothing fades. The rule is `emphasisOf` in
 `tree/fold.ts`.
 
-**The board first, the tree folds away** (PMG, 2026-12-31: "I should never have to scroll to see what is under the
-board", "explore openings like on Lichess"). On the computer the board takes the height of the screen and everything
-else is beside it, never under it, at every width from 1024 px; the page does not scroll, a column that is too long
-scrolls alone (`tree/split.ts`). The tree has three sizes, kept on the device (`tree/treeSize.ts`): **Mini** (the
-default, at the bottom of the column), **Full** (its own column on the left, the board gives it width), **Hidden**.
+**The board in the middle, a panel on each side** (PMG, 2026-12-31: "I should never have to scroll to see what is under
+the board", "explore openings like on Lichess"). On the computer, from 1024 px, the board takes the height of the screen
+and stays in the middle; the tree is a panel on the left, the candidate moves and what the position carries a panel on the
+right. Each folds on its own to a strip at its edge, its button always in the same corner; the state is kept on the device
+(`tree/panels.ts`, `tree/split.ts`). The page does not scroll, a panel that is too long scrolls alone. The tree's edge is
+dragged to widen it (the board gives way) and it stays mounted when folded, so the branches opened by hand survive. The
+right panel does not fold in a task or while building: the decision and "Add" are in it. Tried the same day and dropped:
+three sizes (full, mini, hidden) under the moves, at the left edge, or in a dock under the board, which took the board's
+height.
 Walking the tree shows what building did: the moves of the Lichess explorer (up to six), the engine, the player's own
 games and the evaluation bar, on every position, in or off the repertoire (`tree/useExploration.ts`); nothing of it while
 the player looks for a move in Check. The engine's move is a third arrow colour on the tree, orange as everywhere; at
