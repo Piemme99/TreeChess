@@ -139,8 +139,8 @@ export function RepertoireMap({ root: drawn, side, selected, onSelect, focus, lo
     fitted.current = side;
     fit(layout.bounds, size, readable);
     // La position demandée par l'adresse passe avant la vue d'ensemble : sans ça, elle sortait du cadre.
-    if (selected) reveal(boxOf(around(layout.nodes, selected)), size, readable);
-  }, [side, size, layout, fit, reveal, selected, share, readable]);
+    if (selected || mini) reveal(frameOf(layout.nodes, selected, mini), size, readable);
+  }, [side, size, layout, fit, reveal, selected, share, readable, mini]);
 
   // « Fit » replie d'abord comme à l'arrivée, puis cadre la carte ainsi repliée.
   const refit = useRef<'whole' | 'selected' | false>(false);
@@ -157,8 +157,8 @@ export function RepertoireMap({ root: drawn, side, selected, onSelect, focus, lo
     refit.current = false;
     fit(layout.bounds, size, readable);
     if (!toSelected) return;
-    reveal(boxOf(around(layout.nodes, selected)), size, readable);
-  }, [layout, fit, reveal, selected, size, share, readable]);
+    reveal(frameOf(layout.nodes, selected, mini), size, readable);
+  }, [layout, fit, reveal, selected, size, share, readable, mini]);
   const anchor = () => {
     const placed = layout.nodes.find((node) => node.node.key === selected);
     return placed ? { x: placed.x * transform.k + transform.x, y: placed.y * transform.k + transform.y } : undefined;
@@ -179,7 +179,7 @@ export function RepertoireMap({ root: drawn, side, selected, onSelect, focus, lo
     // Le chemin depuis le départ, pas le nœud seul : sans ses ancêtres, le joueur ne sait plus où il est.
     // Le chemin depuis le départ et les enfants du nœud : la carte bouge le moins possible, et ne dézoome
     // qu'un peu, jusqu'à l'échelle de lecture, pour garder le départ en vue ; au-delà, le nœud et sa suite passent d'abord.
-    reveal(boxOf(around(layout.nodes, focus.key)), size, Math.min(transform.k, readable));
+    reveal(frameOf(layout.nodes, focus.key, mini), size, Math.min(transform.k, readable));
     // `transform.k` n'est lu qu'au moment de servir la demande.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [focus, layout.nodes, reveal, size]);
@@ -188,7 +188,7 @@ export function RepertoireMap({ root: drawn, side, selected, onSelect, focus, lo
   useEffect(() => {
     const placed = layout.nodes.find((node) => node.node.key === selected);
     if (!placed || !size.width) return;
-    reveal(boxOf(around(layout.nodes, selected)), size, transform.k);
+    reveal(frameOf(layout.nodes, selected, mini), size, transform.k);
     // Seul un changement de taille relance ce cadrage.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [size.width, size.height]);
@@ -370,6 +370,19 @@ function boxOf(nodes: readonly PlacedNode[]): Box {
   const top = Math.min(...nodes.map((node) => node.y)) - ROW;
   const bottom = Math.max(...nodes.map((node) => node.y)) + ROW;
   return { x: left, y: top, width: right - left, height: bottom - top };
+}
+
+/**
+ * Ce que la carte garde en vue autour d'un nœud. Au départ d'un volet étroit, les deux premiers coups passent avant
+ * « Start » : cadrée sur lui, la carte coupait les réponses en deux au bord droit.
+ */
+function frameOf(nodes: readonly PlacedNode[], key: string, narrow: boolean): Box {
+  const box = boxOf(around(nodes, key));
+  if (!narrow || key !== '') return box;
+  // En largeur seulement : un arbre plus haut que le volet serait tiré vers son bas, loin de la ligne principale.
+  const { x, width } = boxOf(nodes.filter(({ node }) => node.ply <= 2));
+  // Au ras des coups, sans la place de leur onglet « + » : chaque pixel de plus cacherait « Start » davantage.
+  return { ...box, x, width: width - 52 };
 }
 
 function MapButton({ label, onClick, children }: { label: string; onClick: () => void; children: ReactNode }) {
