@@ -89,10 +89,6 @@ export function RepertoireMap({ root: drawn, side, selected, onSelect, focus, lo
     [root, kept, share, mini],
   );
   const maxGames = root.games || 1;
-  useEffect(() => {
-    shown.current = { side, keys: layout.nodes.filter((node) => node.node.children.length === 0 || node.hidden > 0).map((node) => node.node.key) };
-  }, [layout, side]);
-
   // Un autre camp, une autre carte : le repli repart de zéro. Un nouveau jour ou un ajout ne touchent pas au repli
   // du joueur. Déclaré avant le dévoilement, qui doit lui survivre.
   useEffect(() => {
@@ -110,6 +106,12 @@ export function RepertoireMap({ root: drawn, side, selected, onSelect, focus, lo
     const keep = shown.current.keys;
     setFolding((current) => ({ ...current, revealed: new Set([...current.revealed, ...keep]) }));
   }, [drawn, side]);
+
+  // Après l'effet du dessus, qui lit ce qui se voyait avant. Tant que le seuil n'est pas choisi, rien n'a encore été montré.
+  useEffect(() => {
+    if (share === null) return;
+    shown.current = { side, keys: layout.nodes.filter((node) => node.node.children.length === 0 || node.hidden > 0).map((node) => node.node.key) };
+  }, [layout, side, share]);
 
   useEffect(() => {
     if (!focus) return;
@@ -162,7 +164,7 @@ export function RepertoireMap({ root: drawn, side, selected, onSelect, focus, lo
     served.current = focus.stamp;
     // Le chemin depuis le départ, pas le nœud seul : sans ses ancêtres, le joueur ne sait plus où il est.
     // Le chemin depuis le départ et les enfants du nœud : la carte bouge le moins possible, et ne dézoome
-    // qu'un peu, jusqu'à 75 %, pour garder le départ en vue ; au-delà, le nœud et sa suite passent d'abord.
+    // qu'un peu, jusqu'à l'échelle de lecture, pour garder le départ en vue ; au-delà, le nœud et sa suite passent d'abord.
     reveal(boxOf(around(layout.nodes, focus.key)), size, Math.min(transform.k, readable));
     // `transform.k` n'est lu qu'au moment de servir la demande.
     // eslint-disable-next-line react-hooks/exhaustive-deps
