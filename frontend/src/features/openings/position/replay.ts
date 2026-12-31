@@ -16,3 +16,8 @@ export function replayLine(path: readonly string[]): ReplayedLine {
   }
   return { fens, lastMove };
 }
+
+/** La ligne entière sur laquelle on se trouve : `trail`, d'où l'on a reculé, tant que `path` en fait partie. */
+export function lineThrough(path: readonly string[], trail: readonly string[]): readonly string[] {
+  return trail.length > path.length && path.every((san, index) => trail[index] === san) ? trail : path;
+}

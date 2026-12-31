@@ -7,8 +7,10 @@ import { nodeAt, type OpeningTree } from '../domain/openingTree';
 import { scoreRate } from '../domain/performance';
 import { repertoireMovesAt, type Repertoire } from '../domain/repertoire';
 import { ArrowBoard } from '../board/ArrowBoard';
+import { lichessAt } from '../domain/lichessLink';
 import { AnimatedNumber } from '../workshop/AnimatedNumber';
 import { Chip } from '../workshop/Chip';
+import { LichessLink } from '../workshop/LichessLink';
 import { SPRING, COLOURS, REPERTOIRE } from '../workshop/theme';
 import { relevantArrows } from './arrows';
 import { replayLine } from './replay';
@@ -36,8 +38,9 @@ export function BoardPanel({ history, recent, path, repertoire, studyHref }: Boa
     <aside aria-label="Position" className="mx-auto flex w-full max-w-[26rem] flex-col gap-4 self-start lg:sticky lg:top-6 lg:max-w-none">
       <ArrowBoard path={path} flipped={history.side === 'b'} arrows={arrows} />
       <div className="flex min-w-0 flex-col px-1">
-        <span className="text-[19px] font-semibold leading-snug tracking-[-0.01em]">
-          {opening}
+        <span className="flex items-baseline justify-between gap-3">
+          <span className="min-w-0 text-[19px] font-semibold leading-snug tracking-[-0.01em]">{opening}</span>
+          <LichessLink href={lichessAt(history.side, path, path.length)} />
         </span>
         {path.length > 0 && (
           <span className="text-[14px]" style={{ color: COLOURS.leafSoft }}>

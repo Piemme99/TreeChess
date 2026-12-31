@@ -8,13 +8,14 @@ import { useErrorSession } from '../checks/useErrorSession';
 import { originAt } from '../checks/useBuilder';
 import type { AddedMove, Addition } from '../domain/addition';
 import { levelLabel } from '../domain/level';
+import { lichessAt } from '../domain/lichessLink';
 import { figurineLine, figurineMove } from '../domain/notation';
 import { isPlayerMove } from '../domain/openingTree';
 import type { Side } from '../domain/playedGame';
 import { canPractiseFrom } from '../domain/practice';
 import { positionKey } from '../domain/repertoire';
 import { useGaps } from '../gaps/useGaps';
-import { replayLine } from '../position/replay';
+import { lineThrough, replayLine } from '../position/replay';
 import { useWorkedLines } from '../replay/useWorkedLines';
 import { useReplayedSession } from '../session/useReplayedSession';
 import { useExplorerLevel } from '../source/useExplorerLevel';
@@ -175,6 +176,7 @@ export function TreePage() {
     side,
     path,
     trail: asking ? path : walk.trail,
+    lichess: asking ? undefined : lichessAt(side, lineThrough(path, walk.trail), path.length, (current && stepsHere.includes(current) ? current : stepsHere[0])?.games[0].game),
     node,
     recent: recent[side],
     // En séance, une décision par écran : l'autre coup joué ici vient à l'écran suivant, sur le même échiquier.

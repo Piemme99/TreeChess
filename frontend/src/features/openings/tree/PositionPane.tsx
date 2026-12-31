@@ -58,6 +58,8 @@ export interface PositionPaneProps {
   /** La ligne d'où l'on a reculé : sa suite reste visible, en grisé, comme sur Lichess. */
   trail: readonly string[];
   node: MapNode;
+  /** La position dans Lichess ; absente tant que le joueur cherche son coup. */
+  lichess?: string;
   recent: OpeningTree;
   /** Les étapes de la séance qui tombent sur cette position. */
   steps: readonly SessionStep[];
@@ -140,7 +142,7 @@ export function PositionPane(props: PositionPaneProps & { games: readonly Played
         {/* Hors de ce qui défile, et un seul bouton, ouvert ou replié : il reste dans son coin et garde le focus. */}
         <div className="flex shrink-0 items-start gap-2">
           <div className="min-w-0 flex-1" hidden={!props.open}>
-            <LineStrip path={path} trail={trail} known={node.path.length} onJump={onJump} />
+            <LineStrip path={path} trail={trail} known={node.path.length} lichess={props.lichess} onJump={onJump} />
           </div>
           {props.onToggle && <PanelToggle edge="right" label="Moves" open={props.open} onToggle={props.onToggle} />}
         </div>

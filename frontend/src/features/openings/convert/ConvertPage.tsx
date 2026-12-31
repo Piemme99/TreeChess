@@ -18,6 +18,7 @@ import { formatShortDay } from '../replay/formatDay';
 import { useEngineFailed, useEvaluations } from '../services/engine';
 import { TaskBar, TaskDone } from '../workshop/Task';
 import { BOARD_BESIDE, BOARD_CELL, SIDE_BELOW, SIDE_TOP, TASK_MAIN } from '../workshop/taskLayout';
+import { LichessLink } from '../workshop/LichessLink';
 import { COLOURS, ENGINE, FONT_FAMILY, raised, REPERTOIRE, SPRING, tile } from '../workshop/theme';
 import { todayIso, useConvert } from './useConvert';
 
@@ -188,9 +189,7 @@ function ConvertStep({ slip, last, onAnswer, onNext }: { slip: Slip; last: boole
               )}
             </p>
             <span className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
-              <a href={lichessGameAt(game, slip.ply)} target="_blank" rel="noreferrer" className="rounded-lg py-1.5 text-[13px] font-semibold underline underline-offset-4 focus-visible:outline-2" style={{ color: COLOURS.leaf }}>
-                The whole game on Lichess ↗
-              </a>
+              <LichessLink href={lichessGameAt(game, slip.ply)} />
               <motion.button type="button" onClick={onNext} whileTap={{ scale: 0.97 }} transition={SPRING} className="rounded-full px-5 py-2.5 text-[15px] font-bold focus-visible:outline-2" style={raised(true)}>
                 {last ? 'Finish' : 'Next position'}
               </motion.button>

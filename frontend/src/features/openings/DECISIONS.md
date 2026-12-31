@@ -364,8 +364,8 @@ whose decisive error has no cause yet, the latest game first; the bar says "1 of
 before the error, the player to move, no arrow: "Move 34 · you had 1:21, you took 0:25 · Find a better move". The
 player plays a move on the board, or "Show me"; then the move played (terracotta arrow) and the engine's (kumquat),
 the winning chances before and after, what the opponent had after the move played (the engine's reply), the cause in
-one tap (Didn't look · Miscalculated · Misjudged · Didn't know · Clock, stored under `causes`, with Undo), and "Play it
-out on Lichess" (the whole game at that move: the Lichess game itself, a Chess.com game's moves on the analysis board).
+one tap (Didn't look · Miscalculated · Misjudged · Didn't know · Clock, stored under `causes`, with Undo), and "Open
+in Lichess" (the whole game at that move: the Lichess game itself, a Chess.com game's moves on the analysis board).
 "Skip for now" leaves it without a cause: like any undecided check, it is let go once a newer day of games comes. A
 game still being analysed makes no step; the summary says it ("1 game is still being analysed").
 
@@ -677,6 +677,15 @@ A walk through every flow at 320, 390, 768 and 1280 px, signed in, as a visitor 
 - **A server that does not answer is not a missing import**: "Your games did not load · Try again", never the import form.
 - **A page opens at its top**, a tapped move on the phone brings the board back, and the browser tab names the page.
 - **Zeros are not news**: "0 weeks held · 0 steps done" is not written.
+
+## Open in Lichess (2026-12-31)
+
+Every position the player analyses has "Open in Lichess ↗" (new tab): the tree and its tasks, building an addition, the
+review of a Practice game, Convert, the decisive error, the flame graph (`lichessAt`). It opens the game the position
+comes from, at that move, when the screen knows it and the line still follows it; otherwise Lichess's analysis board
+with the line, the moves after the current one included. The board is seen from the player's side. **Never while the
+player is looking for a move** (Review, the recall in Check, Convert, a Practice game under way): Lichess's engine
+would give the answer; in Review it comes once the answer is shown or the line is over.
 
 ## Later
 

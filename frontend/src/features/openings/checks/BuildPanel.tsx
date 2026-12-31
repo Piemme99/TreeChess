@@ -8,12 +8,14 @@ import { formatPercent } from '../flame/format';
 import { JUDGEMENT_MARK, judgeMove, type Judgement } from '../domain/judgement';
 import { useEngineFailed, useEvaluations } from '../services/engine';
 import { levelLabel } from '../domain/level';
+import { lichessAt } from '../domain/lichessLink';
 import { lichessSignInUrl } from '../services/explorer';
 import { useExplorerLevel } from '../source/useExplorerLevel';
 import { repertoireMovesAt, type Repertoire } from '../domain/repertoire';
 import type { Side } from '../domain/playedGame';
 import { replayLine } from '../position/replay';
 import { formatShortDay } from '../replay/formatDay';
+import { LichessLink } from '../workshop/LichessLink';
 import { COLOURS, raised, REPERTOIRE, SPRING, tile } from '../workshop/theme';
 import type { Builder, Explored } from './useBuilder';
 import { ENGINE_DEPTH, type Candidate, type Candidates } from './useCandidates';
@@ -186,6 +188,7 @@ export function BuildPanel({ builder, candidates, fresh, onPoint, onAccept, onCa
         </div>
       )}
       <CandidateTable builder={builder} candidates={candidates} onPoint={onPoint} compact={compact} planned={planned} />
+      <LichessLink href={lichessAt(origin.side, builder.path, builder.path.length, origin.game)} />
       {compact && notes}
 
       <Help compact={compact}>
