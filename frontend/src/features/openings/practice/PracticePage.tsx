@@ -28,7 +28,7 @@ import type { SessionStep } from '../session/steps';
 import { judgeStep, verdictFens } from '../session/verdict';
 import { useExplorerLevel } from '../source/useExplorerLevel';
 import { LineName } from '../workshop/LineName';
-import { useV2Path } from '../workshop/routes';
+import { useWayBack } from '../workshop/routes';
 import { TaskBar } from '../workshop/Task';
 import { Toast } from '../workshop/Toast';
 import { useToast } from '../workshop/useToast';
@@ -36,7 +36,6 @@ import { useWide } from '../workshop/useWide';
 import { BottomBar } from '../workshop/BottomBar';
 import { BOARD_BESIDE, BOARD_BESIDE_WITH_MOVES, BOARD_CELL, SIDE_BELOW, SIDE_TOP, TASK_MAIN } from '../workshop/taskLayout';
 import { COLOURS, ENGINE, FONT_FAMILY, raised, REPERTOIRE, SPRING, tile } from '../workshop/theme';
-import { useWorkshopFont } from '../workshop/useWorkshopFont';
 import { Badge } from './Badge';
 import { BADGES, type BadgeKind } from './grades';
 
@@ -60,7 +59,6 @@ const after = (path: readonly string[], end: PracticeEnd | null): Game => ({ pat
 
 /** S'entraîner (DECISIONS.md, « Practice ») : une partie contre les coups les plus joués au niveau du joueur, puis sa relecture. */
 export function PracticePage() {
-  useWorkshopFont();
   const { source, replay, lived, recent: habits, repertoires, reviewed, add, remove } = useReplayedGames();
   const review = useReview(source.games, reviewed, lived, replay.today, source.start);
   const [params] = useSearchParams();
@@ -188,7 +186,7 @@ interface ReviewProps {
 }
 
 function PracticeReview({ side, path, from, end, repertoire, habits, day, onAdd, onUndo, onLapse, onAgain }: ReviewProps) {
-  const pathOf = useV2Path();
+  const back = useWayBack();
   // Le répertoire de la partie, pas celui d'après : un ajout depuis la relecture ne doit pas déplacer l'écart.
   const [check] = useState(() => checkGame(repertoire, { side, moves: [...path], score: 0.5, playedAt: '' }));
   const step = useMemo(() => practiceStep(check, path, side), [check, path, side]);
@@ -326,8 +324,8 @@ function PracticeReview({ side, path, from, end, repertoire, habits, day, onAdd,
         <motion.button type="button" onClick={onAgain} whileTap={{ scale: 0.97 }} transition={SPRING} className="min-h-12 rounded-full px-5 text-[15px] font-bold focus-visible:outline-2" style={raised(true)}>
           Practise again
         </motion.button>
-        <Link to={pathOf('home')} className="grid min-h-12 place-items-center rounded-full px-5 text-[15px] font-bold focus-visible:outline-2" style={{ ...tile(COLOURS.sand), color: COLOURS.leaf }}>
-          Back to Home
+        <Link to={back.to} className="grid min-h-12 place-items-center rounded-full px-5 text-[15px] font-bold focus-visible:outline-2" style={{ ...tile(COLOURS.sand), color: COLOURS.leaf }}>
+          {back.label}
         </Link>
       </div>
       {!wide && (

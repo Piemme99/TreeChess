@@ -1,5 +1,6 @@
 import { resolveOpening, type OpeningTable } from '../../../shared/utils/openings';
 import { LEVEL_2000 } from '../domain/habits';
+import { figurineLine } from '../domain/notation';
 import { focusOf, WEEK_CONVERT } from '../domain/plan';
 import { shownLine, type Priority } from '../domain/priorities';
 import { formatPercent } from '../flame/format';
@@ -43,7 +44,8 @@ export function planCopy(focus: FocusFigures, table: OpeningTable | null, conver
   };
 }
 
-export const openingName = (table: OpeningTable | null, path: readonly string[]) => (table ? resolveOpening(replayLine(path).fens, table)?.name : undefined) ?? 'Unnamed line';
+/** Le nom d'une ligne ; ses coups, le temps que la table des ouvertures charge. */
+export const openingName = (table: OpeningTable | null, path: readonly string[]) => (table ? (resolveOpening(replayLine(path).fens, table)?.name ?? 'Unnamed line') : figurineLine(path));
 
 /** Le nom d'un focus, plan en cours ou fini : l'habitude, ou l'ouverture et la couleur. */
 export function focusName(focus: string, table: OpeningTable | null): string {

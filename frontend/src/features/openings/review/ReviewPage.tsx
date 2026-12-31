@@ -18,7 +18,6 @@ import { useToast } from '../workshop/useToast';
 import { useWide } from '../workshop/useWide';
 import { BOARD_BESIDE, BOARD_CELL, SIDE_BELOW, SIDE_TOP, TASK_MAIN } from '../workshop/taskLayout';
 import { COLOURS, FONT_FAMILY, raised, REPERTOIRE, SPRING, tile } from '../workshop/theme';
-import { useWorkshopFont } from '../workshop/useWorkshopFont';
 import { useReview } from './useReview';
 
 // Le temps de voir le coup adverse arriver avant de devoir répondre.
@@ -40,7 +39,6 @@ interface Line {
 
 /** Réviser le répertoire (DECISIONS.md, « Path by use », écran 5) : des lignes entières, jouées contre l'application. */
 export function ReviewPage() {
-  useWorkshopFont();
   // Pas de séance ici : les verdicts du moteur sur les écarts n'y servent pas.
   // Un coup que le joueur ne joue plus attend sa décision hors de la révision : `reviewed` le laisse de côté.
   const { source, replay, lived, recent: habits, reviewed: repertoires, stopped, keep, add } = useReplayedGames();
@@ -135,6 +133,14 @@ export function ReviewPage() {
     advance(line, san, line.status !== 'wrong');
   };
 
+  /** Voir la réponse sans essayer : un oubli, compté comme les autres quand le joueur rejoue le coup. */
+  const showMe = () => {
+    if (line?.status !== 'player') return;
+    const key = positionKey(fen);
+    setResults((current) => ({ ...current, seen: new Set(current.seen).add(key), due: dueAtStart.has(key) ? new Set(current.due).add(key) : current.due }));
+    setLine({ ...line, status: 'wrong', expected: acceptedMoves(repertoires[line.side], fen), tried: undefined });
+  };
+
   const advance = (current: Line, san: string, right: boolean) => {
     const key = positionKey(fen);
     review.answer(current.side, key, right);
@@ -201,7 +207,7 @@ export function ReviewPage() {
                 <PlayableBoard path={line.path} flipped={line.side === 'b'} arrows={arrows} onMove={play} />
               </div>
               <div className={SIDE_BELOW}>
-                <Prompt line={line} onNext={sessionOver ? undefined : start} onChangePrep={changePrep} />
+                <Prompt line={line} onNext={sessionOver ? undefined : start} onChangePrep={changePrep} onShowMe={showMe} />
               </div>
             </div>
           )}
@@ -220,13 +226,13 @@ export function ReviewPage() {
   );
 }
 
-function Prompt({ line, onNext, onChangePrep }: { line: Line; onNext?: () => void; onChangePrep: () => void }) {
+function Prompt({ line, onNext, onChangePrep, onShowMe }: { line: Line; onNext?: () => void; onChangePrep: () => void; onShowMe: () => void }) {
   const ply = line.path.length + 1;
   if (line.status === 'wrong') {
     return (
       <div className="flex flex-col gap-1.5">
-        <p role="status" className="rounded-2xl px-4 py-3 text-[16px] font-bold" style={{ background: COLOURS.terracotta, color: 'white' }}>
-          Not your move here · play {line.expected.map((san) => figurineMove(san, ply)).join(' or ')}
+        <p role="status" className="rounded-2xl px-4 py-3 text-[16px] font-bold" style={line.tried ? { background: COLOURS.terracotta, color: 'white' } : tile(COLOURS.sand)}>
+          {line.tried ? 'Not your move here · play' : 'Your move is'} {line.expected.map((san) => figurineMove(san, ply)).join(' or ')}{line.tried ? '' : ': play it to go on'}
         </p>
         {line.tried && (
           <button type="button" onClick={onChangePrep} className="self-start rounded-lg px-1 py-1.5 text-[14px] font-semibold underline-offset-4 hover:underline focus-visible:outline-2" style={{ color: COLOURS.leafSoft }}>
@@ -247,9 +253,16 @@ function Prompt({ line, onNext, onChangePrep }: { line: Line; onNext?: () => voi
     );
   }
   return (
-    <p role="status" className="rounded-2xl px-4 py-3 text-[16px] font-bold" style={tile(COLOURS.paper)}>
-      {line.status === 'player' ? 'Your move' : 'Their move…'}
-    </p>
+    <div className="flex min-h-14 items-center gap-3 rounded-2xl py-2 pr-2 pl-4" style={tile(COLOURS.paper)}>
+      <span role="status" className="flex-1 text-[16px] font-bold">
+        {line.status === 'player' ? 'Your move' : 'Their move…'}
+      </span>
+      {line.status === 'player' && (
+        <button type="button" onClick={onShowMe} className="rounded-full px-4 py-2 text-[14px] font-bold focus-visible:outline-2" style={tile(COLOURS.sand)}>
+          Show me
+        </button>
+      )}
+    </div>
   );
 }
 

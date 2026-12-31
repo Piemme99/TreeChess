@@ -294,8 +294,8 @@ A weak opening already **worked** is not something to do (`splitWorked`): the 12
 show the work, so it never takes the hero card, not even on the first day. It sits in its own row, "Worked openings"
 (adherence, "Open"), and comes back to do only once the games played since the work prove it weak again (same bar
 as a priority: 10 games, below average beyond noise). Meanwhile it leaves its place among the five to do to the next
-weak opening, and the tree task lists the five to do first, then the worked ones. The cost picks the five; each list
-shows the worst score first.
+weak opening, and the tree task lists the five to do first, then the worked ones. Each list is ranked by points to gain
+(2026-12-31, rule changed: it was worst score first, so the plan's line, first on the Roadmap, opened as "Weak opening 4").
 
 ### Screen 2b — Convert your wins (`convert/`, `domain/convert.ts`, PMG 2026-12-20)
 
@@ -399,7 +399,7 @@ the player does not want stays in the list, "Next gap" passes it.
   app playing the one that leads to the target, which the player could not guess), then the player plays; opponent moves are played by the app, choosing the
   reply that leads to the most due positions; the line goes on while something is due ahead. Any of
   several repertoire moves is right.
-- **Wrong** → the repertoire move(s) in green on the board, the player plays it to go on, the position goes
+- **Wrong**, or "Show me" → the repertoire move(s) in green on the board, the player plays it to go on, the position goes
   back to box 1. A position passed on the way that was not due is not rescheduled unless missed.
 - **Changing the prep** (PMG, 2026-11-24): under "Not your move here", "I play 1.♘f3 now: add it to my repertoire →"
   opens the builder in place, the move played kept (a second choice next to the old one, as in Check). On accept the
@@ -649,6 +649,20 @@ game gives the same analysis every time; on 4 threads two runs differed on ~92 %
 error. Time in Chromium on the NAS (8 low-power cores): 120 ms a position, **11 s for a 90-ply game**; a phone is
 expected 1.5–3× slower (not measured). Each position waits until the player's own board has nothing left to evaluate.
 Lichess's cloud evaluations are not used here: one fixed setting keeps the verdicts comparable.
+
+## UX pass (2026-12-31)
+
+A walk through every flow at 320, 390, 768 and 1280 px, signed in, as a visitor and in the demo. Rules it set:
+
+- **A task goes back where it started**: ✕ and the end of a task return to Home, or to the tree's position ("Practise
+  from here") or the Roadmap ("Work on it now") when it started there (`cameFrom`, `useWayBack`).
+- **Review has "Show me"**, as Convert and Check do: the repertoire move is shown, the player plays it to go on, and the
+  position counts as missed. Before, the only way to see the answer was to play a wrong move.
+- **The demo says it is one**: a strip on Home with "Use my games", "Next day" and "Leave" (it was only in ⋯).
+- **No tab without games**: signed out or before the import, the tabs led back to Home; they are hidden.
+- **A server that does not answer is not a missing import**: "Your games did not load · Try again", never the import form.
+- **A page opens at its top**, a tapped move on the phone brings the board back, and the browser tab names the page.
+- **Zeros are not news**: "0 weeks held · 0 steps done" is not written.
 
 ## Later
 

@@ -1,5 +1,5 @@
 import { useEffect, lazy, Suspense } from 'react';
-import { Navigate, Routes, Route, useLocation } from 'react-router';
+import { Navigate, Routes, Route, useLocation, useNavigationType } from 'react-router';
 import { PageSkeleton } from './features/openings/workshop/PageSkeleton';
 import { useAuthStore } from './stores/authStore';
 
@@ -34,6 +34,15 @@ function App() {
     window.addEventListener('auth:unauthorized', handleUnauthorized);
     return () => window.removeEventListener('auth:unauthorized', handleUnauthorized);
   }, []);
+
+  // Une page s'ouvre par le haut ; « précédent » laisse le navigateur rendre la position quittée.
+  const { pathname } = useLocation();
+  const navigation = useNavigationType();
+  useEffect(() => {
+    if (navigation !== 'POP') window.scrollTo(0, 0);
+    // Seul un changement de page remonte : une tâche change aussi son adresse en avançant.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [pathname]);
 
   const page = (Page: React.ComponentType) => (
     <Suspense fallback={<PageSkeleton />}>

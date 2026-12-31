@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef } from 'react';
-import { useOpeningName } from '../../../shared/hooks/useOpeningName';
+import { useOpeningLabel } from '../workshop/useOpeningLabel';
 import { figurineMove } from '../domain/notation';
 import { replayLine } from '../position/replay';
 import { COLOURS } from '../workshop/theme';
@@ -7,7 +7,7 @@ import { COLOURS } from '../workshop/theme';
 /** Le nom de l'ouverture et la ligne jouée, qui défile comme la barre de coups de Lichess ; un coup y ramène. */
 export function LineStrip({ path, trail, known, onJump }: { path: readonly string[]; trail: readonly string[]; known: number; onJump: (path: readonly string[]) => void }) {
   const fens = useMemo(() => replayLine(path).fens, [path]);
-  const opening = useOpeningName(fens);
+  const opening = useOpeningLabel(fens);
   const line = trail.length > path.length && path.every((san, index) => trail[index] === san) ? trail : path;
   const strip = useRef<HTMLOListElement>(null);
   useEffect(() => {
@@ -16,12 +16,12 @@ export function LineStrip({ path, trail, known, onJump }: { path: readonly strin
 
   return (
     <div className="flex min-w-0 flex-col gap-1 px-1">
-      <h2 className="text-[16px] font-bold leading-tight">{opening?.name ?? (path.length ? 'Unnamed line' : 'Starting position')}</h2>
+      <h2 className="text-[16px] font-bold leading-tight">{opening}</h2>
       {line.length > 0 && (
         <ol
           aria-label="Line"
           ref={strip}
-          className="-mx-1 flex gap-0.5 overflow-x-auto whitespace-nowrap px-1 text-[15px] [scrollbar-width:none]"
+          className="-mx-4 flex gap-0.5 overflow-x-auto whitespace-nowrap px-4 text-[15px] [scrollbar-width:none]"
           style={{ maskImage: 'linear-gradient(to right, transparent, black 1rem, black calc(100% - 1rem), transparent)' }}
         >
           {line.map((san, index) => {
@@ -32,7 +32,7 @@ export function LineStrip({ path, trail, known, onJump }: { path: readonly strin
             return (
               <li key={index} className="flex items-baseline" style={{ opacity: ahead ? 0.45 : 1 }}>
                 {ply % 2 === 1 && (
-                  <span className="pl-1 text-[12px] tabular-nums" style={{ color: COLOURS.leafSoft }}>
+                  <span className="pr-0.5 pl-1 text-[12px] tabular-nums" style={{ color: COLOURS.leafSoft }}>
                     {Math.ceil(ply / 2)}.
                   </span>
                 )}

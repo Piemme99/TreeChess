@@ -1,7 +1,7 @@
 import { motion } from 'framer-motion';
 import { useMemo } from 'react';
 import { Link } from 'react-router';
-import { useOpeningName } from '../../../shared/hooks/useOpeningName';
+import { useOpeningLabel } from '../workshop/useOpeningLabel';
 import { figurineLine, figurineMove } from '../domain/notation';
 import { nodeAt, type OpeningTree } from '../domain/openingTree';
 import { scoreRate } from '../domain/performance';
@@ -24,7 +24,7 @@ interface BoardPanelProps {
 
 export function BoardPanel({ history, recent, path, repertoire, studyHref }: BoardPanelProps) {
   const fens = useMemo(() => replayLine(path).fens, [path]);
-  const opening = useOpeningName(fens);
+  const opening = useOpeningLabel(fens);
   const planned = useMemo(() => repertoireMovesAt(repertoire, fens[fens.length - 1]), [repertoire, fens]);
   const arrows = useMemo(() => {
     const here = nodeAt(recent, path);
@@ -37,7 +37,7 @@ export function BoardPanel({ history, recent, path, repertoire, studyHref }: Boa
       <ArrowBoard path={path} flipped={history.side === 'b'} arrows={arrows} />
       <div className="flex min-w-0 flex-col px-1">
         <span className="text-[19px] font-semibold leading-snug tracking-[-0.01em]">
-          {opening?.name ?? (path.length ? 'Unnamed line' : 'Starting position')}
+          {opening}
         </span>
         {path.length > 0 && (
           <span className="text-[14px]" style={{ color: COLOURS.leafSoft }}>

@@ -23,6 +23,8 @@ export type SourceState =
   | { kind: 'signed-out' }
   /** Compte Lichess, pas encore d'import réussi : l'écran d'import, ou sa progression. */
   | { kind: 'to-import'; username: string; state: ImportState }
+  /** Le serveur n'a pas répondu : on ne sait pas si un import existe, on propose de relire, pas de réimporter. */
+  | { kind: 'failed' }
   | { kind: 'ready'; source: GameSource };
 
 // Les parties ne changent pas d'une page à l'autre : on ne les relit qu'une fois par compte.
@@ -64,7 +66,7 @@ export function useGameSource() {
     if (loading) return;
     if (linked) {
       if (cached?.userId === user!.id) setState({ kind: 'ready', source: cached.source });
-      else load().catch(() => setState({ kind: 'to-import', username: user!.lichessUsername!, state: { status: 'failed', imported: 0, error: 'Your games could not be loaded. Try again.' } }));
+      else load().catch(() => setState({ kind: 'failed' }));
       return;
     }
     if (demo) skipGameAnalyses(DEMO_SOURCE.id);
@@ -75,9 +77,18 @@ export function useGameSource() {
   const running = state.kind === 'to-import' && state.state.status === 'running';
   useEffect(() => {
     if (!running) return;
-    const timer = window.setTimeout(() => void load().catch(() => undefined), 1500);
+    const timer = window.setTimeout(
+      // Une lecture ratée n'arrête pas le suivi : un état neuf relance la suivante.
+      () => void load().catch(() => setState((current) => ({ ...current }))),
+      1500,
+    );
     return () => window.clearTimeout(timer);
   }, [running, state, load]);
+
+  const reload = useCallback(() => {
+    setState({ kind: 'loading' });
+    load().catch(() => setState({ kind: 'failed' }));
+  }, [load]);
 
   /** Avec un compte Chess.com, ses parties s'importent après celles de Lichess. */
   const startImport = useCallback(
@@ -130,5 +141,5 @@ export function useGameSource() {
       .catch(done);
   }, [ready, user, load]);
 
-  return { state, syncing, synced, syncError, startImport, tryDemo: () => setDemo(true), leaveDemo: () => setDemo(false) };
+  return { state, syncing, synced, syncError, startImport, reload, tryDemo: () => setDemo(true), leaveDemo: () => setDemo(false) };
 }

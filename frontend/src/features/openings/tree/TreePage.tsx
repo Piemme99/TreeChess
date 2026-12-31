@@ -1,6 +1,6 @@
 import { MotionConfig } from 'framer-motion';
 import { useCallback, useMemo, useState } from 'react';
-import { useSearchParams } from 'react-router';
+import { useLocation, useSearchParams, type SetURLSearchParams } from 'react-router';
 import { BuildSession } from '../checks/BuildSession';
 import { DecisiveErrorStep } from '../checks/DecisiveErrorStep';
 import { CAUSES } from '../checks/errorSteps';
@@ -28,7 +28,6 @@ import { COLOURS, FONT_FAMILY } from '../workshop/theme';
 import { Toast } from '../workshop/Toast';
 import { useToast } from '../workshop/useToast';
 import { useWide } from '../workshop/useWide';
-import { useWorkshopFont } from '../workshop/useWorkshopFont';
 import { PhonePane } from './PhonePane';
 import { PositionPane } from './PositionPane';
 import { RepertoireMap } from './RepertoireMap';
@@ -55,13 +54,15 @@ import { WeakWayBack } from './WeakWayBack';
  * Sans tâche, on parcourt et on étend.
  */
 export function TreePage() {
-  useWorkshopFont();
   const replayed = useReplayedSession();
   const { source, replay, known, repertoires, steps, add, remove, forgetIgnored, forgetAdditions } = replayed;
   const { worked, work, unwork } = useWorkedLines();
   const pathOf = useV2Path();
   // Openings envoie une ligne à travailler par l'adresse : /dev/tree?side=b&line=d4 Nf6.
-  const [params, setParams] = useSearchParams();
+  const [params, setSearch] = useSearchParams();
+  // Passer à la faiblesse ou au trou suivant change l'adresse, pas l'endroit où ✕ ramène.
+  const { state: origin } = useLocation();
+  const setParams: SetURLSearchParams = (next, options) => setSearch(next, { ...options, state: origin });
   const asked = useMemo(
     () => ({ side: params.get('side') === 'b' ? 'b' : params.get('side') === 'w' ? 'w' : storedSide(), line: params.get('line')?.split(' ').filter(Boolean) ?? [] }) as { side: Side; line: string[] },
     [params],
@@ -169,6 +170,7 @@ export function TreePage() {
       stacked
     />
   ) : null;
+  const here = new URLSearchParams({ side, line: path.join(' ') });
   const paneProps = {
     side,
     path,
@@ -194,7 +196,7 @@ export function TreePage() {
     stopped: stoppedActions,
     onRemove,
     // Une tâche a son but : on n'en sort pas par l'entraînement.
-    practise: task || !canPractiseFrom(side, path.length) ? undefined : `${pathOf('practice')}?${new URLSearchParams({ side, line: path.join(' ') })}`,
+    practise: task || !canPractiseFrom(side, path.length) ? undefined : { href: `${pathOf('practice')}?${here}`, back: `${pathOf('tree')}?${here}` },
     gap: gapTask.onLine ? { rank: gapTask.rank, reach: gapTask.gap!.reach, level: levelLabel(opponents), onNext: gapTask.next } : undefined,
     onPrepareFollows: priority
       ? (line: readonly string[]) => {
@@ -305,7 +307,7 @@ export function TreePage() {
               </div>
             )}
             <div className="flex min-w-0 scroll-mt-3 flex-col gap-3">
-              {pane$ ?? <PhonePane {...paneProps} onSelect={(key) => walk.goTo(side, key, false)} />}
+              {pane$ ?? <PhonePane {...paneProps} onSelect={(key) => { walk.goTo(side, key, false); toTop(); }} />}
             </div>
           </main>
         )}

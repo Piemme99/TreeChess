@@ -1,5 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react';
-import { Link, NavLink, useSearchParams } from 'react-router';
+import { Link, NavLink, useLocation, useSearchParams } from 'react-router';
 import { authApi } from '../../../services/api';
 import { useAuthStore } from '../../../stores/authStore';
 import { getApiErrorStatus } from '../../../shared/utils/apiError';
@@ -8,7 +8,7 @@ import { ReplayPanel } from '../replay/ReplayPanel';
 import { ChesscomAccount } from '../source/ChesscomAccount';
 import type { ReplayDay } from '../replay/useReplayDay';
 import { Kumquat } from './Kumquat';
-import { useNoIndex, useV2Path, type V2Page } from './routes';
+import { useNoIndex, usePageTitle, useV2Path, type V2Page } from './routes';
 import { COLOURS } from './theme';
 import { useWide } from './useWide';
 
@@ -19,33 +19,38 @@ const PAGES: { page: V2Page; label: string }[] = [
   { page: 'tree', label: 'Repertoire' },
 ];
 
-/** `wide` : la page s'étend sur un grand écran (Repertoire), l'en-tête la suit. */
-export function PageHeader({ replay, wide = false }: { replay?: ReplayDay; wide?: boolean }) {
+/**
+ * `wide` : la page s'étend sur un grand écran (Repertoire), l'en-tête la suit. `nav` à faux : sans parties, les autres
+ * pages ramèneraient à Home, on ne les propose pas.
+ */
+export function PageHeader({ replay, wide = false, nav = true }: { replay?: ReplayDay; wide?: boolean; nav?: boolean }) {
   const pathOf = useV2Path();
+  const { pathname } = useLocation();
+  usePageTitle(nav ? (PAGES.find(({ page }) => pathOf(page) === pathname)?.label ?? 'Openings') : undefined);
   useNoIndex();
   return (
-    <header className={`mx-auto flex max-w-[100rem] ${wide ? 'min-[90rem]:max-w-[160rem]' : ''} items-center gap-2 px-3 pt-3 sm:gap-4 sm:px-8 sm:pt-6`}>
+    <header className={`mx-auto flex max-w-[100rem] ${wide ? 'min-[90rem]:max-w-[160rem]' : ''} items-center gap-2 px-3 pt-3 max-[359px]:gap-1 max-[359px]:px-2 sm:gap-4 sm:px-8 sm:pt-6`}>
       <Kumquat />
       <span className="hidden text-[26px] font-bold tracking-[-0.03em] sm:inline">kumquat</span>
-      <nav aria-label="Pages" className="ml-auto flex gap-1 text-[15px] font-semibold sm:ml-6">
+      {nav && <nav aria-label="Pages" className="ml-auto flex gap-1 text-[15px] font-semibold max-[359px]:gap-0 max-[359px]:text-[14px] sm:ml-6">
         {PAGES.map((page) => (
           <NavLink
             key={page.page}
             to={pathOf(page.page)}
-            className="rounded-full px-3 py-1.5 focus-visible:outline-2 focus-visible:outline-offset-2 sm:px-3.5 sm:py-2"
+            className="rounded-full px-3 py-1.5 focus-visible:outline-2 focus-visible:outline-offset-2 max-[359px]:px-1.5 sm:px-3.5 sm:py-2"
             style={({ isActive }) => (isActive ? { background: COLOURS.leaf, color: COLOURS.cream } : { color: COLOURS.leaf })}
           >
             {page.label}
           </NavLink>
         ))}
-      </nav>
-      <Menu replay={replay} />
+      </nav>}
+      <Menu replay={replay} nav={nav} />
     </header>
   );
 }
 
 /** Ce qui ne sert pas tous les jours : les comptes Lichess et Chess.com, la vue des ouvertures à l'ordinateur, le rejeu. */
-function Menu({ replay }: { replay?: ReplayDay }) {
+function Menu({ replay, nav }: { replay?: ReplayDay; nav: boolean }) {
   const pathOf = useV2Path();
   const wide = useWide();
   // Lichess renvoie ici (?deletion=failed) une suppression qu'il n'a pas confirmée : le menu se rouvre pour le dire.
@@ -66,15 +71,17 @@ function Menu({ replay }: { replay?: ReplayDay }) {
     setDeleting(false);
     if (deletionFailed) setParams((current) => (current.delete('deletion'), current), { replace: true });
   };
+  // L'écran de connexion a déjà son bouton : le menu n'aurait rien d'autre à dire.
+  if (!nav && !user) return null;
   return (
-    <div className="relative sm:ml-auto">
+    <div className={`relative ${nav ? '' : 'ml-auto'} sm:ml-auto`}>
       <button
         type="button"
         aria-label="Menu"
         aria-expanded={shown}
         aria-haspopup="true"
         onClick={() => (open ? close() : setOpen(true))}
-        className="grid size-10 place-items-center rounded-full text-[20px] font-extrabold leading-none focus-visible:outline-2"
+        className="grid size-10 place-items-center max-[359px]:size-9 rounded-full text-[20px] font-extrabold leading-none focus-visible:outline-2"
         style={shown ? { background: COLOURS.sand } : undefined}
       >
         ⋯
@@ -86,7 +93,7 @@ function Menu({ replay }: { replay?: ReplayDay }) {
             {deleting ? <DeleteAccount failed={deletionFailed} onCancel={close} /> : <Account onDelete={() => setDeleting(true)} />}
             {!deleting && user?.lichessLinked && <ChesscomAccount />}
             {/* Le tableau des ouvertures ne tient pas dans un téléphone. */}
-            {!deleting && wide && (
+            {!deleting && wide && nav && (
               <Link to={pathOf('openings')} onClick={() => setOpen(false)} className="px-4 py-3 font-semibold focus-visible:outline-2">
                 All your openings by result →
               </Link>

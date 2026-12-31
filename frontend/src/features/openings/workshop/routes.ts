@@ -12,6 +12,28 @@ export function useV2Path(): (page: V2Page) => string {
   return (page) => (published ? `/v2/${page}` : DEV[page]);
 }
 
+/** L'onglet et l'historique du navigateur disent la page, pas seulement l'application. */
+export function usePageTitle(title: string | undefined) {
+  useEffect(() => {
+    document.title = `${import.meta.env.DEV ? '[DEV] ' : ''}${title ? `${title} · ` : ''}Kumquat`;
+  }, [title]);
+}
+
+export interface WayBack {
+  to: string;
+  label: string;
+}
+
+/** D'où part une tâche ouverte ailleurs que sur Home, à poser sur le lien qui y mène (`state={cameFrom(…)}`). */
+export const cameFrom = (to: string, label: string): { back: WayBack } => ({ back: { to, label } });
+
+/** Où ramènent le ✕ et la fin d'une tâche : la page d'où elle est partie, Home sinon. */
+export function useWayBack(): WayBack {
+  const pathOf = useV2Path();
+  const state = useLocation().state as { back?: WayBack } | null;
+  return state?.back ?? { to: pathOf('home'), label: 'Back to Home' };
+}
+
 /** Pages de test en prod : joignables par leur adresse, mais hors des moteurs de recherche. */
 export function useNoIndex() {
   useEffect(() => {

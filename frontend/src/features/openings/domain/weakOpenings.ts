@@ -23,7 +23,7 @@ export function openingTrees(known: readonly PlayedGame[], recent: readonly Play
 }
 
 /**
- * Les ouvertures faibles, les mêmes rangs sur chaque écran : les cinq à faire, la pire d'abord, puis
+ * Les ouvertures faibles, les mêmes rangs sur chaque écran : les cinq à faire, la plus coûteuse d'abord, puis
  * les travaillées (CONTEXT.md, Worked line).
  */
 export function weakOpenings(
