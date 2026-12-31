@@ -510,9 +510,10 @@ function HoverBoard({ hover, side, frame }: { hover: Hover; side: Side; frame: D
   // En haut à droite, là où la carte a le moins de nœuds ; à gauche si le pointeur y est déjà.
   const nearRight = frame !== undefined && hover.x > frame.right - width - 40 && hover.y < frame.top + 260;
   const left = frame ? (nearRight ? frame.left + 12 : frame.right - width - 12) : hover.x + 16;
-  const top = frame ? frame.top + 12 : hover.y + 16;
+  // En miniature, la carte est plus basse que l'aperçu : il se pose au-dessus d'elle.
+  const place = !frame ? { top: hover.y + 16 } : frame.height < 260 ? { bottom: window.innerHeight - frame.top + 8 } : { top: frame.top + 12 };
   return (
-    <div role="tooltip" className="pointer-events-none fixed z-40 flex flex-col gap-1.5" style={{ left, top, width }}>
+    <div role="tooltip" className="pointer-events-none fixed z-40 flex flex-col gap-1.5" style={{ left, width, ...place }}>
       <WorkshopBoard path={hover.placed.node.path} flipped={side === 'b'} />
       <span className="rounded-lg px-2 py-1 text-[11px] font-semibold" style={{ background: COLOURS.leaf, color: COLOURS.cream }}>
         {hover.placed.node.san === null ? 'Starting position' : figurineLine(hover.placed.node.path)}

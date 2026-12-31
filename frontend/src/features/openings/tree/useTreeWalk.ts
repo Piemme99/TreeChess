@@ -17,7 +17,7 @@ export function useTreeWalk(maps: Record<Side, MapNode>, asked: { side: Side; li
   useEffect(() => storeSide(side), [side]);
   const [paths, setPaths] = useState<Record<Side, readonly string[]>>(() => ({ w: [], b: [], [asked.side]: asked.line }));
   const [focus, setFocus] = useState<MapFocus | null>(() => (asked.line.length ? { key: asked.line.join(' '), stamp: Date.now(), centre: true } : null));
-  // Ce que « coup suivant » rejoue au téléphone : la ligne d'où l'on vient de reculer, comme sur Lichess.
+  // Ce que « coup suivant » rejoue : la ligne d'où l'on vient de reculer, comme sur Lichess.
   const [trails, setTrails] = useState<Record<Side, readonly string[]>>(() => ({ w: [], b: [], [asked.side]: asked.line }));
   // Ce que le volet met en avant quand une position porte une décision et une priorité : ce qui y a mené.
   const [lead, setLead] = useState<Lead>(asked.line.length ? 'priority' : 'settle');

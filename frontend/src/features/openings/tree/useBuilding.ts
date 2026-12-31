@@ -37,7 +37,7 @@ export function useBuilding({ walk, known, day, toTop, scrollUp }: { walk: TreeW
     setBuilding(next);
     setPreview([]);
     setBuildPath(null);
-    // Ouvrir ou fermer la construction remonte à toute largeur : son bouton peut être sous l'échiquier. Un ajout en un
+    // Ouvrir ou fermer la construction remonte à toute largeur : au téléphone, son bouton est sous l'échiquier ; sur une fenêtre basse aussi. Un ajout en un
     // clic passe aussi par ici sans rien construire : sur grand écran, la page ne bouge pas.
     if (next || building) scrollUp();
     else toTop();

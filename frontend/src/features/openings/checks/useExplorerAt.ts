@@ -1,11 +1,9 @@
 import { useEffect, useState } from 'react';
 import { useExplorerLevel } from '../source/useExplorerLevel';
-import { explore, explored, hasExplorer, useExplorerSignIn, type Database, type ExplorerResult } from '../services/explorer';
+import { explore, hasExplorer, useExplorerSignIn, type Database, type ExplorerResult } from '../services/explorer';
 
 // Au-delà, on dit au joueur que l'explorateur ne répond pas plutôt que de le laisser attendre.
 const TIMEOUT = 10_000;
-// Les flèches du clavier traversent dix positions en une seconde : seule celle où l'on s'arrête est demandée.
-const SETTLE = 150;
 const NO_RATINGS: number[] = [];
 
 export type ExplorerAnswer = ExplorerResult | 'missing' | 'failed' | 'sign-in' | undefined;
@@ -21,13 +19,9 @@ export function useExplorerAt(fen: string, database: Database = 'lichess', enabl
     if (!enabled || !hasExplorer()) return;
     let live = true;
     const timer = setTimeout(() => live && setFound((known) => (known?.key === key ? known : { key, result: 'failed' })), TIMEOUT);
-    const ask = setTimeout(
-      () => explore(database, fen, ratings).then((result) => live && setFound({ key, result: result ?? 'failed' })),
-      explored(database, fen, ratings) ? 0 : SETTLE,
-    );
+    explore(database, fen, ratings).then((result) => live && setFound({ key, result: result ?? 'failed' }));
     return () => {
       live = false;
-      clearTimeout(ask);
       clearTimeout(timer);
     };
   }, [key, database, fen, ratings, enabled]);

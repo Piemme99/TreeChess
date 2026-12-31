@@ -111,7 +111,8 @@ export function PositionPane(props: PositionPaneProps & { games: readonly Played
   const pointed = pointedAt?.fen === position.fen ? pointedAt.san : null;
   const engine = position.playerToMove ? (candidates.here?.san ?? null) : null;
   const arrows = useMemo(() => (asking ? facts.arrows : withExplored(facts.arrows, engine, pointed)), [asking, facts.arrows, engine, pointed]);
-  const suggestions = useMemo(() => (asking ? facts.suggestions : [...new Set([...facts.suggestions, ...(engine ? [engine] : [])])]), [asking, facts.suggestions, engine]);
+  // Un point d'atterrissage par flèche à jouer, pas plus.
+  const suggestions = useMemo(() => arrows.filter((arrow) => 'kind' in arrow && (arrow.kind === 'repertoire' || arrow.kind === 'engine')).map((arrow) => arrow.san), [arrows]);
 
   const cards = (
     <>

@@ -115,8 +115,13 @@ interface CloudAnswer {
 }
 
 /** L'évaluation en nuage, du point de vue des Blancs comme le reste ; `null` si Lichess ne connaît pas la position. */
-function fromCloud(fen: string): Promise<Evaluation | null> {
+function fromCloud(job: Job): Promise<Evaluation | null> {
+  const { fen } = job;
   const ask = async (): Promise<Evaluation | null> => {
+    // Le tour peut venir tard : la position a pu être quittée, ou évaluée entre-temps par une autre demande.
+    if (job.cancelled) return null;
+    const known = cache.get(keyOf(fen, job.depth));
+    if (known) return known;
     if (Date.now() < cloudPausedUntil) return null;
     const response = await fetch(`${CLOUD}?${new URLSearchParams({ fen, multiPv: '1' })}`).catch(() => null);
     if (response?.status === 429) cloudPausedUntil = Date.now() + CLOUD_PAUSE;
@@ -148,7 +153,7 @@ function request(fen: string, depth: number, onDone: (evaluation: Evaluation) =>
   // Sans worker, pas de nuage non plus : les tests restent hors réseau.
   if (typeof Worker === 'undefined') return null;
   const job: Job = { fen, depth, resolve: onDone, cancelled: false };
-  fromCloud(fen).then((cloud) => {
+  fromCloud(job).then((cloud) => {
     if (job.cancelled) return;
     if (cloud) {
       cache.set(keyOf(fen, depth), cloud);
