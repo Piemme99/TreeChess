@@ -259,7 +259,7 @@ export function TreePage() {
         ) : done ? (
           <main className="px-4">{done}</main>
         ) : wide ? (
-          <main className="mx-auto flex max-w-[84rem] flex-col gap-4 px-8 pt-5 min-[90rem]:max-w-[160rem]">
+          <main className="mx-auto flex max-w-[100rem] flex-col gap-4 px-8 pt-5 min-[90rem]:max-w-[160rem]">
             {!task && (
               <div className="flex flex-wrap items-center gap-3">
                 <SideSwitch side={side} onChange={(next) => !building && walk.setSide(next)} counts={perSide} />

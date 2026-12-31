@@ -94,10 +94,29 @@ function Home({ onForget, syncing, synced, syncError }: { onForget: () => void; 
   const focusPoint = plan ? focusFigures(plan.plan.focus, diagnosis, [...toWork, ...treated]) : null;
   const copy = focusPoint ? planCopy(focusPoint, table, pathOf('convert'), workOn) : null;
 
+  // Sur grand écran, les nouvelles parties tiennent la colonne de droite : les portes passent sous le plan, deux par
+  // rangée. Sans nouvelle partie, elles prennent la colonne de droite. Au téléphone, l'ordre est le même.
+  const doors = (
+    <ul className={`flex flex-col gap-2 ${newGames ? 'xl:grid xl:grid-cols-2 xl:items-start xl:[&>li:last-child:nth-child(odd)]:col-span-2' : ''}`}>
+      {!newGames && waiting > 0 && <Row label="To settle" figure={`${waiting}`} to={checkHref} />}
+      {stopped.length > 0 && (
+        <Row label="No longer played" figure={`${stopped.length} ${stopped.length === 1 ? 'move' : 'moves'}`} to={`${tree}?side=${stopped[0].side}&line=${encodeURIComponent(stopped[0].path.join(' '))}`} />
+      )}
+      {focus !== 'review' && due > 0 && <Row label="Review" figure={`${positions} · ${formatPercent(review.known)} known`} to={pathOf('review')} />}
+      {treated.length > 0 && (
+        <WeakOpenings label="Worked openings" summary={`${openingName(table, shownLine(treated[0]))}${treated.length > 1 ? ` +${treated.length - 1}` : ''}`} priorities={treated} table={table} href={workOn} workedOf={workedOf} lived={lived} action="Open" />
+      )}
+      {!gaps.unavailable && (!gaps.done || gaps.gaps.length > 0) && (
+        <Row label="Gaps" figure={gaps.done ? `${gaps.gaps.length} · biggest 1 game in ${Math.max(1, Math.round(1 / gaps.gaps[0].reach))}` : 'looking…'} to={`${tree}?task=gap`} />
+      )}
+      <PracticeRow href={(side) => `${pathOf('practice')}?side=${side}`} />
+    </ul>
+  );
+
   return (
     <>
       <PageHeader replay={{ ...replay, reset }} />
-      <main className="mx-auto flex max-w-[34rem] flex-col gap-4 px-4 pt-5 lg:grid lg:max-w-[84rem] lg:grid-cols-[minmax(0,1fr)_25rem] lg:items-start lg:gap-6 lg:px-8">
+      <main className="mx-auto flex max-w-[34rem] flex-col gap-4 px-4 pt-5 lg:grid lg:max-w-[100rem] lg:grid-cols-[minmax(0,1fr)_25rem] lg:items-start lg:gap-6 lg:px-8">
         {syncing && (
           <p role="status" className="-mb-2 px-1 text-[13px] font-semibold lg:col-span-2" style={{ color: COLOURS.leafSoft }}>
             {synced ? `Importing your games… ${synced.toLocaleString('en-GB')} so far` : 'Looking for new games…'}
@@ -136,6 +155,7 @@ function Home({ onForget, syncing, synced, syncError }: { onForget: () => void; 
               <Action to={tree}>Browse your repertoire</Action>
             </Hero>
           )}
+          {newGames && doors}
         </div>
 
         <div className="flex flex-col gap-4 lg:col-start-2">
@@ -151,20 +171,7 @@ function Home({ onForget, syncing, synced, syncError }: { onForget: () => void; 
               </Hero>
             </div>
           )}
-          <ul className="flex flex-col gap-2">
-            {!newGames && waiting > 0 && <Row label="To settle" figure={`${waiting}`} to={checkHref} />}
-            {stopped.length > 0 && (
-              <Row label="No longer played" figure={`${stopped.length} ${stopped.length === 1 ? 'move' : 'moves'}`} to={`${tree}?side=${stopped[0].side}&line=${encodeURIComponent(stopped[0].path.join(' '))}`} />
-            )}
-            {focus !== 'review' && due > 0 && <Row label="Review" figure={`${positions} · ${formatPercent(review.known)} known`} to={pathOf('review')} />}
-            {treated.length > 0 && (
-              <WeakOpenings label="Worked openings" summary={`${openingName(table, shownLine(treated[0]))}${treated.length > 1 ? ` +${treated.length - 1}` : ''}`} priorities={treated} table={table} href={workOn} workedOf={workedOf} lived={lived} action="Open" />
-            )}
-            {!gaps.unavailable && (!gaps.done || gaps.gaps.length > 0) && (
-              <Row label="Gaps" figure={gaps.done ? `${gaps.gaps.length} · biggest 1 game in ${Math.max(1, Math.round(1 / gaps.gaps[0].reach))}` : 'looking…'} to={`${tree}?task=gap`} />
-            )}
-            <PracticeRow href={(side) => `${pathOf('practice')}?side=${side}`} />
-          </ul>
+          {!newGames && doors}
         </div>
       </main>
       <Toast toast={toast} onClose={close} />
@@ -199,7 +206,7 @@ function Action({ to, children }: { to: string; children: string }) {
 function Row({ label, figure, to }: { label: string; figure: string; to: string }) {
   return (
     <li>
-      <Link to={to} className="flex min-h-12 items-center gap-3 rounded-2xl px-4 text-[15px] focus-visible:outline-2" style={tile(COLOURS.paper)}>
+      <Link to={to} className="flex min-h-12 items-center gap-3 rounded-2xl px-4 text-[15px] focus-visible:outline-2 xl:min-h-15" style={tile(COLOURS.paper)}>
         <span className="shrink-0 font-bold">{label}</span>
         <span className="ml-auto tabular-nums" style={{ color: COLOURS.leafSoft }}>
           {figure}
@@ -213,7 +220,7 @@ function Row({ label, figure, to }: { label: string; figure: string; to: string 
 /** Un choix, jamais la carte en avant : rien n'attend le joueur ici. */
 function PracticeRow({ href }: { href: (side: Side) => string }) {
   return (
-    <li className="flex min-h-12 items-center gap-3 rounded-2xl py-2 pl-4 pr-2 text-[15px]" style={tile(COLOURS.paper)}>
+    <li className="flex min-h-12 items-center gap-3 rounded-2xl py-2 pl-4 pr-2 text-[15px] xl:min-h-15" style={tile(COLOURS.paper)}>
       <span className="flex min-w-0 flex-col">
         <span className="font-bold">Practice</span>
         <span className="text-[13px]" style={{ color: COLOURS.leafSoft }}>
@@ -284,7 +291,7 @@ function WeakOpenings({ label, summary, ...props }: Parameters<typeof PriorityLi
   const [open, setOpen] = useState(false);
   return (
     <li className="flex flex-col rounded-2xl" style={tile(COLOURS.paper)}>
-      <button type="button" aria-expanded={open} onClick={() => setOpen(!open)} className="flex min-h-12 items-center gap-3 px-4 text-left text-[15px] focus-visible:outline-2">
+      <button type="button" aria-expanded={open} onClick={() => setOpen(!open)} className="flex min-h-12 items-center gap-3 px-4 text-left text-[15px] focus-visible:outline-2 xl:min-h-15">
         <span className="shrink-0 font-bold">{label}</span>
         <span className="ml-auto min-w-0 truncate" style={{ color: COLOURS.leafSoft }}>
           {open ? `${props.priorities.length}` : summary}

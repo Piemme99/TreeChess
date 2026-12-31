@@ -109,7 +109,7 @@ function Item({ item, label, sub, href }: { item: PlanItem; label: string; sub: 
       </span>
     </>
   );
-  const className = 'flex items-center gap-3 border-t py-2.5 first:border-t-0 lg:flex-col lg:items-start lg:gap-0.5 lg:rounded-2xl lg:border-t-0 lg:px-3 lg:py-2.5';
+  const className = 'flex items-center gap-3 border-t py-2.5 first:border-t-0 lg:h-full lg:flex-col lg:items-start lg:gap-0.5 lg:rounded-2xl lg:border-t-0 lg:px-3 lg:py-2.5';
   const style = { borderColor: 'oklch(1 0 0 / 0.1)', ...(done ? { boxShadow: `inset 0 0 0 2px ${COLOURS.sage}` } : {}) };
   return (
     <li className="lg:rounded-2xl" style={{ background: undefined }}>

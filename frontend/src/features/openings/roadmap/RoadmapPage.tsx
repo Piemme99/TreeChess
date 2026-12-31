@@ -1,5 +1,5 @@
 import { MotionConfig, motion } from 'framer-motion';
-import type { ReactNode } from 'react';
+import type { CSSProperties, ReactNode } from 'react';
 import { Link } from 'react-router';
 import type { OpeningTable } from '../../../shared/utils/openings';
 import { TREND_GAMES } from '../domain/convert';
@@ -32,10 +32,10 @@ export function RoadmapPage() {
     <MotionConfig reducedMotion="user">
       <div className="min-h-screen pb-20" style={{ fontFamily: FONT_FAMILY, background: COLOURS.cream, color: COLOURS.leaf }}>
         <PageHeader replay={session.replay} />
-        <main className="mx-auto flex max-w-[34rem] flex-col gap-4 px-4 pt-5 lg:grid lg:max-w-[84rem] lg:grid-cols-[minmax(0,1fr)_25rem] lg:items-start lg:gap-6 lg:px-8">
+        <main className="mx-auto flex max-w-[34rem] flex-col gap-4 px-4 pt-5 lg:grid lg:max-w-[100rem] lg:grid-cols-[minmax(0,1fr)_25rem] lg:items-start lg:gap-6 lg:px-8">
           <div className="flex flex-col gap-4 lg:col-start-1">
             <Road rating={rating} held={history.held.length} steps={history.done.length} />
-            <ol className="flex flex-col">
+            <ol className="flex flex-col lg:rounded-3xl lg:bg-[var(--card)] lg:px-6 lg:pt-6 lg:pb-1" style={{ '--card': COLOURS.paper } as CSSProperties}>
               {history.done.map((past) => <DoneStep key={`${past.focus} ${past.since}`} past={past} table={table} />)}
               {plan ? (
                 <NowStep plan={plan} table={table} home={pathOf('home')} />
@@ -99,8 +99,8 @@ const MARKER: Record<Marker, { icon: string; bg: string; fg: string }> = {
   next: { icon: '', bg: COLOURS.paper, fg: COLOURS.leafSoft },
 };
 
-/** Une étape de la route : son repère sur le trait, son titre, ce qu'elle a donné ou donnera. */
-function Step({ marker, title, sub, last = false, children }: { marker: Marker; title: string; sub: string; last?: boolean; children?: ReactNode }) {
+/** Une étape de la route : son repère sur le trait, son titre, ce qu'elle a donné ou donnera ; sur PC, son bouton à droite. */
+function Step({ marker, title, sub, last = false, action, children }: { marker: Marker; title: string; sub: string; last?: boolean; action?: ReactNode; children?: ReactNode }) {
   const { icon, bg, fg } = MARKER[marker];
   return (
     <li className="grid grid-cols-[2rem_minmax(0,1fr)] gap-x-3">
@@ -110,12 +110,15 @@ function Step({ marker, title, sub, last = false, children }: { marker: Marker; 
         </span>
         {!last && <span aria-hidden="true" className="w-0.5 flex-1" style={{ background: COLOURS.sand }} />}
       </span>
-      <span className={`flex min-w-0 flex-col gap-1 pb-5 ${marker === 'next' ? 'opacity-80' : ''}`}>
-        <span className="pt-1 text-[16px] font-bold leading-tight">{title}</span>
-        <span className="text-[13px]" style={{ color: COLOURS.leafSoft }}>
-          {sub}
+      <span className={`flex min-w-0 flex-col gap-1 pb-5 lg:flex-row lg:items-start lg:gap-6 ${marker === 'next' ? 'opacity-80' : ''}`}>
+        <span className="flex min-w-0 flex-1 flex-col gap-1">
+          <span className="pt-1 text-[16px] font-bold leading-tight">{title}</span>
+          <span className="text-[13px]" style={{ color: COLOURS.leafSoft }}>
+            {sub}
+          </span>
+          {children}
         </span>
-        {children}
+        {action}
       </span>
     </li>
   );
@@ -135,7 +138,16 @@ function NowStep({ plan, table, home }: { plan: Plan; table: OpeningTable | null
     ? `Now · since ${formatShortDay(plan.plan.since)} · goal: lose ≤ ${formatPercent(checkpoint.target)} of won positions, start ${formatPercent(plan.plan.baseline!)}`
     : `Now · since ${formatShortDay(plan.plan.since)} · until the line is worked`;
   return (
-    <Step marker="now" title={focusName(plan.plan.focus, table)} sub={sub}>
+    <Step
+      marker="now"
+      title={focusName(plan.plan.focus, table)}
+      sub={sub}
+      action={
+        <Link to={home} className="shrink-0 self-start pt-1 text-[14px] font-bold underline underline-offset-4 focus-visible:outline-2">
+          This week's plan →
+        </Link>
+      }
+    >
       {checkpoint && (
         <span className="flex flex-col gap-1 pt-1 text-[13px]">
           <span>
@@ -146,9 +158,6 @@ function NowStep({ plan, table, home }: { plan: Plan; table: OpeningTable | null
           </span>
         </span>
       )}
-      <Link to={home} className="self-start pt-1 text-[14px] font-bold underline underline-offset-4 focus-visible:outline-2">
-        This week's plan →
-      </Link>
     </Step>
   );
 }
@@ -165,11 +174,12 @@ function NextStep({ point, table, href, last }: { point: WeakPoint; table: Openi
       last={last}
       title={`${openingName(table, shownLine(priority))} as ${priority.side === 'w' ? 'White' : 'Black'}`}
       sub={`Then · ${formatPercent(priority.score)} over ${priority.games} games, ${formatPercent(priority.average)} on average · ${gain}`}
-    >
-      <Link to={href(priority)} className="self-start text-[13px] font-bold underline-offset-2 hover:underline">
-        Work on it now
-      </Link>
-    </Step>
+      action={
+        <Link to={href(priority)} className="shrink-0 self-start text-[13px] font-bold underline-offset-2 hover:underline lg:pt-1.5">
+          Work on it now
+        </Link>
+      }
+    />
   );
 }
 
@@ -248,6 +258,7 @@ function Numbers({ diagnosis }: { diagnosis: Diagnosis }) {
       ) : (
         <div className="grid grid-cols-2 gap-2">
           <NumberTile
+            wide
             label="Won positions lost"
             value={won && won.player.reached ? won.player.lost / won.player.reached : null}
             opponents={won && won.opponents.reached ? won.opponents.lost / won.opponents.reached : null}
@@ -263,11 +274,11 @@ function Numbers({ diagnosis }: { diagnosis: Diagnosis }) {
   );
 }
 
-function NumberTile({ label, value, opponents, level, lowerIsBetter, waiting }: { label: string; value: number | null; opponents: number | null; level?: number; lowerIsBetter?: boolean; waiting: string }) {
+function NumberTile({ label, value, opponents, level, lowerIsBetter, wide, waiting }: { label: string; value: number | null; opponents: number | null; level?: number; lowerIsBetter?: boolean; /** Seule sur sa rangée : le chiffre principal. */ wide?: boolean; waiting: string }) {
   const worse = value !== null && opponents !== null && (lowerIsBetter ? value > opponents : value < opponents);
   return (
-    <div className="flex flex-col gap-1 rounded-2xl px-3.5 py-3" style={tile(COLOURS.paper)}>
-      <span className="min-h-9 text-[13px] font-semibold leading-tight" style={{ color: COLOURS.leafSoft }}>
+    <div className={`flex flex-col gap-1 rounded-2xl px-3.5 py-3 ${wide ? 'col-span-2' : ''}`} style={tile(COLOURS.paper)}>
+      <span className={`${wide ? '' : 'min-h-9'} text-[13px] font-semibold leading-tight`} style={{ color: COLOURS.leafSoft }}>
         {label}
       </span>
       {value === null ? (
