@@ -1,3 +1,4 @@
+import { flushSync } from 'react-dom';
 import { useRef, type KeyboardEvent, type PointerEvent, type ReactNode } from 'react';
 import { COLOURS } from '../workshop/theme';
 import { TREE_MIN } from './split';
@@ -45,7 +46,9 @@ export function TreePanel({ open, onToggle, onWidth, children }: { open: boolean
     if (!event.currentTarget.hasPointerCapture(event.pointerId) || !panel.current) return;
     if (!grab.current.moved && Math.abs(event.clientX - grab.current.x) < 4) return;
     grab.current.moved = true;
-    onWidth(Math.max(TREE_MIN, Math.round(event.clientX - grab.current.offset - panel.current.getBoundingClientRect().left)));
+    const next = Math.max(TREE_MIN, Math.round(event.clientX - grab.current.offset - panel.current.getBoundingClientRect().left));
+    // Rendu tout de suite : au relâchement, la largeur affichée est celle du dernier mouvement.
+    flushSync(() => onWidth(next));
   };
   // Tirée au-delà de la place, la largeur gardée est celle qu'on voit, pas celle du pointeur.
   const release = () => {

@@ -76,14 +76,14 @@ export function RepertoireMap({ root: drawn, side, selected, onSelect, focus, lo
   // Le seuil est choisi une fois, à l'arrivée (ou sur « Fit ») : recalculé à chaque dépliage, il replierait
   // d'autres branches dès qu'on en ouvre une, et la carte bougerait sous le joueur.
   const room = Math.max(0, size.height - bar - 24);
-  // Un seuil ne vaut que pour la taille où il a été choisi : d'une taille à l'autre, il se recalcule avant tout cadrage.
-  const [landing, setLanding] = useState<{ share: number; mini: boolean } | null>(null);
-  const share = landing?.mini === mini ? landing.share : null;
+  // Un seuil ne vaut que pour le camp et la taille où il a été choisi : de l'un à l'autre, il se recalcule avant tout cadrage.
+  const [landing, setLanding] = useState<{ share: number; mini: boolean; side: Side } | null>(null);
+  const share = landing?.mini === mini && landing.side === side ? landing.share : null;
   useEffect(() => {
     if (share !== null || !room) return;
     const fits = LANDING_SHARES.find((candidate) => layoutMap(root, visibleNodes(root, LANDING_DEPTH, candidate * root.games, kept)).bounds.height * readable <= room);
-    setLanding({ share: fits ?? LANDING_SHARES[LANDING_SHARES.length - 1], mini });
-  }, [share, room, root, kept, readable, mini]);
+    setLanding({ share: fits ?? LANDING_SHARES[LANDING_SHARES.length - 1], mini, side });
+  }, [share, room, root, kept, readable, mini, side]);
   const layout = useMemo(
     () => layoutMap(root, visibleNodes(root, LANDING_DEPTH, (share ?? LANDING_SHARES[0]) * root.games, kept)),
     [root, kept, share],
