@@ -14,8 +14,10 @@ export const LANDING_DEPTH = 6;
 const LANDING_SHARES = [0.02, 0.03, 0.05, 0.08, 0.12, 0.2];
 // L'échelle sous laquelle les coups ne se lisent plus (15 px à 100 %).
 const READABLE = 0.9;
-// En miniature, la forme de l'arbre et le chemin suffisent : le survol montre la position.
-const READABLE_MINI = 0.45;
+// Dans un volet étroit, la carte passe en miniature, sans commandes ni légende : la forme de l'arbre et le chemin
+// suffisent, le survol montre la position.
+const NARROW = 420;
+const READABLE_MINI = 0.55;
 const NO_PREVIEW: readonly (readonly string[])[] = [];
 const NO_PINS: readonly string[] = [];
 // Plus sombre que le terracotta : le chiffre blanc y reste lisible (≥ 4,5:1).
@@ -36,8 +38,6 @@ interface RepertoireMapProps {
   pinned?: readonly string[];
   /** Un nœud dont la suite reste repliée : le joueur y cherche son coup. */
   concealed?: string;
-  /** Sous le volet, en petit : ni commandes ni légende. */
-  mini?: boolean;
 }
 
 interface Hover {
@@ -46,12 +46,13 @@ interface Hover {
   y: number;
 }
 
-export function RepertoireMap({ root: drawn, side, selected, onSelect, focus, locked = false, preview = NO_PREVIEW, pinned = NO_PINS, concealed, mini = false }: RepertoireMapProps) {
+export function RepertoireMap({ root: drawn, side, selected, onSelect, focus, locked = false, preview = NO_PREVIEW, pinned = NO_PINS, concealed }: RepertoireMapProps) {
+  const container = useRef<HTMLDivElement>(null);
+  const size = useElementSize(container);
+  const mini = size.width > 0 && size.width < NARROW;
   const readable = mini ? READABLE_MINI : READABLE;
   const bar = mini ? 0 : BOTTOM_BAR;
   const root = useMemo(() => withPreview(drawn, preview), [drawn, preview]);
-  const container = useRef<HTMLDivElement>(null);
-  const size = useElementSize(container);
   const { transform, handlers, dragged, reveal, zoomBy, fit, setTransform } = usePanZoom(container, bar);
   const pan = (dx: number) => setTransform((current) => ({ ...current, x: current.x + dx, animate: true }));
   const [folding, setFolding] = useState<Folding>({ opened: new Set(), closed: new Set(), revealed: new Set() });
@@ -120,12 +121,24 @@ export function RepertoireMap({ root: drawn, side, selected, onSelect, focus, lo
   }, [side, size, layout.bounds, fit, share, readable]);
 
   // « Fit » replie d'abord comme à l'arrivée, puis cadre la carte ainsi repliée.
-  const refit = useRef(false);
+  const refit = useRef<'whole' | 'selected' | false>(false);
+  // D'une taille à l'autre, la carte se recadre à sa nouvelle échelle ; les branches ouvertes le restent.
+  const lastMini = useRef(mini);
   useEffect(() => {
-    if (!refit.current || share === null) return;
+    if (lastMini.current === mini) return;
+    lastMini.current = mini;
+    refit.current = 'selected';
+    setShare(null);
+  }, [mini]);
+  useEffect(() => {
+    if (!refit.current || share === null || !size.width) return;
+    const toSelected = refit.current === 'selected';
     refit.current = false;
     fit(layout.bounds, size, readable);
-  }, [layout.bounds, fit, size, share, readable]);
+    if (!toSelected) return;
+    const along = layout.nodes.filter(({ node }) => node.key === selected || selected.startsWith(`${node.key} `) || node.san === null);
+    reveal(boxOf(along), size, readable);
+  }, [layout, fit, reveal, selected, size, share, readable]);
   const anchor = () => {
     const placed = layout.nodes.find((node) => node.node.key === selected);
     return placed ? { x: placed.x * transform.k + transform.x, y: placed.y * transform.k + transform.y } : undefined;
@@ -306,7 +319,7 @@ export function RepertoireMap({ root: drawn, side, selected, onSelect, focus, lo
             onClick={() => {
               setFolding({ opened: new Set(), closed: new Set(), revealed: new Set() });
               setShare(null);
-              refit.current = true;
+              refit.current = 'whole';
             }}
           >
             Reset view
@@ -507,13 +520,17 @@ function Pill({ placed, side, selected, emphasis, onClick, onDoubleClick, onOpen
 function HoverBoard({ hover, side, frame }: { hover: Hover; side: Side; frame: DOMRect | undefined }) {
   // Toujours au même coin de la carte, loin du pointeur : il ne cache pas la branche qu'on manipule.
   const width = 188;
-  // En haut à droite, là où la carte a le moins de nœuds ; à gauche si le pointeur y est déjà.
-  const nearRight = frame !== undefined && hover.x > frame.right - width - 40 && hover.y < frame.top + 260;
-  const left = frame ? (nearRight ? frame.left + 12 : frame.right - width - 12) : hover.x + 16;
-  // En miniature, la carte est plus basse que l'aperçu : il se pose au-dessus d'elle.
-  const place = !frame ? { top: hover.y + 16 } : frame.height < 260 ? { bottom: window.innerHeight - frame.top + 8 } : { top: frame.top + 12 };
+  const height = 224;
+  const place = () => {
+    if (!frame) return { left: hover.x + 16, top: hover.y + 16 };
+    // En miniature, l'aperçu couvrirait la carte : il se pose à côté d'elle, à la hauteur du pointeur.
+    if (frame.width < 2 * width + 40) return { left: frame.right + 8, top: Math.max(12, Math.min(hover.y - height / 2, window.innerHeight - height - 12)) };
+    // En haut à droite, là où la carte a le moins de nœuds ; à gauche si le pointeur y est déjà.
+    const nearRight = hover.x > frame.right - width - 40 && hover.y < frame.top + 260;
+    return { left: nearRight ? frame.left + 12 : frame.right - width - 12, top: frame.top + 12 };
+  };
   return (
-    <div role="tooltip" className="pointer-events-none fixed z-40 flex flex-col gap-1.5" style={{ left, width, ...place }}>
+    <div role="tooltip" className="pointer-events-none fixed z-40 flex flex-col gap-1.5" style={{ width, ...place() }}>
       <WorkshopBoard path={hover.placed.node.path} flipped={side === 'b'} />
       <span className="rounded-lg px-2 py-1 text-[11px] font-semibold" style={{ background: COLOURS.leaf, color: COLOURS.cream }}>
         {hover.placed.node.san === null ? 'Starting position' : figurineLine(hover.placed.node.path)}

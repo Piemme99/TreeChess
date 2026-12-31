@@ -336,13 +336,13 @@ export function CandidateTable({ builder, candidates, onPoint, compact, planned 
             )}
             <tr className="text-left">
               <th className="pb-1 pr-2 font-semibold">Move</th>
-              {stats && <th className={`pb-1 px-2 font-semibold ${compact ? 'hidden sm:table-cell' : ''}`}>played</th>}
+              {stats && <th className={`pb-1 px-1.5 font-semibold ${compact ? 'hidden sm:table-cell' : ''}`}>played</th>}
               {stats && (
-                <th className="pb-1 px-2 text-right font-semibold" title={`How ${side} scores after this move: Lichess ${poolLabel}`}>
+                <th className="pb-1 px-1.5 text-right font-semibold" title={`How ${side} scores after this move: Lichess ${poolLabel}`}>
                   {compact ? poolLabel : `${side} %`}
                 </th>
               )}
-              <th className="pb-1 px-2 text-right font-semibold" title="Engine evaluation after the move, from your side: + is good for you">
+              <th className="pb-1 px-1.5 text-right font-semibold" title="Engine evaluation after the move, from your side: + is good for you">
                 Engine
               </th>
               <th className="pb-1 pl-2 text-right font-semibold" title="Your games in the last 12 months, and your score in them">
@@ -413,7 +413,7 @@ function CandidateRow({ row, ply, faded, stats, compact, side, worst, best, your
       onClick={onPlay}
       aria-label={`Play ${row.san}`}
     >
-      <td className="whitespace-nowrap py-1.5 pr-2 text-[15px] font-extrabold">
+      <td className="whitespace-nowrap py-1.5 pr-1.5 text-[15px] font-extrabold">
         <button
           type="button"
           onClick={(event) => {
@@ -427,7 +427,7 @@ function CandidateRow({ row, ply, faded, stats, compact, side, worst, best, your
         </button>
         {row.judgement && mine && <Mark judgement={row.judgement} />}
         {(row.engine || yours || planned) && (
-          <span className={compact ? 'mt-0.5 flex gap-1' : 'inline'}>
+          <span className={compact ? 'mt-0.5 flex flex-wrap gap-1' : 'inline'}>
             {row.engine && (
               <span className={`${compact ? '' : 'ml-1.5 '}rounded-full px-1.5 text-[11px] font-extrabold align-[1px]`} style={{ background: COLOURS.kumquatDeep, color: 'white' }}>
                 engine
@@ -447,16 +447,16 @@ function CandidateRow({ row, ply, faded, stats, compact, side, worst, best, your
         )}
       </td>
       {stats && (
-        <td className={`px-2 py-1.5 ${compact ? 'hidden sm:table-cell' : ''}`}>
+        <td className={`px-1.5 py-1.5 ${compact ? 'hidden sm:table-cell' : ''}`}>
           {compact ? <span className="tabular-nums">{row.share === undefined ? '—' : formatPercent(row.share)}</span> : <ShareBar share={row.share} />}
         </td>
       )}
       {stats && (
-        <td className="whitespace-nowrap px-2 py-1.5 text-right font-bold" style={{ color: low ? COLOURS.terracotta : undefined }}>
+        <td className="whitespace-nowrap px-1.5 py-1.5 text-right font-bold" style={{ color: low ? COLOURS.terracotta : undefined }}>
           {row.score === undefined ? '—' : formatPercent(row.score)}
         </td>
       )}
-      <td className="whitespace-nowrap px-2 py-1.5 text-right tabular-nums">
+      <td className="whitespace-nowrap px-1.5 py-1.5 text-right tabular-nums">
         {row.cp === undefined ? <span style={{ color: COLOURS.leafSoft }}>{engineFailed ? '—' : '…'}</span> : formatCp(side === 'w' ? row.cp : -row.cp)}
       </td>
       <td className="whitespace-nowrap py-1.5 pl-2 text-right" style={{ color: row.san === worst ? COLOURS.terracotta : COLOURS.leafSoft }}>

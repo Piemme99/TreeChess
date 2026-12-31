@@ -6,7 +6,7 @@ import type { PlayedGame } from '../domain/playedGame';
 import { repertoireMovesAt, type Repertoire } from '../domain/repertoire';
 import type { BoardArrow } from '../board/ArrowBoard';
 import { useEngineBlind } from '../session/useJudgedSteps';
-import { SPLIT_ROW, SPLIT_SIDE } from '../tree/split';
+import { SPLIT_BOARD, SPLIT_ROW, SPLIT_SIDE } from '../tree/split';
 import { ARROW } from '../workshop/theme';
 import { BuildPanel } from './BuildPanel';
 import { useBuilder, type BuildOrigin } from './useBuilder';
@@ -105,7 +105,7 @@ export function BuildSession({ origin, games, repertoire, onAccept, onCancel, ch
     >
       <aside
         aria-label="Position"
-        className={`flex flex-col gap-3 self-start ${stacked ? '-mx-2 lg:mx-0' : `lg:sticky ${nested ? 'lg:top-20' : 'lg:top-6'}`}`}
+        className={`flex flex-col gap-3 self-start ${stacked ? `-mx-2 ${SPLIT_BOARD}` : `lg:sticky ${nested ? 'lg:top-20' : 'lg:top-6'}`}`}
       >
         <WithEvalBar evaluation={candidates.value} flipped={origin.side === 'b'} blind={blind}>
           <PlayableBoard path={builder.path} flipped={origin.side === 'b'} arrows={arrows} suggestions={suggestions} onMove={builder.play} />
