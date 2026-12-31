@@ -59,6 +59,8 @@ function Home({ onForget, syncing, synced, syncError }: { onForget: () => void; 
   const { worked, clear: forgetWorked } = workedLines;
   const gaps = useGaps(repertoires);
   const { toast, close } = useToast();
+  // Gardé ici : les portes changent de colonne quand une nouvelle partie arrive, la liste ouverte le reste.
+  const [workedOpen, setWorkedOpen] = useState(false);
 
   const reset = replay.reset && (() => {
     replay.reset!();
@@ -104,7 +106,7 @@ function Home({ onForget, syncing, synced, syncError }: { onForget: () => void; 
       )}
       {focus !== 'review' && due > 0 && <Row label="Review" figure={`${positions} · ${formatPercent(review.known)} known`} to={pathOf('review')} />}
       {treated.length > 0 && (
-        <WeakOpenings label="Worked openings" summary={`${openingName(table, shownLine(treated[0]))}${treated.length > 1 ? ` +${treated.length - 1}` : ''}`} priorities={treated} table={table} href={workOn} workedOf={workedOf} lived={lived} action="Open" />
+        <WeakOpenings open={workedOpen} onToggle={() => setWorkedOpen(!workedOpen)} label="Worked openings" summary={`${openingName(table, shownLine(treated[0]))}${treated.length > 1 ? ` +${treated.length - 1}` : ''}`} priorities={treated} table={table} href={workOn} workedOf={workedOf} lived={lived} action="Open" />
       )}
       {!gaps.unavailable && (!gaps.done || gaps.gaps.length > 0) && (
         <Row label="Gaps" figure={gaps.done ? `${gaps.gaps.length} · biggest 1 game in ${Math.max(1, Math.round(1 / gaps.gaps[0].reach))}` : 'looking…'} to={`${tree}?task=gap`} />
@@ -287,11 +289,10 @@ function WorkedTag({ line, adherence: { followed, games } }: { line: WorkedLine;
   );
 }
 
-function WeakOpenings({ label, summary, ...props }: Parameters<typeof PriorityList>[0] & { label: string; summary: string }) {
-  const [open, setOpen] = useState(false);
+function WeakOpenings({ label, summary, open, onToggle, ...props }: Parameters<typeof PriorityList>[0] & { label: string; summary: string; open: boolean; onToggle: () => void }) {
   return (
     <li className="flex flex-col rounded-2xl" style={tile(COLOURS.paper)}>
-      <button type="button" aria-expanded={open} onClick={() => setOpen(!open)} className="flex min-h-12 items-center gap-3 px-4 text-left text-[15px] focus-visible:outline-2 xl:min-h-15">
+      <button type="button" aria-expanded={open} onClick={onToggle} className="flex min-h-12 items-center gap-3 px-4 text-left text-[15px] focus-visible:outline-2 xl:min-h-15">
         <span className="shrink-0 font-bold">{label}</span>
         <span className="ml-auto min-w-0 truncate" style={{ color: COLOURS.leafSoft }}>
           {open ? `${props.priorities.length}` : summary}

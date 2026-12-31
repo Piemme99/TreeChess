@@ -255,7 +255,7 @@ board and the full list.
   week it started (worked, it leaves the weak points and the plan moves on on Monday). Stored under `plan`. A weak opening
   as focus has no checkpoint yet (its score moves too slowly). No weak point proven: "Review" → **"Start"** if due,
   else "Nothing to do now" → "Browse your repertoire".
-- **Rows** (right column on PC): "To settle", "No longer played", "Review · 15 positions", "Worked openings", "Gaps",
+- **Rows** (on PC, under the plan when there are new games, two per row from 1280 px; otherwise the right column): "To settle", "No longer played", "Review · 15 positions", "Worked openings", "Gaps",
   "Practice".
 - Under the plan, "Step 2 on your roadmap · 3 weeks held →" opens the Roadmap. Your numbers and Where your points go
   moved there (2026-12-20).
