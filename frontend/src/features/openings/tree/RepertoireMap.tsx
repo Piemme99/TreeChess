@@ -5,7 +5,7 @@ import type { Side } from '../domain/playedGame';
 import { WorkshopBoard } from '../board/WorkshopBoard';
 import { COLOURS, REPERTOIRE } from '../workshop/theme';
 import { emphasisOf, visibleNodes, type Emphasis, type Folding } from './fold';
-import { FONT_SIZE, layoutMap, PILL_HEIGHT, ROW, type PlacedNode } from './mapLayout';
+import { COMPACT_TAB, FONT_SIZE, layoutMap, PILL_HEIGHT, ROW, TAB, type PlacedNode } from './mapLayout';
 import { withPreview, type MapNode } from './repertoireMap';
 import { BOTTOM_BAR, useElementSize, usePanZoom, type Box } from './usePanZoom';
 
@@ -14,10 +14,10 @@ export const LANDING_DEPTH = 6;
 const LANDING_SHARES = [0.02, 0.03, 0.05, 0.08, 0.12, 0.2];
 // L'échelle sous laquelle les coups ne se lisent plus (15 px à 100 %).
 const READABLE = 0.9;
-// Dans un volet étroit, la carte passe en miniature, sans commandes ni légende : la forme de l'arbre et le chemin
-// suffisent, le survol montre la position.
+// Dans un volet étroit, la carte n'a ni commandes ni légende et ses colonnes se resserrent : on n'y voit que quelques
+// coups à la fois, mais ils se lisent (12 px) ; le survol montre la position.
 const NARROW = 420;
-const READABLE_MINI = 0.55;
+const READABLE_MINI = 0.8;
 const NO_PREVIEW: readonly (readonly string[])[] = [];
 const NO_PINS: readonly string[] = [];
 // Plus sombre que le terracotta : le chiffre blanc y reste lisible (≥ 4,5:1).
@@ -81,12 +81,12 @@ export function RepertoireMap({ root: drawn, side, selected, onSelect, focus, lo
   const share = landing?.mini === mini && landing.side === side ? landing.share : null;
   useEffect(() => {
     if (share !== null || !room) return;
-    const fits = LANDING_SHARES.find((candidate) => layoutMap(root, visibleNodes(root, LANDING_DEPTH, candidate * root.games, kept)).bounds.height * readable <= room);
+    const fits = LANDING_SHARES.find((candidate) => layoutMap(root, visibleNodes(root, LANDING_DEPTH, candidate * root.games, kept), mini).bounds.height * readable <= room);
     setLanding({ share: fits ?? LANDING_SHARES[LANDING_SHARES.length - 1], mini, side });
   }, [share, room, root, kept, readable, mini, side]);
   const layout = useMemo(
-    () => layoutMap(root, visibleNodes(root, LANDING_DEPTH, (share ?? LANDING_SHARES[0]) * root.games, kept)),
-    [root, kept, share],
+    () => layoutMap(root, visibleNodes(root, LANDING_DEPTH, (share ?? LANDING_SHARES[0]) * root.games, kept), mini),
+    [root, kept, share, mini],
   );
   const maxGames = root.games || 1;
   useEffect(() => {
@@ -122,7 +122,9 @@ export function RepertoireMap({ root: drawn, side, selected, onSelect, focus, lo
     if (fitted.current === side || !size.width || share === null) return;
     fitted.current = side;
     fit(layout.bounds, size, readable);
-  }, [side, size, layout.bounds, fit, share, readable]);
+    // La position demandée par l'adresse passe avant la vue d'ensemble : sans ça, elle sortait du cadre.
+    if (selected) reveal(boxOf(around(layout.nodes, selected)), size, readable);
+  }, [side, size, layout, fit, reveal, selected, share, readable]);
 
   // « Fit » replie d'abord comme à l'arrivée, puis cadre la carte ainsi repliée.
   const refit = useRef<'whole' | 'selected' | false>(false);
@@ -139,8 +141,7 @@ export function RepertoireMap({ root: drawn, side, selected, onSelect, focus, lo
     refit.current = false;
     fit(layout.bounds, size, readable);
     if (!toSelected) return;
-    const along = layout.nodes.filter(({ node }) => node.key === selected || selected.startsWith(`${node.key} `) || node.san === null);
-    reveal(boxOf(along), size, readable);
+    reveal(boxOf(around(layout.nodes, selected)), size, readable);
   }, [layout, fit, reveal, selected, size, share, readable]);
   const anchor = () => {
     const placed = layout.nodes.find((node) => node.node.key === selected);
@@ -162,10 +163,7 @@ export function RepertoireMap({ root: drawn, side, selected, onSelect, focus, lo
     // Le chemin depuis le départ, pas le nœud seul : sans ses ancêtres, le joueur ne sait plus où il est.
     // Le chemin depuis le départ et les enfants du nœud : la carte bouge le moins possible, et ne dézoome
     // qu'un peu, jusqu'à 75 %, pour garder le départ en vue ; au-delà, le nœud et sa suite passent d'abord.
-    const along = layout.nodes.filter(
-      (node) => node === placed || focus.key.startsWith(`${node.node.key} `) || node.node.san === null || (node.node.key.startsWith(`${focus.key} `) && node.node.path.length === placed.node.path.length + 1),
-    );
-    reveal(boxOf(along), size, Math.min(transform.k, readable));
+    reveal(boxOf(around(layout.nodes, focus.key)), size, Math.min(transform.k, readable));
     // `transform.k` n'est lu qu'au moment de servir la demande.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [focus, layout.nodes, reveal, size]);
@@ -174,8 +172,7 @@ export function RepertoireMap({ root: drawn, side, selected, onSelect, focus, lo
   useEffect(() => {
     const placed = layout.nodes.find((node) => node.node.key === selected);
     if (!placed || !size.width) return;
-    const along = layout.nodes.filter((node) => node === placed || selected.startsWith(`${node.node.key} `) || node.node.san === null);
-    reveal(boxOf(along), size, transform.k);
+    reveal(boxOf(around(layout.nodes, selected)), size, transform.k);
     // Seul un changement de taille relance ce cadrage.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [size.width, size.height]);
@@ -267,7 +264,7 @@ export function RepertoireMap({ root: drawn, side, selected, onSelect, focus, lo
                 d={edgePath(from, to)}
                 fill="none"
                 stroke={to.node.ghost ? COLOURS.kumquatDeep : emphasis === 'trail' ? COLOURS.leaf : to.node.stub ? COLOURS.sand : COLOURS.leafSoft}
-                strokeOpacity={emphasis === 'faded' ? 0.2 : emphasis === 'trail' || to.node.stub || to.node.ghost ? 1 : 0.55}
+                strokeOpacity={emphasis === 'faded' ? 0.3 : emphasis === 'trail' || to.node.stub || to.node.ghost ? 1 : 0.55}
                 strokeWidth={to.node.ghost ? 1.8 : emphasis === 'trail' ? Math.max(4, width) : width}
                 strokeDasharray={to.node.stub ? '3 4' : to.node.ghost ? '5 4' : undefined}
                 strokeLinecap="round"
@@ -279,6 +276,7 @@ export function RepertoireMap({ root: drawn, side, selected, onSelect, focus, lo
               key={placed.node.key}
               placed={placed}
               side={side}
+              compact={mini}
               selected={placed.node.key === selected}
               emphasis={placed.node.ghost ? 'plain' : emphasisOf(placed.node.key, selected)}
               onClick={() => select(placed)}
@@ -338,11 +336,15 @@ export function RepertoireMap({ root: drawn, side, selected, onSelect, focus, lo
 }
 
 const FOCUS_STYLE = `
-  [data-faded] { opacity: 0.35; transition: opacity 150ms; }
+  [data-faded] { opacity: 0.6; transition: opacity 150ms; }
   [data-faded]:hover { opacity: 1; }
   [role='treeitem']:focus { outline: none; }
   [role='treeitem']:focus-visible > rect.pill, [data-unfold]:focus-visible > rect { stroke: ${COLOURS.kumquatDeep}; stroke-width: 3.5px; stroke-dasharray: none; }
 `;
+
+/** Le chemin depuis le départ jusqu'à un nœud, et ses coups suivants. */
+const around = (nodes: readonly PlacedNode[], key: string) =>
+  nodes.filter(({ node }) => node.san === null || node.key === key || key.startsWith(`${node.key} `) || emphasisOf(node.key, key) === 'next');
 
 function boxOf(nodes: readonly PlacedNode[]): Box {
   const left = Math.min(...nodes.map((node) => node.x - node.width / 2)) - 16;
@@ -401,6 +403,8 @@ function edgePath(from: PlacedNode, to: PlacedNode): string {
 interface PillProps {
   placed: PlacedNode;
   side: Side;
+  /** Volet étroit : l'onglet des coups repliés dit « + », son nombre reste dans l'étiquette. */
+  compact: boolean;
   selected: boolean;
   emphasis: Emphasis;
   onClick: () => void;
@@ -411,7 +415,7 @@ interface PillProps {
   register: (element: SVGGElement | null) => void;
 }
 
-function Pill({ placed, side, selected, emphasis, onClick, onDoubleClick, onOpen, onHover, onLeave, register }: PillProps) {
+function Pill({ placed, side, compact, selected, emphasis, onClick, onDoubleClick, onOpen, onHover, onLeave, register }: PillProps) {
   const { node, x, y, width, label, hidden } = placed;
   const mine = node.san !== null && isPlayerMove(side, node.ply);
   const ghost = node.ghost === true;
@@ -419,6 +423,7 @@ function Pill({ placed, side, selected, emphasis, onClick, onDoubleClick, onOpen
   const ink = selected ? COLOURS.cream : node.stub ? COLOURS.leafSoft : mine ? COLOURS.leaf : COLOURS.leafSoft;
   const stroke = ghost ? COLOURS.kumquatDeep : node.stub ? COLOURS.sand : mine ? REPERTOIRE : COLOURS.sand;
   const h = PILL_HEIGHT;
+  const tab = compact ? COMPACT_TAB : TAB;
   const title = [
     node.san === null ? 'Starting position' : figurineLine(node.path),
     node.games ? `${node.games} ${node.games === 1 ? 'game' : 'games'}` : '',
@@ -493,7 +498,7 @@ function Pill({ placed, side, selected, emphasis, onClick, onDoubleClick, onOpen
       )}
       {hidden > 0 && (
         <g
-          transform={`translate(${width / 2 + 6} 0)`}
+          transform={`translate(${width / 2 + (compact ? 2 : 6)} 0)`}
           role="button"
           data-unfold=""
           tabIndex={-1}
@@ -509,10 +514,10 @@ function Pill({ placed, side, selected, emphasis, onClick, onDoubleClick, onOpen
             onOpen();
           }}
         >
-          <rect x={-2} y={-14} width={38} height={28} fill="transparent" />
-          <rect x={0} y={-10} width={34} height={20} rx={10} fill={COLOURS.sand} />
-          <text x={17} textAnchor="middle" dominantBaseline="central" fontSize={13} fontWeight={700} fill={COLOURS.leaf}>
-            +{hidden}
+          <rect x={-2} y={-14} width={tab + 4} height={28} fill="transparent" />
+          <rect x={0} y={-10} width={tab} height={20} rx={10} fill={COLOURS.sand} />
+          <text x={tab / 2} textAnchor="middle" dominantBaseline="central" fontSize={13} fontWeight={700} fill={COLOURS.leaf}>
+            {compact ? '+' : `+${hidden}`}
           </text>
         </g>
       )}
