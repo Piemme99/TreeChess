@@ -4,7 +4,7 @@ import type { MapNode } from './repertoireMap';
 export interface OpeningName {
   /** Le nom entier : « Sicilian Defense: Smith-Morra Gambit ». */
   full: string;
-  /** Ce qui s'écrit sous le coup, là où le nom change : sa partie nouvelle. Absent ailleurs. */
+  /** Ce qui s'écrit sous le coup, là où le nom change : sa partie nouvelle. Absent ailleurs, et si elle ne dit rien. */
   label?: string;
 }
 
@@ -30,7 +30,10 @@ function newPart(name: string, before: string | undefined): string | undefined {
   const known = before ? partsOf(before) : [];
   let shared = 0;
   while (shared < parts.length && parts[shared] === known[shared]) shared += 1;
-  return parts.slice(shared).join(', ') || undefined;
+  return parts.slice(shared).filter((part) => !SAYS_NOTHING.test(part)).join(', ') || undefined;
 }
+
+/** « Normal Variation » ou « Main Line » n'apprennent rien sous un coup ; le survol les garde dans le nom entier. */
+const SAYS_NOTHING = /^(Normal( (Variation|Line|System|Defense|Attack))?|Main Line|Standard Line)$/;
 
 const partsOf = (name: string) => name.split(/: |, /);

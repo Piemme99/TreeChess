@@ -39,6 +39,11 @@ describe('opening names on the tree', () => {
     expect(Object.keys(written('e4 c5 d4 cxd4'))).not.toContain('e4 c5 d4 cxd4');
   });
 
+  it('"Normal Variation" is not written on the tree, only given on hover', () => {
+    const names = openingNames(mapOf('e4 e6 d4'), table as OpeningTable).get('e4 e6 d4');
+    expect(names).toEqual({ full: 'French Defense: Normal Variation', label: undefined });
+  });
+
   it('a position reached by another move order is named once, where it is drawn', () => {
     const names = written('d4 d5 c4', 'c4 d5 d4');
     expect(Object.values(names).filter((name) => name === "Queen's Gambit")).toHaveLength(1);

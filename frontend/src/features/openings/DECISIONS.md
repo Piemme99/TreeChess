@@ -185,7 +185,8 @@ everything else fades (back in full under the pointer). At Start nothing fades. 
 ("Sicilian Defense" under c5, then "Smith-Morra Gambit" under 2.d4; `tree/openingNames.ts`). Short of room, a name slides
 to its free side, then loses "Defense" or "Variation", then is cut before it touches a move, another name or a "to settle" badge, and is left
 out when under five letters would remain (`fitNames` in `tree/mapLayout.ts`); the hover board gives it whole. In a narrow
-panel, only the line opened and its next moves are named.
+panel, only the line opened and its next moves are named. "Normal Variation", "Main Line" and the like say nothing: they
+are left to the hover board.
 
 **A narrow tree is tightened, not shrunk** (2026-12-31): in a panel under 420 px the map was drawn at 55 % (moves 8 px high)
 with columns sized for a wide one. Its columns now take only the room of their moves, at 80 % (12 px), and the board keeps
