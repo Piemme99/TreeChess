@@ -37,15 +37,16 @@ export function useBuilding({ walk, known, day, toTop, scrollUp }: { walk: TreeW
     setBuilding(next);
     setPreview([]);
     setBuildPath(null);
-    // Ouvrir ou fermer la construction remonte à toute largeur : son bouton peut être sous l'échiquier. Un ajout en un
+    // Ouvrir ou fermer la construction remonte à toute largeur : au téléphone, son bouton est sous l'échiquier ; sur une fenêtre basse aussi. Un ajout en un
     // clic passe aussi par ici sans rien construire : sur grand écran, la page ne bouge pas.
     if (next || building) scrollUp();
     else toTop();
     if (next) focusOn(next.origin.start.join(' '), true);
   };
+  const side = building?.origin.side ?? walk.side;
   const habits = useMemo(
-    () => recentGames(known, day).filter((game) => game.side === building?.origin.side),
-    [known, day, building?.origin.side],
+    () => recentGames(known, day).filter((game) => game.side === side),
+    [known, day, side],
   );
   // Une ligne jouée hors du répertoire se voit aussi sur la carte, en fantôme, là où elle quitte le répertoire.
   const shownPreview = useMemo(() => (building ? preview : path.length > node.path.length ? [path] : []), [building, preview, path, node.path.length]);

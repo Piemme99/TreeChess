@@ -33,8 +33,11 @@ import { PhonePane } from './PhonePane';
 import { PositionPane } from './PositionPane';
 import { RepertoireMap } from './RepertoireMap';
 import { findByPosition, nodeAlong } from './repertoireMap';
+import { paneSizes } from './split';
 import { SideTabs } from './SideTabs';
 import { CheckSummary, GapsLooking, GapSummary, PreparedSummary } from './TaskSummaries';
+import { TreeFrame } from './TreeFrame';
+import { storedTreeSize, storeTreeSize, type TreeSize } from './treeSize';
 import { useBuilding } from './useBuilding';
 import { useCheckSession } from './useCheckSession';
 import { useDayAnnouncements } from './useDayAnnouncements';
@@ -69,6 +72,11 @@ export function TreePage() {
   const scrollUp = () => window.scrollTo({ top: 0, behavior: 'smooth' });
   const toTop = () => {
     if (!wide) scrollUp();
+  };
+  const [treeSize, setTreeSize] = useState(storedTreeSize);
+  const resizeTree = (size: TreeSize) => {
+    setTreeSize(size);
+    storeTreeSize(size);
   };
   const { toast, show, close } = useToast();
   const [pinned, setPinned] = useState<readonly string[]>([]);
@@ -163,6 +171,7 @@ export function TreePage() {
   const paneProps = {
     side,
     path,
+    trail: asking ? path : walk.trail,
     node,
     recent: recent[side],
     // En séance, une décision par écran : l'autre coup joué ici vient à l'écran suivant, sur le même échiquier.
@@ -196,7 +205,6 @@ export function TreePage() {
       : undefined,
     onMove: asking ? recall!.onTry : walk.play,
     onJump: walk.walk,
-    onBack: path.length ? walk.back : undefined,
   };
   const header =
     task === 'check' ? (
@@ -217,7 +225,7 @@ export function TreePage() {
     ) : task === 'gap' ? (
       <TaskBar title="Gaps" progress={gapTask.prepared ? 'done' : gapTask.gap ? `${gapTask.rank} of ${scan.gaps.length}` : undefined} />
     ) : (
-      <PageHeader wide replay={{ ...replay, reset, next: nextDay }} />
+      <PageHeader wide={treeSize === 'full'} replay={{ ...replay, reset, next: nextDay }} />
     );
   const done = check.over && errors.reading ? (
     <p role="status" className="mx-auto mt-6 max-w-[30rem] px-1 text-[15px]" style={{ color: COLOURS.leafSoft }}>
@@ -233,12 +241,15 @@ export function TreePage() {
     <GapsLooking scan={scan} />
   ) : null;
 
+  const offWeak = task === 'weak' && weak.priority && !weak.onLine && !building && !done;
+  const offGap = task === 'gap' && gapTask.gap && !gapTask.onLine && !building && !done;
+
   return (
     <MotionConfig reducedMotion="user">
-      <div className={`min-h-screen pb-24`} style={{ fontFamily: FONT_FAMILY, background: COLOURS.cream, color: COLOURS.leaf }}>
+      <div className={`min-h-screen pb-24 lg:pb-2`} style={{ fontFamily: FONT_FAMILY, background: COLOURS.cream, color: COLOURS.leaf }}>
         {header}
-        {task === 'weak' && weak.priority && !weak.onLine && !building && !done && <WeakWayBack rank={weak.rank} onBack={() => weak.goTo(weak.rank)} onNext={weak.next} />}
-        {task === 'gap' && gapTask.gap && !gapTask.onLine && !building && !done && <WeakWayBack what="gap" rank={gapTask.rank} onBack={() => gapTask.goTo(gapTask.rank)} onNext={gapTask.next} />}
+        {offWeak && <WeakWayBack rank={weak.rank} onBack={() => weak.goTo(weak.rank)} onNext={weak.next} />}
+        {offGap && <WeakWayBack what="gap" rank={gapTask.rank} onBack={() => gapTask.goTo(gapTask.rank)} onNext={gapTask.next} />}
         {errorStep ? (
           <main>
             <DecisiveErrorStep
@@ -259,29 +270,35 @@ export function TreePage() {
         ) : done ? (
           <main className="px-4">{done}</main>
         ) : wide ? (
-          <main className="mx-auto flex max-w-[100rem] flex-col gap-4 px-8 pt-5 min-[90rem]:max-w-[160rem]">
+          <main className={`mx-auto flex max-w-[100rem] flex-col gap-4 px-8 pt-5 ${treeSize === 'full' ? 'min-[90rem]:max-w-[160rem]' : ''}`}>
             {!task && (
               <div className="flex flex-wrap items-center gap-3">
                 <SideSwitch side={side} onChange={(next) => !building && walk.setSide(next)} counts={perSide} />
               </div>
             )}
-            {/* Une seule géométrie : la carte garde sa largeur, le volet aussi, construction comprise. Sur grand écran, le
-                volet se partage (./split.ts) et prend la largeur de ses deux colonnes. */}
-            <div className="grid grid-cols-[minmax(0,1fr)_27rem] gap-5 xl:grid-cols-[minmax(0,1fr)_30rem] min-[90rem]:grid-cols-[minmax(0,1fr)_auto]">
-              <div className="sticky top-20 h-[calc(100vh-9rem)]">
-                <RepertoireMap
-                  root={root}
-                  side={side}
-                  selected={building && buildPath ? buildPath.join(' ') : node.key}
-                  onSelect={(key) => walk.goTo(side, key, false)}
-                  focus={walk.focus}
-                  locked={building !== null}
-                  preview={shownPreview}
-                  pinned={pinned}
-                  concealed={asking ? node.key : undefined}
-                />
+            {/* Les mêmes largeurs dans le volet et en construction (./split.ts). Grande, la carte a sa colonne ; sinon elle
+                se range en bas de celle du volet, qui lui laisse la place. */}
+            <div className={`relative grid gap-5 ${treeSize === 'full' ? 'grid-cols-[minmax(0,1fr)_auto]' : ''}`} style={{ ...paneSizes(treeSize, task !== null && !offWeak && !offGap), minHeight: 'var(--pane)' }}>
+              <div className={treeSize === 'full' ? 'h-[var(--pane)]' : 'absolute bottom-0 right-0 left-[calc(var(--board)+1.25rem)] h-[calc(var(--tree)-0.75rem)]'}>
+                <TreeFrame size={treeSize} onSize={resizeTree}>
+                  {treeSize !== 'hidden' && (
+                    <RepertoireMap
+                      key={treeSize}
+                      mini={treeSize === 'mini'}
+                      root={root}
+                      side={side}
+                      selected={building && buildPath ? buildPath.join(' ') : node.key}
+                      onSelect={(key) => walk.goTo(side, key, false)}
+                      focus={walk.focus}
+                      locked={building !== null}
+                      preview={shownPreview}
+                      pinned={pinned}
+                      concealed={asking ? node.key : undefined}
+                    />
+                  )}
+                </TreeFrame>
               </div>
-              <div className="flex min-w-0 flex-col gap-3 self-start">{pane$ ?? <PositionPane {...paneProps} />}</div>
+              <div className="min-w-0">{pane$ ?? <PositionPane {...paneProps} games={habits} repertoire={repertoires[side]} task={task !== null} />}</div>
             </div>
           </main>
         ) : (
@@ -292,7 +309,7 @@ export function TreePage() {
               </div>
             )}
             <div className="flex min-w-0 scroll-mt-3 flex-col gap-3">
-              {pane$ ?? <PhonePane {...paneProps} trail={asking ? path : walk.trail} onSelect={(key) => walk.goTo(side, key, false)} />}
+              {pane$ ?? <PhonePane {...paneProps} onSelect={(key) => walk.goTo(side, key, false)} />}
             </div>
           </main>
         )}

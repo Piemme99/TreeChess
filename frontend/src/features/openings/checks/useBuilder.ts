@@ -70,6 +70,23 @@ export interface Builder {
   undo: (() => void) | undefined;
 }
 
+/** Une position qu'on regarde avec ses coups possibles : en construction, ou en se promenant sur l'arbre. */
+export type Explored = Pick<Builder, 'start' | 'path' | 'fen' | 'playerToMove' | 'mine' | 'minePoints' | 'play'> & { origin: Pick<BuildOrigin, 'side' | 'reply'> };
+
+/** Ce que le joueur a joué au bout de cette ligne, et ses points, par coup. */
+export function habitsAt(games: readonly PlayedGame[], path: readonly string[]) {
+  const mine = new Map<string, number>();
+  const minePoints = new Map<string, number>();
+  for (const played of games) {
+    if (!path.every((san, index) => played.moves[index] === san)) continue;
+    const next = played.moves[path.length];
+    if (!next) continue;
+    mine.set(next, (mine.get(next) ?? 0) + 1);
+    minePoints.set(next, (minePoints.get(next) ?? 0) + played.score);
+  }
+  return { mine, minePoints };
+}
+
 export function useBuilder(origin: BuildOrigin, games: readonly PlayedGame[]): Builder {
   const { side, start, given, played, keep } = origin;
   const [initial] = useState(() => draftStart(given, keep && played ? [...start, played] : undefined));
@@ -84,18 +101,7 @@ export function useBuilder(origin: BuildOrigin, games: readonly PlayedGame[]): B
 
   const fen = useMemo(() => replayLine(path).fens[path.length], [path]);
   const playerToMove = (fen.split(' ')[1] === 'w') === (side === 'w');
-  const { mine, minePoints } = useMemo(() => {
-    const counts = new Map<string, number>();
-    const points = new Map<string, number>();
-    for (const played of games) {
-      if (!path.every((san, index) => played.moves[index] === san)) continue;
-      const next = played.moves[path.length];
-      if (!next) continue;
-      counts.set(next, (counts.get(next) ?? 0) + 1);
-      points.set(next, (points.get(next) ?? 0) + played.score);
-    }
-    return { mine: counts, minePoints: points };
-  }, [games, path]);
+  const { mine, minePoints } = useMemo(() => habitsAt(games, path), [games, path]);
 
   const play = (san: string) => {
     const next = [...path, san];

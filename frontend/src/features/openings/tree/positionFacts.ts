@@ -37,7 +37,7 @@ export function usePositionFacts({ side, path, node, recent, steps, priority, le
     // Le joueur cherche son coup : aucune flèche ne doit le lui souffler.
     if (asking) return [];
     const deviation = [...steps].sort((a, b) => b.games.length - a.games.length)[0];
-    // Deux couleurs sur l'arbre : le vert du répertoire, le terracotta de ce qui demande à être regardé.
+    // Deux couleurs ici (le PC ajoute l'orange du moteur, `withExplored`) : le vert du répertoire, le terracotta de ce qui demande à être regardé.
     const shown = !inRepertoire
       ? []
       : relevantArrows(node.children.map((child) => ({ san: child.san!, games: child.games })), node.games, deviation?.played).map(

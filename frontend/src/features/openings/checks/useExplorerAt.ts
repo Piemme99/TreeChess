@@ -9,14 +9,14 @@ const NO_RATINGS: number[] = [];
 export type ExplorerAnswer = ExplorerResult | 'missing' | 'failed' | 'sign-in' | undefined;
 
 /** Ce que jouent les joueurs d'une base depuis une position ; `undefined` pendant la requête. */
-export function useExplorerAt(fen: string, database: Database = 'lichess'): ExplorerAnswer {
+export function useExplorerAt(fen: string, database: Database = 'lichess', enabled = true): ExplorerAnswer {
   const level = useExplorerLevel();
   const ratings = database === 'masters' ? NO_RATINGS : database === 'strong' ? level.strong : level.opponents;
   const key = `${database} ${ratings.join(',')} ${fen}`;
   const [found, setFound] = useState<{ key: string; result: ExplorerResult | 'failed' } | null>(null);
   const signIn = useExplorerSignIn();
   useEffect(() => {
-    if (!hasExplorer()) return;
+    if (!enabled || !hasExplorer()) return;
     let live = true;
     const timer = setTimeout(() => live && setFound((known) => (known?.key === key ? known : { key, result: 'failed' })), TIMEOUT);
     explore(database, fen, ratings).then((result) => live && setFound({ key, result: result ?? 'failed' }));
@@ -24,7 +24,7 @@ export function useExplorerAt(fen: string, database: Database = 'lichess'): Expl
       live = false;
       clearTimeout(timer);
     };
-  }, [key, database, fen, ratings]);
+  }, [key, database, fen, ratings, enabled]);
   if (!hasExplorer()) return 'missing';
   if (found?.key !== key) return undefined;
   return found.result === 'failed' && signIn ? 'sign-in' : found.result;

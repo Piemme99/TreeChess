@@ -15,7 +15,7 @@ import type { Side } from '../domain/playedGame';
 import { replayLine } from '../position/replay';
 import { formatShortDay } from '../replay/formatDay';
 import { COLOURS, raised, REPERTOIRE, SPRING, tile } from '../workshop/theme';
-import type { Builder } from './useBuilder';
+import type { Builder, Explored } from './useBuilder';
 import { ENGINE_DEPTH, type Candidate, type Candidates } from './useCandidates';
 
 interface BuildPanelProps {
@@ -278,7 +278,8 @@ function useLastJudgement(builder: Builder): Judgement | null {
   return relevant && before && after ? judgeMove(before.cp, after.cp, mover) : null;
 }
 
-function CandidateTable({ builder, candidates, onPoint, compact, planned }: { builder: Builder; candidates: Candidates; onPoint: (san: string | null) => void; compact: boolean; planned: ReadonlySet<string> }) {
+/** Les coups possibles ici, en construction comme en se promenant sur l'arbre. */
+export function CandidateTable({ builder, candidates, onPoint, compact, planned }: { builder: Explored; candidates: Candidates; onPoint: (san: string | null) => void; compact: boolean; planned: ReadonlySet<string> }) {
   const { rows, costly, explorer, pool } = candidates;
   const poolLabel = usePoolLabel(pool);
   const engineFailed = useEngineFailed();

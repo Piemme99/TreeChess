@@ -39,7 +39,7 @@ export function useElementSize(ref: RefObject<HTMLElement | null>): Size {
 }
 
 /** Glisser pour déplacer, molette pour zoomer autour du pointeur ; un clic qui a glissé n'est pas un clic. */
-export function usePanZoom(ref: RefObject<HTMLElement | null>) {
+export function usePanZoom(ref: RefObject<HTMLElement | null>, bar = BOTTOM_BAR) {
   const [transform, setTransform] = useState<Transform>({ x: 0, y: 0, k: 1 });
   const drag = useRef<{ x: number; y: number; moved: boolean } | null>(null);
   const dragged = useRef(false);
@@ -93,7 +93,7 @@ export function usePanZoom(ref: RefObject<HTMLElement | null>) {
   const reveal = useCallback((box: Box, size: Size, floor = 0.55) => {
     if (!size.width || !size.height) return;
     setTransform((current) => {
-      const room = { width: size.width - 2 * MARGIN, height: size.height - 2 * MARGIN - BOTTOM_BAR };
+      const room = { width: size.width - 2 * MARGIN, height: size.height - 2 * MARGIN - bar };
       const k = Math.max(Math.min(current.k, room.width / box.width, room.height / box.height), Math.min(floor, current.k));
       // Trop grande pour le cadre, la boîte garde sa fin : le nœud visé.
       const fitAxis = (start: number, length: number, offset: number, from: number, available: number) => {
@@ -114,7 +114,7 @@ export function usePanZoom(ref: RefObject<HTMLElement | null>) {
         animate: true,
       };
     });
-  }, []);
+  }, [bar]);
 
   // Autour de la sélection quand il y en a une : zoomer ne doit pas la faire sortir du cadre.
   const zoomBy = useCallback((factor: number, size: Size, around?: { x: number; y: number }) => {
@@ -130,10 +130,10 @@ export function usePanZoom(ref: RefObject<HTMLElement | null>) {
   // Au-dessous de `floor`, les étiquettes ne se lisent plus : on garde l'échelle et on cale la carte à gauche, sur le départ.
   const fit = useCallback((bounds: Box, size: Size, floor = 0.8) => {
     if (!size.width || !size.height) return;
-    const height = size.height - BOTTOM_BAR;
+    const height = size.height - bar;
     const k = Math.min(1, Math.max(Math.min((size.width - 16) / bounds.width, height / bounds.height), floor));
     setTransform({ k, x: -bounds.x * k + 8, y: (height - bounds.height * k) / 2 - bounds.y * k, animate: true });
-  }, []);
+  }, [bar]);
 
   return { transform, handlers: { onPointerDown, onPointerMove, onPointerUp, onPointerCancel: onPointerUp }, dragged, reveal, zoomBy, fit, setTransform };
 }
