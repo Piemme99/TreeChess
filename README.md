@@ -67,6 +67,7 @@ Lichess account, Vite; see `scripts/local-stack.sh`):
 ```bash
 make local        # http://localhost:5174/dev/home
 make local-stop
+make local-save   # once, after importing your games: new stacks (other worktrees) start with them
 ```
 
 ### Make Commands
