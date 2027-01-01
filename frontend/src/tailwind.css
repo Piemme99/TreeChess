@@ -52,6 +52,32 @@
   --animate-fade-in: fadeIn 0.15s ease;
 }
 
+/* L'échiquier animé (features/openings/board/MotionBoard.tsx). */
+.board-piece {
+  transition: left 180ms cubic-bezier(0.22, 1, 0.36, 1), top 180ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.board-leave {
+  animation: boardLeave 150ms ease-out forwards;
+}
+
+.board-enter {
+  animation: boardEnter 150ms ease-out;
+}
+
+@keyframes boardLeave {
+  to { opacity: 0; }
+}
+
+@keyframes boardEnter {
+  from { opacity: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .board-piece { transition: none; }
+  .board-leave, .board-enter { animation-duration: 1ms; }
+}
+
 @keyframes fadeIn {
   from { opacity: 0; }
   to { opacity: 1; }

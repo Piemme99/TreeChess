@@ -1,4 +1,4 @@
-import { useEffect, useEffectEvent, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useEffectEvent, useMemo, useRef, useState, type MouseEvent, type ReactNode } from 'react';
 import { Link } from 'react-router';
 import { ArrowBoard } from '../board/ArrowBoard';
 import { formatControl } from '../domain/fullGame';
@@ -55,12 +55,13 @@ export function LostGamePreview({ lost, done, onDone, onClose }: PreviewProps) {
   const answer = useMemo(() => threat(lost), [lost]);
   const ply = turn.ply + 1;
   const control = formatControl(game);
+  const nameAt = (index: number) => `${index === 0 ? 'Start' : figurineMove(game.moves[index - 1], index)} · ${formatPercent(chances[index])}`;
   return (
     <section ref={section} aria-label="The game" className="grid scroll-my-4 gap-5 border-t pt-5 @2xl:grid-cols-[minmax(0,26rem)_minmax(0,1fr)]" style={{ borderColor: COLOURS.sand }}>
       <div className="-mx-2 @2xl:mx-0">
         <ArrowBoard path={path} flipped={game.side === 'b'} arrows={arrows} />
         <Browse at={at} last={game.moves.length} onGo={go}>
-          {at === 0 ? 'Start' : figurineMove(game.moves[at - 1], at)} · {formatPercent(chances[at])}
+          {nameAt(at)}
         </Browse>
       </div>
       <div className="flex min-w-0 flex-col gap-4">
@@ -108,7 +109,7 @@ export function LostGamePreview({ lost, done, onDone, onClose }: PreviewProps) {
             </>
           )}
         </p>
-        <Chances chances={chances} turned={turn.ply} at={at} onGo={go} />
+        <Chances chances={chances} turned={turn.ply} turnedLabel={turn.stillHeld ? 'Your last move' : 'Where it turned'} at={at} name={nameAt(at)} onGo={go} />
         <span className="flex flex-wrap items-center gap-x-3 gap-y-2">
           {reason === 'opening' && (
             <Link to={mistakeHref(lost, tree)} className="grid min-h-11 place-items-center rounded-full px-5 text-[15px] font-bold focus-visible:outline-2" style={raised(true)}>
@@ -134,8 +135,9 @@ const STEPS = [
 function Browse({ at, last, onGo, children }: { at: number; last: number; onGo: (at: number) => void; children: ReactNode }) {
   const button = ({ label, to, icon }: (typeof STEPS)[number]) => {
     const target = to(at, last);
+    // `aria-disabled` : arrivé au bout, le bouton garde le focus du clavier.
     return (
-      <button key={label} type="button" aria-label={label} onClick={() => onGo(target)} disabled={target === at || target < 0 || target > last} className="grid size-11 place-items-center rounded-full focus-visible:outline-2 disabled:opacity-35">
+      <button key={label} type="button" aria-label={label} onClick={() => onGo(target)} aria-disabled={target === at || target < 0 || target > last} className="grid size-11 place-items-center rounded-full focus-visible:outline-2 aria-disabled:opacity-35">
         <svg viewBox="0 0 24 24" className="size-6" fill="currentColor" stroke="currentColor" strokeWidth={1.5} strokeLinejoin="round" aria-hidden="true">
           <path d={icon} />
         </svg>
@@ -145,7 +147,7 @@ function Browse({ at, last, onGo, children }: { at: number; last: number; onGo: 
   return (
     <nav aria-label="Browse the game" className="mt-2 flex items-center justify-between">
       <span className="flex">{STEPS.slice(0, 2).map(button)}</span>
-      <span role="status" className="text-[15px] font-bold tabular-nums">
+      <span role="status" className="whitespace-nowrap text-[15px] font-bold tabular-nums max-[359px]:text-[13px]">
         {children}
       </span>
       <span className="flex">{STEPS.slice(2).map(button)}</span>
@@ -153,13 +155,27 @@ function Browse({ at, last, onGo, children }: { at: number; last: number; onGo: 
   );
 }
 
-function Chances({ chances, turned, at, onGo }: { chances: readonly number[]; turned: number; at: number; onGo: (at: number) => void }) {
+interface ChancesProps {
+  chances: readonly number[];
+  turned: number;
+  turnedLabel: string;
+  at: number;
+  name: string;
+  onGo: (at: number) => void;
+}
+
+function Chances({ chances, turned, turnedLabel, at, name, onGo }: ChancesProps) {
   const last = chances.length - 1;
   const x = (index: number) => (index / last) * 400;
   const y = (share: number) => 4 + (1 - share) * 112;
+  const point = (event: MouseEvent<HTMLElement>) => {
+    const { left, width } = event.currentTarget.getBoundingClientRect();
+    onGo(Math.round(((event.clientX - left) / width) * last));
+  };
   return (
     <figure className="flex flex-col gap-1">
-      <div className="relative rounded-lg focus-within:outline-2">
+      {/* Au doigt, seul un toucher compte : faire défiler la page en passant sur la courbe ne change pas de coup. */}
+      <div onClick={point} onPointerMove={(event) => event.pointerType === 'mouse' && event.buttons === 1 && point(event)} className="relative cursor-pointer select-none rounded-lg focus-within:outline-2">
         <svg viewBox="0 0 400 120" className="w-full" aria-hidden="true">
           <rect width="400" height="120" rx="8" fill={COLOURS.cream} />
           <line x1="0" x2="400" y1={y(0.5)} y2={y(0.5)} stroke={COLOURS.sand} strokeWidth="1.5" />
@@ -167,16 +183,14 @@ function Chances({ chances, turned, at, onGo }: { chances: readonly number[]; tu
           <polyline points={chances.map((share, index) => `${x(index)},${y(share)}`).join(' ')} fill="none" stroke={COLOURS.leaf} strokeWidth="2.5" strokeLinejoin="round" />
           <circle cx={x(at)} cy={y(chances[at])} r="5" fill={at === turned ? COLOURS.terracotta : COLOURS.leaf} />
         </svg>
-        {/* Un curseur invisible sur la courbe : la souris, le doigt et le clavier s'y déplacent sans rien de plus. */}
-        <input type="range" min={0} max={last} value={at} onChange={(event) => onGo(Number(event.target.value))} aria-label="Move of the game" aria-valuetext={`${formatPercent(chances[at])} after ${at} half-moves`} className="absolute inset-0 m-0 h-full w-full cursor-pointer opacity-0" />
+        {/* Le même déplacement pour le clavier et les lecteurs d'écran. */}
+        <input type="range" min={0} max={last} value={at} onChange={(event) => onGo(Number(event.target.value))} aria-label="Move of the game" aria-valuetext={name} className="pointer-events-none absolute inset-0 m-0 h-full w-full opacity-0" />
       </div>
       <figcaption className="flex flex-wrap items-baseline justify-between gap-x-3 text-[13px]" style={{ color: COLOURS.leafSoft }}>
         Your winning chances. Click the curve, or ← → to browse.
-        {at !== turned && (
-          <button type="button" onClick={() => onGo(turned)} className="rounded font-semibold underline underline-offset-4 focus-visible:outline-2" style={{ color: COLOURS.terracotta }}>
-            Back to where it turned
-          </button>
-        )}
+        <button type="button" onClick={() => onGo(turned)} aria-disabled={at === turned} className="rounded font-semibold underline underline-offset-4 focus-visible:outline-2 aria-disabled:opacity-35" style={{ color: COLOURS.terracotta }}>
+          {turnedLabel}
+        </button>
       </figcaption>
     </figure>
   );

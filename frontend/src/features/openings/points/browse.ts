@@ -15,14 +15,14 @@ export const betterMove = (lost: LostGame): string | null => {
 export const threat = (lost: LostGame): string | null => (lost.turn.stillHeld ? null : engineMove(lost, lost.turn.ply + 1));
 
 /**
- * Les flèches de la position après `at` coups. Là où la partie a basculé, le coup joué et celui du moteur ; juste après, la
+ * Les flèches de la position après `at` coups. Là où la partie a basculé, le coup joué (en rouge s'il l'a perdue) et celui du moteur ; juste après, la
  * réponse de l'adversaire ; ailleurs, la partie parle d'elle-même.
  */
 export function arrowsAt(lost: LostGame, at: number): BoardArrow[] {
   const { ply } = lost.turn;
   if (at === ply) {
     const better = betterMove(lost);
-    return [{ san: lost.game.moves[ply], share: 1, kind: 'costly' }, ...(better ? [{ san: better, share: 1, kind: 'engine' as const }] : [])];
+    return [{ san: lost.game.moves[ply], share: 1, kind: lost.turn.stillHeld ? 'neutral' : 'costly' }, ...(better ? [{ san: better, share: 1, kind: 'engine' as const }] : [])];
   }
   const answer = at === ply + 1 ? threat(lost) : null;
   return answer ? [{ san: answer, share: 1, kind: 'engine' }] : [];
