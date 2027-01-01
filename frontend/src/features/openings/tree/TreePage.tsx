@@ -48,11 +48,15 @@ import { useTreeKeyboard } from './useTreeKeyboard';
 import { useTreeWalk, type Lead } from './useTreeWalk';
 import { useWeakTask } from './useWeakTask';
 import { WeakWayBack } from './WeakWayBack';
+import { useAnalysedGames } from '../analysis/useAnalysedGames';
+import { lostGames } from '../domain/lostGames';
+import { lostGameHref } from '../points/links';
+import type { ShownMistake } from '../points/MistakeCard';
 
 /**
  * Le répertoire, et les tâches qui s'y font (docs/flow/target.html) : `?task=check` tranche les positions une à une,
  * `?task=weak&side=…&line=…` travaille une ouverture faible, `?task=gap&side=…&line=…` comble les trous du répertoire.
- * Sans tâche, on parcourt et on étend.
+ * Sans tâche, on parcourt et on étend ; `?game=…` y pose l'erreur d'ouverture de cette partie.
  */
 export function TreePage() {
   const replayed = useReplayedSession();
@@ -160,6 +164,21 @@ export function TreePage() {
     if (line) walk.reveal(building.origin.side, line);
   };
 
+  // Ouvert d'un point « Opening mistake » de Home : l'erreur reste à côté de la position où elle a été jouée.
+  const mistakeKey = task ? null : params.get('game');
+  const { analysed } = useAnalysedGames();
+  const lost = useMemo(() => lostGames(analysed.filter(({ game }) => game.key === mistakeKey))[0], [analysed, mistakeKey]);
+  const mistakeLine = lost?.game.moves.slice(0, lost.turn.ply);
+  const mistake: ShownMistake | undefined = lost && mistakeLine && side === lost.game.side
+    ? {
+        lost,
+        here: path.join(' ') === mistakeLine.join(' '),
+        onBack: () => walk.open(lost.game.side, mistakeLine),
+        gameHref: `${pathOf('points')}?game=${encodeURIComponent(lost.game.key)}`,
+        treeHref: lostGameHref(lost, { tree: pathOf('tree'), game: pathOf('points') }),
+      }
+    : undefined;
+
   const pane$ = building ? (
     <BuildSession
       key={`${building.origin.start.join(' ')} ${building.stepKey ?? ''} ${building.origin.keep}`}
@@ -186,6 +205,7 @@ export function TreePage() {
     priority,
     actions: check.actions,
     recall,
+    mistake,
     lead: session ? ('settle' as const) : walk.lead,
     onLead: (next: Lead) => {
       walk.setLead(next);

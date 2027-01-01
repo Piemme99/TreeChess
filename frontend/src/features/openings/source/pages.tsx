@@ -1,5 +1,5 @@
 import { OpeningsPage as Openings } from '../OpeningsPage';
-import { PointsPage as Points } from '../points/PointsPage';
+import { LostGamePage as LostGame } from '../points/LostGamePage';
 import { PracticePage as Practice } from '../practice/PracticePage';
 import { ReviewPage as Review } from '../review/ReviewPage';
 import { TreePage as Tree } from '../tree/TreePage';
@@ -38,10 +38,10 @@ export function OpeningsPage() {
   );
 }
 
-export function PointsPage() {
+export function LostGamePage() {
   return (
     <SourceGate>
-      <Points />
+      <LostGame />
     </SourceGate>
   );
 }

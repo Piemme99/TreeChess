@@ -24,7 +24,7 @@ export interface PositionFacts {
 }
 
 /** Ce que la position porte, calculé une fois pour le volet de l'ordinateur comme pour celui du téléphone. */
-export function usePositionFacts({ side, path, node, recent, steps, priority, lead, recall }: Pick<PositionPaneProps, 'side' | 'path' | 'node' | 'recent' | 'steps' | 'priority' | 'lead' | 'recall'>): PositionFacts {
+export function usePositionFacts({ side, path, node, recent, steps, priority, lead, recall, mistake }: Pick<PositionPaneProps, 'side' | 'path' | 'node' | 'recent' | 'steps' | 'priority' | 'lead' | 'recall' | 'mistake'>): PositionFacts {
   const inRepertoire = path.length === node.path.length;
   const here = useMemo(() => nodeAt(recent, path), [recent, path]);
   // Hors du répertoire, seule la faiblesse dont c'est la ligne exacte garde sa carte (tâche Weak opening).
@@ -33,6 +33,7 @@ export function usePositionFacts({ side, path, node, recent, steps, priority, le
   const settling = inRepertoire && steps.length > 0 && !(prioritised && lead === 'priority');
   const leak = useMemo(() => (priority?.leak ? nodeAt(recent, shownLine(priority)) : undefined), [recent, priority]);
   const asking = recall?.asking ?? false;
+  const mistaken = mistake?.here ? mistake.lost.game.moves[mistake.lost.turn.ply] : undefined;
   const arrows = useMemo(() => {
     // Le joueur cherche son coup : aucune flèche ne doit le lui souffler.
     if (asking) return [];
@@ -44,10 +45,12 @@ export function usePositionFacts({ side, path, node, recent, steps, priority, le
           (arrow): BoardArrow => ('kind' in arrow && arrow.kind === 'neutral' ? { ...arrow, kind: 'costly' } : arrow),
         );
     // La carte « Priority » nomme le coup où l'on perd le plus : il doit se voir sur l'échiquier, à jouer ou déjà joué.
+    // L'erreur d'où l'on vient passe avant la faiblesse : c'est elle qu'on est venu voir.
+    if (mistaken) return [...shown.filter((arrow) => arrow.san !== mistaken).slice(0, MAX_ARROWS - 1), { san: mistaken, kind: 'costly' as const, share: 0.5, emphasis: true }];
     if (!leak || settling || !(afterLeak || inRepertoire)) return shown;
     const costly: BoardArrow = { san: leak.san!, kind: 'costly', share: 0.5, emphasis: true, played: afterLeak };
     return [...shown.filter((arrow) => afterLeak || arrow.san !== leak.san).slice(0, MAX_ARROWS - 1), costly];
-  }, [asking, inRepertoire, node, steps, leak, settling, afterLeak]);
+  }, [asking, inRepertoire, node, steps, leak, settling, afterLeak, mistaken]);
   // Un point d'atterrissage par flèche, pas par coup du répertoire : dix points sur l'échiquier, c'est dix flèches de plus.
   const suggestions = useMemo(() => arrows.filter((arrow) => 'kind' in arrow && arrow.kind === 'repertoire').map((arrow) => arrow.san), [arrows]);
   const average = useMemo(() => playerAverage(recent), [recent]);
