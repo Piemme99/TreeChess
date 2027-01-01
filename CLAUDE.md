@@ -32,7 +32,8 @@ Prod reads `.env.production`, not `.env`.
 
 Dev services: frontend 5173, backend 8080, Postgres 5432, Prometheus 9091, Grafana 3000.
 `make local`: frontend 5174 (the API under `/api`), backend 8081, Postgres 5433; `PORT_OFFSET=n` shifts them all, one
-stack per worktree (`scripts/local-stack.sh`, state in `.local-stack/`).
+stack per worktree (`scripts/local-stack.sh`, state in `.local-stack/`). A new stack starts with the games `make
+local-save` kept (`.git/kumquat-local.dump`), so PMG never imports them again: he only signs in with Lichess.
 
 Narrower loops:
 
