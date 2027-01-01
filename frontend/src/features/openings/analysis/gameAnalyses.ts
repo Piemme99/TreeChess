@@ -17,6 +17,7 @@ interface ApiFullGame {
   clocks: number[] | null;
   initial: number | null;
   increment: number | null;
+  termination: string | null;
   score: number;
   playedAt: string;
 }
@@ -32,9 +33,11 @@ export interface GameAnalyses {
   loaded: boolean;
   /** Le moteur de cet appareil analyse en ce moment : faux s'il ne démarre pas. */
   analysing: boolean;
+  /** Les parties n'ont pas pu être lues : ce n'est pas qu'il n'y en a pas. */
+  failed: boolean;
 }
 
-const EMPTY: GameAnalyses = { games: new Map(), analyses: new Map(), waiting: 0, loaded: false, analysing: false };
+const EMPTY: GameAnalyses = { games: new Map(), analyses: new Map(), waiting: 0, loaded: false, analysing: false, failed: false };
 let snapshot = EMPTY;
 let scope = '';
 let since = '';
@@ -56,6 +59,7 @@ const fullGameOf = (game: ApiFullGame): FullGame => ({
   clocks: game.clocks ?? undefined,
   initial: game.initial ?? undefined,
   increment: game.increment ?? undefined,
+  onTime: game.termination === 'time',
   score: game.score === 1 ? 1 : game.score === 0 ? 0 : 0.5,
   playedAt: game.playedAt,
 });
@@ -89,7 +93,7 @@ async function run(id: string) {
   if (scope !== id) return;
   const analyses = usableAnalyses(games, stored, ANALYSIS_ENGINE.name);
   const todo = toAnalyse(games, analyses);
-  publish({ games: new Map(games.map((game) => [game.key, game])), analyses, waiting: todo.length, loaded: true, analysing: todo.length > 0 });
+  publish({ games: new Map(games.map((game) => [game.key, game])), analyses, waiting: todo.length, loaded: true, analysing: todo.length > 0, failed: false });
   // Un téléphone sans moteur lit les analyses faites ailleurs et n'en commence aucune.
   if (!todo.length || !(await analyserStarted())) return;
   for (const [done, game] of todo.entries()) {
@@ -120,7 +124,9 @@ export function startGameAnalyses(id: string, from: string) {
     return;
   }
   running = run(id)
-    .catch(() => undefined)
+    .catch(() => {
+      if (scope === id && !snapshot.loaded) publish({ ...snapshot, failed: true });
+    })
     .finally(() => {
       running = null;
       if (scope === id) publish({ ...snapshot, loaded: true, analysing: false });

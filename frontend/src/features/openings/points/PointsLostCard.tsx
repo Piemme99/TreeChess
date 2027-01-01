@@ -6,9 +6,10 @@ import { useLostGames } from './useLostGames';
 
 /** La varicelle sur Home : où le joueur perd ses points, d'un coup d'œil. Rien sans partie sérieuse perdue et analysée. */
 export function PointsLostCard() {
-  const { lost, analysed } = useLostGames();
+  const { loaded, lost, analysed } = useLostGames();
   const page = useV2Path()('points');
-  if (!lost.length) return null;
+  // Les cases vides tiennent la place le temps de la lecture : ce qui est dessous ne bouge pas.
+  if (loaded && !lost.length) return null;
   return (
     <section className="flex flex-col gap-3 rounded-3xl p-5" style={raised(false)}>
       <div className="flex flex-wrap items-baseline justify-between gap-x-4">
@@ -17,7 +18,7 @@ export function PointsLostCard() {
           See the games →
         </Link>
         <p className="w-full text-[14px]" style={{ color: COLOURS.leafSoft }}>
-          {lost.length} of your last {analysed} serious games
+          {loaded ? `${lost.length} of your last ${analysed} serious games` : 'Reading your games…'}
         </p>
       </div>
       <ReasonBoxes lost={lost} compact />

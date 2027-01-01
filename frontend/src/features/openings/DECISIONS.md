@@ -301,7 +301,8 @@ saved (`convert`, `plan`, `plan-history`) stays on the server, unread.
 - **Its reason** (`domain/lossReason.ts`), one, in this order: **opening mistake** (in the first 12 moves, PMG asked
   for it), **short on time** (under a tenth of the clock), **mate allowed**, **piece given away** (the engine's reply
   takes it), **caught by a tactic** (two points of material or more down within three moves of the opponent),
-  **no clear reason**.
+  **no clear reason**. A position that still held at the end was lost by no move: short on time if the clock ended it,
+  else no clear reason.
 - **A dot opens its game** (`?game=`): the date, the time control, the board where it turned, the move played and the
   engine's, the chances through the game, Open in Lichess.
 - Rejected: bars by phase (opening, middlegame, endgame). They say when, not what to work on, and moved from 20/11 to

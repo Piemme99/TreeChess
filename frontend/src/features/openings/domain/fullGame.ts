@@ -13,6 +13,8 @@ export interface FullGame {
   /** Secondes. */
   initial?: number;
   increment?: number;
+  /** La partie s'est finie à la pendule. */
+  onTime?: boolean;
   score: GameScore;
   playedAt: string;
 }

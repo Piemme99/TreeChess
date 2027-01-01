@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router';
 import { ArrowBoard } from '../board/ArrowBoard';
 import { uciToSan } from '../domain/diagnosis';
@@ -21,11 +21,15 @@ import { useLostGames } from './useLostGames';
 
 /** Où le joueur perd ses points (DECISIONS.md, « Points lost ») : la varicelle, et la partie du point choisi (`?game=`). */
 export function PointsPage() {
-  const { replay } = useReplayedSession();
-  const { loaded, serious, analysed, notWon, lost } = useLostGames();
+  const { replay, source } = useReplayedSession();
+  const { loaded, failed, serious, analysed, notWon, lost } = useLostGames();
   const chosen = useSearchParams()[0].get('game');
   const picked = lost.find(({ game }) => game.key === chosen);
-  const shown = picked ?? reasonBoxes(lost).find(({ games }) => games.length)?.games.at(-1);
+  // Sans point choisi, la dernière partie de la case la plus pleine ; gardée ensuite, même si les analyses changent les cases.
+  const [first, setFirst] = useState<string | null>(null);
+  const initial = reasonBoxes(lost).find(({ games }) => games.length)?.games.at(-1);
+  if (first === null && initial) setFirst(initial.game.key);
+  const shown = picked ?? lost.find(({ game }) => game.key === first) ?? initial;
   const spared = notWon - lost.length;
 
   return (
@@ -37,15 +41,19 @@ export function PointsPage() {
           <p role="status" className="text-[15px]" style={{ color: COLOURS.leafSoft }}>
             {!loaded
               ? 'Reading your games…'
-              : !serious
-                ? 'Play serious games (10 minutes or more): the ones you do not win will show here.'
-                : [
-                    analysed < serious ? `${analysed} of your last ${serious} serious games read so far` : `Your last ${serious} serious games`,
-                    `${notWon} not won`,
-                    spared > 0 && `${spared} ${spared === 1 ? 'draw' : 'draws'} left out: you were never better`,
-                  ]
-                    .filter(Boolean)
-                    .join(' · ')}
+              : source.replay
+                ? 'The sample player has no whole games to read: import yours to see where you lose points.'
+                : failed
+                  ? 'Your games could not be read. Reload the page to try again.'
+                  : !serious
+                    ? 'Play serious games (10 minutes or more): the ones you do not win will show here.'
+                    : [
+                        analysed < serious ? `${analysed} of your last ${serious} serious games read so far` : `Your last ${serious} serious games`,
+                        `${notWon} not won`,
+                        spared > 0 && `${spared} ${spared === 1 ? 'draw' : 'draws'} left out: you were never better`,
+                      ]
+                        .filter(Boolean)
+                        .join(' · ')}
           </p>
         </div>
         {lost.length > 0 && <ReasonBoxes lost={lost} shown={shown} />}

@@ -20,8 +20,10 @@ const balance = (chess: Chess, side: 'w' | 'b') =>
 
 /** Dans l'ordre : ouverture, pendule presque vide, mat laissé, pièce prise au coup suivant, matériel perdu en quelques coups, le reste. */
 export function lossReason(game: FullGame, positions: readonly Evaluation[], { ply, stillHeld }: TurningPoint): Reason {
-  if (ply < OPENING_PLIES) return 'opening';
-  const clock = ply >= 2 ? game.clocks?.[ply - 2] : undefined;
+  if (!stillHeld && ply < OPENING_PLIES) return 'opening';
+  // La position tenait encore : c'est la fin de partie qui compte, pas le coup.
+  if (stillHeld && game.onTime) return 'clock';
+  const clock = stillHeld ? game.clocks?.[ply] : ply >= 2 ? game.clocks?.[ply - 2] : undefined;
   if (clock !== undefined && game.initial && clock < game.initial * 100 * SHORT_CLOCK) return 'clock';
   // Aucun coup n'a perdu la partie : rien d'autre à y lire.
   if (stillHeld) return 'other';

@@ -5,6 +5,7 @@ import type { Evaluation } from './diagnosis';
 import type { FullGame } from './fullGame';
 import type { AnalysedGame } from './habits';
 import { lostGames, reasonBoxes } from './lostGames';
+import { lossReason } from './lossReason';
 import { turningPoint } from './turningPoint';
 import type { GameScore } from './playedGame';
 
@@ -31,11 +32,27 @@ describe('turningPoint', () => {
   });
 });
 
+describe('lossReason, when the position still held at the end', () => {
+  const level = evals(0, 0, 0, 0, 0);
+  const reasonOf = (extra: Partial<FullGame>) => {
+    const game = { ...white(0, 4), ...extra };
+    return lossReason(game, level, turningPoint(game, level)!);
+  };
+
+  it('calls a game lost on time short on time, even from a long think', () => {
+    expect(reasonOf({ onTime: true, clocks: [60000, 60000, 30000, 60000] })).toBe('clock');
+  });
+
+  it('is not an opening mistake when the player just left after a few moves', () => {
+    expect(reasonOf({})).toBe('other');
+  });
+});
+
 describe("lostGames, on PMG's 75 serious games", () => {
   const positionsOf = new Map(analyses.map(({ id, positions }) => [id, positions as Evaluation[]]));
   const games = seeds.map(
     (seed): AnalysedGame => ({
-      game: { key: seed.id, side: seed.color === 'white' ? 'w' : 'b', moves: seed.moves.split(' '), clocks: seed.clocks, initial: seed.initial, increment: seed.increment, score: seed.score as GameScore, playedAt: seed.playedAt },
+      game: { key: seed.id, side: seed.color === 'white' ? 'w' : 'b', moves: seed.moves.split(' '), clocks: seed.clocks, initial: seed.initial, increment: seed.increment, onTime: seed.termination === 'time', score: seed.score as GameScore, playedAt: seed.playedAt },
       positions: positionsOf.get(seed.id)!,
     }),
   );
