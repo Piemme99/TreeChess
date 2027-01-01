@@ -10,13 +10,17 @@ import { nextRank, showsOn, weakIndexOf, weakRedirect, type AskedLine } from './
 export function useWeakTask({
   active,
   priorities,
+  toDo,
   asked,
   walk,
   setParams,
   toTop,
 }: {
   active: boolean;
+  /** Celles à faire d'abord, puis les travaillées. */
   priorities: readonly Priority[];
+  /** Combien restent à faire. */
+  toDo: number;
   asked: AskedLine;
   walk: TreeWalk;
   setParams: SetURLSearchParams;
@@ -51,11 +55,13 @@ export function useWeakTask({
   }, [active, priorities, asked]);
   const following = nextRank(rank, priorities.length);
   const next = active && following !== null ? () => goTo(following) : undefined;
+  // Préparée, une ouverture passe derrière celles à faire : la suite est la première d'entre elles, pas son rang d'après.
+  const afterPrepared = active && toDo > 0 ? () => goTo(1) : undefined;
   const last = priority !== undefined && following === null;
 
   /** La faiblesse de la tâche qu'une ligne ajoutée travaille, quel que soit le bouton qui a lancé la construction. */
   const workedBy = (side: Side, lines: readonly (readonly string[])[]) =>
     active && priority && worksOn(priority, side, lines) ? { side: priority.side, path: priority.path } : undefined;
 
-  return { rank, priority, onLine, prepared, setPrepared, goTo, next, last, workedBy };
+  return { rank, priority, onLine, prepared, setPrepared, goTo, next, afterPrepared, last, workedBy };
 }
