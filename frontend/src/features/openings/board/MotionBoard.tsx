@@ -1,91 +1,86 @@
-import { AnimatePresence, motion, type Transition } from 'framer-motion';
 import { useMemo, useState, type CSSProperties } from 'react';
 import { PIECE_SVG } from '../../../shared/components/Board/pieceSvg';
-import { isSingleMove, placeLine, squareCoords } from './pieces';
+import { isSingleMove, placeLine, squareCoords, type PlacedPiece } from './pieces';
 
 export type SquareMark = 'from' | 'to' | null;
 
 interface MotionBoardProps {
   path: readonly string[];
   flipped: boolean;
-  transition: Transition;
   squareStyle: (light: boolean, mark: SquareMark) => CSSProperties;
   pieceStyle?: CSSProperties;
-  pieceInks?: { dark: string; light: string };
   className?: string;
-  style?: CSSProperties;
 }
 
-const CROSSFADE: Transition = { duration: 0.25, ease: 'easeInOut' };
+/** Ce qui vient de quitter l'échiquier et s'efface : la pièce prise, ou l'ancienne position entière après un saut. */
+interface Leaving {
+  pieces: readonly PlacedPiece[];
+  flipped: boolean;
+}
 
-const inked = (svg: string, inks?: { dark: string; light: string }) =>
-  inks ? svg.replaceAll('#000000', inks.dark).replaceAll('#ffffff', inks.light) : svg;
-
-export function MotionBoard({ path, flipped, transition, squareStyle, pieceStyle, pieceInks, className, style }: MotionBoardProps) {
+/**
+ * Un échiquier dont les pièces glissent d'une position à l'autre, en CSS : une transition part toujours de la case où la
+ * pièce se trouve. Avec framer-motion, un coup rejouait parfois l'animation du coup d'avant (vu par PMG).
+ */
+export function MotionBoard({ path, flipped, squareStyle, pieceStyle, className }: MotionBoardProps) {
   const { pieces, lastMove } = useMemo(() => placeLine(path), [path]);
   // Un saut (autre ligne, changement de côté) passe en fondu enchaîné au lieu de faire traverser
   // le plateau à toutes les pièces : chaque saut ouvre une nouvelle scène.
-  const [shown, setShown] = useState({ path, flipped, scene: 0 });
+  const [shown, setShown] = useState<{ path: readonly string[]; flipped: boolean; pieces: readonly PlacedPiece[]; scene: number; step: number; leaving: Leaving | null }>({ path, flipped, pieces, scene: 0, step: 0, leaving: null });
   if (shown.flipped !== flipped || shown.path.join(' ') !== path.join(' ')) {
     const glide = shown.flipped === flipped && isSingleMove(shown.path, path);
-    setShown({ path, flipped, scene: glide ? shown.scene : shown.scene + 1 });
+    const kept = new Set(pieces.map(({ id }) => id));
+    setShown({
+      path,
+      flipped,
+      pieces,
+      scene: glide ? shown.scene : shown.scene + 1,
+      step: shown.step + 1,
+      leaving: { pieces: glide ? shown.pieces.filter(({ id }) => !kept.has(id)) : shown.pieces, flipped: shown.flipped },
+    });
   }
   const from = lastMove && squareCoords(lastMove.from);
   const to = lastMove && squareCoords(lastMove.to);
-
-  const column = (file: number) => (flipped ? 7 - file : file);
-  const row = (rank: number) => (flipped ? rank : 7 - rank);
 
   const squares = [];
   for (let rank = 0; rank < 8; rank++) {
     for (let file = 0; file < 8; file++) {
       const mark: SquareMark =
         from && from.file === file && from.rank === rank ? 'from' : to && to.file === file && to.rank === rank ? 'to' : null;
-      squares.push(
-        <div
-          key={`${file}${rank}`}
-          className="absolute transition-colors duration-200"
-          style={{
-            left: `${column(file) * 12.5}%`,
-            top: `${row(rank) * 12.5}%`,
-            width: '12.5%',
-            height: '12.5%',
-            ...squareStyle((file + rank) % 2 === 1, mark),
-          }}
-        />,
-      );
+      // Le surlignage change d'un coup : en fondu, celui du coup d'avant traînait derrière la pièce.
+      squares.push(<div key={`${file}${rank}`} className="absolute" style={{ ...placeOf({ file, rank }, flipped), ...squareStyle((file + rank) % 2 === 1, mark) }} />);
     }
   }
+  // Dans un ordre qui ne dépend pas de la position : déplacer un nœud dans la page couperait sa transition.
+  const ordered = useMemo(() => [...pieces].sort((a, b) => (a.id < b.id ? -1 : 1)), [pieces]);
 
   return (
-    <div className={`relative aspect-square w-full ${className ?? ''}`} style={style}>
+    // `isolate` : la pièce qui bouge passe au-dessus des autres, jamais au-dessus des flèches.
+    <div className={`relative isolate aspect-square w-full ${className ?? ''}`}>
       {squares}
-      <AnimatePresence initial={false}>
-        <motion.div
-          key={shown.scene}
-          className="absolute inset-0"
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          exit={{ opacity: 0 }}
-          transition={CROSSFADE}
-        >
-          <AnimatePresence initial={false}>
-            {pieces.map((piece) => (
-              <motion.svg
-                key={piece.id}
-                viewBox="0 0 45 45"
-                className="absolute"
-                style={{ width: '12.5%', height: '12.5%', ...pieceStyle }}
-                initial={{ opacity: 0, left: `${column(piece.file) * 12.5}%`, top: `${row(piece.rank) * 12.5}%` }}
-                animate={{ opacity: 1, left: `${column(piece.file) * 12.5}%`, top: `${row(piece.rank) * 12.5}%` }}
-                exit={{ opacity: 0 }}
-                transition={transition}
-                dangerouslySetInnerHTML={{ __html: inked(PIECE_SVG[piece.code], pieceInks) }}
-              />
-            ))}
-          </AnimatePresence>
-        </motion.div>
-      </AnimatePresence>
+      {shown.leaving && (
+        <div key={`leaving ${shown.step}`} aria-hidden="true" className="board-leave absolute inset-0">
+          {shown.leaving.pieces.map((piece) => (
+            <Piece key={piece.id} piece={piece} flipped={shown.leaving!.flipped} style={pieceStyle} />
+          ))}
+        </div>
+      )}
+      <div key={`scene ${shown.scene}`} className={`absolute inset-0 ${shown.scene > 0 ? 'board-enter' : ''}`}>
+        {ordered.map((piece) => (
+          <Piece key={piece.id} piece={piece} flipped={flipped} style={pieceStyle} moving={to?.file === piece.file && to.rank === piece.rank} />
+        ))}
+      </div>
     </div>
   );
+}
+
+const placeOf = ({ file, rank }: { file: number; rank: number }, flipped: boolean): CSSProperties => ({
+  left: `${(flipped ? 7 - file : file) * 12.5}%`,
+  top: `${(flipped ? rank : 7 - rank) * 12.5}%`,
+  width: '12.5%',
+  height: '12.5%',
+});
+
+function Piece({ piece, flipped, style, moving = false }: { piece: PlacedPiece; flipped: boolean; style?: CSSProperties; moving?: boolean }) {
+  return <svg viewBox="0 0 45 45" className="board-piece absolute" style={{ ...placeOf(piece, flipped), ...style, zIndex: moving ? 1 : undefined }} dangerouslySetInnerHTML={{ __html: PIECE_SVG[piece.code] }} />;
 }
