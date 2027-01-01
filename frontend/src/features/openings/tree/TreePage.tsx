@@ -172,7 +172,7 @@ export function TreePage() {
     const settled =
       lost && mistake && !mistake.done && building.origin.side === lost.game.side && addressesMistake(lost.game.moves.slice(0, lost.turn.ply + 1), replayLine(lost.game.moves.slice(0, lost.turn.ply)).fens, lost.game.side, moves);
     if (lost && settled) mark(lost.game.key, true);
-    const text = `${moves.length} ${moves.length === 1 ? 'move' : 'moves'} added to your repertoire`;
+    const text = `${moves.length} ${moves.length === 1 ? 'move' : 'moves'} added`;
     const step = building.stepKey ? check.live.get(building.stepKey) : undefined;
     if (step) {
       check.settle(step, addition, text, lost && settled ? () => mark(lost.game.key, false) : undefined);
@@ -187,7 +187,7 @@ export function TreePage() {
     // Dans la tâche, le bilan remplace la carte : annuler y revient.
     const inTask = (worked !== undefined && task === 'weak') || filled;
     show({
-      text: transposed && !inTask ? `${text} · same position as ${figurineLine(transposed.path)}: shown there, linked from here` : text,
+      text: transposed && !inTask ? `${text} · linked to ${figurineLine(transposed.path)}` : text,
       undo: () => {
         remove(addition);
         if (worked) unwork(worked);
@@ -253,7 +253,7 @@ export function TreePage() {
       ? (line: readonly string[]) => {
           const reached = nodeAlong(root, line);
           const after = figurineMove(line[line.length - 1], line.length);
-          const heading = isPlayerMove(side, line.length + 1) ? `Prepare your moves after ${after}` : `Prepare against their replies after ${after}`;
+          const heading = isPlayerMove(side, line.length + 1) ? `Your moves after ${after}` : `Their replies after ${after}`;
           build({ origin: { ...originAt(side, line.slice(0, Math.min(reached.path.length, line.length)), line), heading }, worked: { side, path: priority.path } });
         }
       : undefined,
@@ -286,7 +286,7 @@ export function TreePage() {
     );
   const done = check.over && errors.reading ? (
     <p role="status" className="mx-auto mt-6 max-w-[30rem] px-1 text-[15px]" style={{ color: COLOURS.leafSoft }}>
-      The engine is reading your last games for their decisive error…
+      Engine at work…
     </p>
   ) : check.over ? (
     <CheckSummary started={session !== null} settled={check.settled} skipped={check.skipped} returned={session?.returned ?? 0} left={steps.length} errors={errors} />

@@ -49,7 +49,7 @@ export function BoardPanel({ history, recent, path, repertoire, studyHref }: Boa
         )}
       </div>
       <p className="px-1 text-[14px]" style={{ color: COLOURS.leafSoft }}>
-        <span className="font-semibold">{path.length % 2 === (history.side === 'w' ? 0 : 1) ? 'Your repertoire here: ' : 'Replies you prepared: '}</span>
+        <span className="font-semibold">{path.length % 2 === (history.side === 'w' ? 0 : 1) ? 'Your repertoire: ' : 'Prepared replies: '}</span>
         {planned.length ? (
           <span style={{ color: REPERTOIRE }} className="font-bold">
             {planned.map((move) => figurineMove(move.san, path.length + 1)).join(' · ')}
@@ -69,7 +69,7 @@ export function BoardPanel({ history, recent, path, repertoire, studyHref }: Boa
             className="block rounded-full px-4 py-2 text-[15px] font-bold focus-visible:outline-2 focus-visible:outline-offset-2"
             style={{ background: COLOURS.leaf, color: COLOURS.cream, boxShadow: '0 6px 14px -6px oklch(0.3 0.06 150 / 0.55)' }}
           >
-            Work on it in the tree →
+            Open in the tree →
           </Link>
         </motion.span>
       )}

@@ -12,7 +12,8 @@ import { replayLine } from '../position/replay';
 import { formatDay } from '../replay/formatDay';
 import { LichessLink } from '../workshop/LichessLink';
 import { useV2Path } from '../workshop/routes';
-import { COLOURS, ENGINE, raised } from '../workshop/theme';
+import { Swing } from '../workshop/Swing';
+import { COLOURS, raised } from '../workshop/theme';
 import { DoneButton } from './DoneButton';
 import { mistakeHref } from './links';
 import { REASONS } from './reasons';
@@ -62,32 +63,21 @@ export function LostGamePreview({ lost, done, onDone, onClose }: PreviewProps) {
             </button>
           </h3>
           <p className="text-[14px]" style={{ color: COLOURS.leafSoft }}>
-            {REASONS[reason].title} · you were {game.side === 'w' ? 'White' : 'Black'} · {game.score === 0 ? 'lost' : 'drawn'}
+            {REASONS[reason].title} · {game.side === 'w' ? 'White' : 'Black'} · {game.score === 0 ? 'lost' : 'drawn'}
           </p>
         </div>
-        <p className="text-[16px] leading-snug">
-          {turn.stillHeld ? (
-            <>
-              Your position still held (<strong>{formatPercent(turn.after)}</strong>) when the game ended, after <strong>{figurineMove(played, ply)}</strong>.
-            </>
-          ) : (
-            <>
-              You played <strong style={{ color: COLOURS.terracotta }}>{figurineMove(played, ply)}</strong>: your chances went from <strong>{formatPercent(turn.before)}</strong> to{' '}
-              <strong>{formatPercent(turn.after)}</strong>, and never came back.
-            </>
-          )}
-          {best && best !== played && (
-            <>
-              {' '}
-              The engine plays <strong style={{ color: ENGINE }}>{figurineMove(best, ply)}</strong>.
-            </>
-          )}
-        </p>
+        {turn.stillHeld ? (
+          <p className="text-[17px] font-bold">
+            {figurineMove(played, ply)} · still {formatPercent(turn.after)} at the end
+          </p>
+        ) : (
+          <Swing ply={ply} played={played} before={turn.before} after={turn.after} best={best} />
+        )}
         <Chances chances={positions.map((position) => chancesOf(position, game.side))} at={turn.ply} />
         <span className="flex flex-wrap items-center gap-x-3 gap-y-2">
           {reason === 'opening' && (
             <Link to={mistakeHref(lost, tree)} className="grid min-h-11 place-items-center rounded-full px-5 text-[15px] font-bold focus-visible:outline-2" style={raised(true)}>
-              Work on it in Repertoire
+              Open in Repertoire
             </Link>
           )}
           <DoneButton done={done} onChange={onDone} />
@@ -111,7 +101,7 @@ function Chances({ chances, at }: { chances: readonly number[]; at: number }) {
         <circle cx={x(at)} cy={y(chances[at])} r="5" fill={COLOURS.terracotta} />
       </svg>
       <figcaption className="text-[13px]" style={{ color: COLOURS.leafSoft }}>
-        Your winning chances, move by move. The dashed line is where it turned.
+        Winning chances · ┆ where it turned
       </figcaption>
     </figure>
   );

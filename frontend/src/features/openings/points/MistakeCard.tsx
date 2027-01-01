@@ -3,10 +3,10 @@ import { uciToSan } from '../domain/diagnosis';
 import { formatControl } from '../domain/fullGame';
 import type { LostGame } from '../domain/lostGames';
 import { figurineMove } from '../domain/notation';
-import { formatPercent } from '../flame/format';
 import { replayLine } from '../position/replay';
 import { formatDay } from '../replay/formatDay';
-import { COLOURS, ENGINE, raised, REPERTOIRE, tile } from '../workshop/theme';
+import { Swing } from '../workshop/Swing';
+import { COLOURS, raised, REPERTOIRE, tile } from '../workshop/theme';
 import { DoneButton } from './DoneButton';
 
 /** L'erreur d'ouverture d'où l'on vient (Home), posée sur la position du Repertoire où elle a été jouée. */
@@ -28,7 +28,6 @@ export interface ShownMistake {
 /** Tout se finit ici : une fois l'erreur traitée, la carte le dit et mène à la suivante, sans repasser par son point sur Home. */
 export function MistakeCard({ lost: { game, turn, positions }, here, onBack, gameHref, homeHref, planned, done, onDone, next }: ShownMistake) {
   const ply = turn.ply + 1;
-  const played = figurineMove(game.moves[turn.ply], ply);
   const best = uciToSan(replayLine(game.moves.slice(0, turn.ply)).fens.at(-1)!, positions[turn.ply].best);
   return (
     <section aria-label="Your opening mistake" className="flex flex-col gap-2 rounded-2xl px-4 py-3.5 text-[14px]" style={{ background: COLOURS.paper, boxShadow: `inset 0 0 0 1.5px ${done ? REPERTOIRE : COLOURS.terracotta}` }}>
@@ -38,24 +37,16 @@ export function MistakeCard({ lost: { game, turn, positions }, here, onBack, gam
       <p className="text-[13px]" style={{ color: COLOURS.leafSoft }}>
         {[formatDay(game.playedAt), formatControl(game), game.score === 0 ? 'lost' : 'drawn'].filter(Boolean).join(' · ')}
       </p>
-      <p className="text-[15px] leading-snug">
-        You played <strong style={{ color: COLOURS.terracotta }}>{played}</strong>: from {formatPercent(turn.before)} to {formatPercent(turn.after)}.
-        {best && best !== game.moves[turn.ply] && (
-          <>
-            {' '}
-            The engine plays <strong style={{ color: ENGINE }}>{figurineMove(best, ply)}</strong>.
-          </>
-        )}
-      </p>
+      <Swing ply={ply} played={game.moves[turn.ply]} before={turn.before} after={turn.after} best={best} />
       {!done && planned && (
         <p className="text-[15px] leading-snug">
-          Your repertoire already plays <strong style={{ color: REPERTOIRE }}>{figurineMove(planned, ply)}</strong> here.
+          In your repertoire: <strong style={{ color: REPERTOIRE }}>{figurineMove(planned, ply)}</strong>
         </p>
       )}
       <span className="flex flex-wrap items-center gap-x-4 gap-y-2 font-semibold">
         {done && next && (
           <button type="button" onClick={next.onClick} className="min-h-11 rounded-full px-5 text-[15px] font-bold focus-visible:outline-2" style={raised(true)}>
-            Next opening mistake · {next.left} left
+            Next mistake · {next.left} left
           </button>
         )}
         {done && (
@@ -66,7 +57,7 @@ export function MistakeCard({ lost: { game, turn, positions }, here, onBack, gam
         {!done && <DoneButton done={false} onChange={onDone} label={planned ? `Got it, I play ${figurineMove(planned, ply)}` : undefined} />}
         {!here && !done && (
           <button type="button" onClick={onBack} className="rounded underline underline-offset-4 focus-visible:outline-2">
-            ← Back to the mistake
+            ← The mistake
           </button>
         )}
         {done ? (

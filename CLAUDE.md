@@ -93,6 +93,22 @@ These are the project-specific ones; the rest is idiomatic Go / React.
 - **Named exports**, never default. Lazy routes via `React.lazy(() => import(…).then(m => ({ default: m.Name })))`.
 - Go test names: `TestServiceName_MethodName_Scenario`. Frontend test names are sentences (see below).
 
+## Words on screen
+
+PMG, 2027-01-01: the texts are too long everywhere; he wants what reads at a glance. Before writing a text, try in this
+order: **nothing** (the board, a colour or a figure beside it already says it) → **a picto or an arrow**
+(`workshop/Icon.tsx`, `practice/Badge.tsx`, ✓ ✗ ↻ →) → **a word and a figure** (`42% → 12%`, `3 games · 43%`).
+
+- **Six written words at most per block**, moves and numbers not counted. ESLint enforces it (`copy/short`,
+  `frontend/eslint/short-copy.js`), in CI and before every push.
+- **No sentence that explains the screen**: what a card is for, how a rule works, what comes next. If a screen needs
+  one, redesign the screen. Product rules go in `DECISIONS.md`, never in the app.
+- **Don't get round it**: no sentence cut into several blocks, moved to a tooltip or `sr-only`, no `eslint-disable`
+  without PMG's OK, no raised limit.
+- An error is what failed and what to do: "Sign-in failed. Try again."
+- A mistake is always shown by `workshop/Swing.tsx` (✗ move, chances before → after, the engine's move).
+- `aria-label` may be longer: a picto or a colour alone must still be named for a screen reader.
+
 ## What to test (v2, `frontend/src/features/openings`)
 
 A test exists to catch a bug in code the agent did not read, not to restate the code.

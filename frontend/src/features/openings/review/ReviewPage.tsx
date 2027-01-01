@@ -169,7 +169,7 @@ export function ReviewPage() {
     }
     const added = moves.filter((move) => !isStopped(move));
     if (added.length) add({ side: line.side, addedAt: replay.day, moves: added });
-    if (moves.length) show({ text: `${moves.length} ${moves.length === 1 ? 'move' : 'moves'} added to your repertoire` });
+    if (moves.length) show({ text: `${moves.length} ${moves.length === 1 ? 'move' : 'moves'} added` });
     const key = positionKey(fen);
     const fresh = moves.find((move) => move.position === key)?.san;
     const chosen = fresh ?? lines.find((drafted) => drafted.length > line.path.length)?.[line.path.length];
@@ -182,11 +182,11 @@ export function ReviewPage() {
   return (
     <MotionConfig reducedMotion="user">
       <div className="min-h-screen pb-16 lg:pb-8" style={{ fontFamily: FONT_FAMILY, background: COLOURS.cream, color: COLOURS.leaf }}>
-        <TaskBar title="Review" progress={sessionOver ? 'done' : line ? `${Math.min(results.due.size, planned)} of ${planned} positions · as ${line.side === 'w' ? 'White' : 'Black'}` : undefined} />
+        <TaskBar title="Review" progress={sessionOver ? 'done' : line ? `${Math.min(results.due.size, planned)} of ${planned} · as ${line.side === 'w' ? 'White' : 'Black'}` : undefined} />
         <main className={TASK_MAIN}>
           {opened && !line && !sessionOver && (
             <TaskDone title="Nothing to review today">
-              <p>Come back tomorrow, or after your next games.</p>
+              <p>Back tomorrow</p>
               <p>Repertoire known: {formatPercent(review.known)}</p>
             </TaskDone>
           )}
@@ -216,7 +216,7 @@ export function ReviewPage() {
           )}
           {sessionOver && line?.status === 'done' && (
             <TaskDone title={`${results.seen.size - results.missed.size} of ${results.seen.size} positions right`}>
-              <p>{results.missed.size ? `${results.missed.size} ${results.missed.size === 1 ? 'position' : 'positions'} to see again tomorrow` : 'Nothing missed'}</p>
+              <p>{results.missed.size ? `↻ ${results.missed.size} tomorrow` : 'Nothing missed'}</p>
               <p>
                 Repertoire known: {precisePercent(knownBefore)} → <strong>{precisePercent(review.known)}</strong>
               </p>
@@ -235,11 +235,11 @@ function Prompt({ line, onNext, onChangePrep, onShowMe }: { line: Line; onNext?:
     return (
       <div className="flex flex-col gap-1.5">
         <p role="status" className="rounded-2xl px-4 py-3 text-[16px] font-bold" style={line.tried ? { background: COLOURS.terracotta, color: 'white' } : tile(COLOURS.sand)}>
-          {line.tried ? 'Not your move here · play' : 'Your move is'} {line.expected.map((san) => figurineMove(san, ply)).join(' or ')}{line.tried ? '' : ': play it to go on'}
+          {line.tried && '✗ '}Play {line.expected.map((san) => figurineMove(san, ply)).join(' or ')}
         </p>
         {line.tried && (
           <button type="button" onClick={onChangePrep} className="self-start rounded-lg px-1 py-1.5 text-[14px] font-semibold underline-offset-4 hover:underline focus-visible:outline-2" style={{ color: COLOURS.leafSoft }}>
-            I play {figurineMove(line.tried, ply)} now: add it to my repertoire →
+            Add {figurineMove(line.tried, ply)} to my repertoire →
           </button>
         )}
       </div>
@@ -249,7 +249,7 @@ function Prompt({ line, onNext, onChangePrep, onShowMe }: { line: Line; onNext?:
     return (
       <div className="flex items-center gap-3 rounded-2xl px-4 py-3" style={raised(false)}>
         <span role="status" className="flex-1 text-[16px] font-bold" style={{ color: line.missed ? COLOURS.terracotta : REPERTOIRE }}>
-          {line.missed ? `${line.missed} to see again tomorrow` : 'Line clean ✓'}
+          {line.missed ? `↻ ${line.missed} tomorrow` : 'Line clean ✓'}
         </span>
         {onNext && <Primary onClick={onNext}>Next line</Primary>}
       </div>

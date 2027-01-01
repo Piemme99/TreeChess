@@ -3,6 +3,7 @@ import tseslint from 'typescript-eslint';
 import reactHooks from 'eslint-plugin-react-hooks';
 import reactRefresh from 'eslint-plugin-react-refresh';
 import globals from 'globals';
+import { shortCopy } from './eslint/short-copy.js';
 
 export default tseslint.config(
   { ignores: ['dist'] },
@@ -27,5 +28,12 @@ export default tseslint.config(
         { allowConstantExport: true },
       ],
     },
+  },
+  {
+    // Les mots à l'écran : CLAUDE.md, « Words on screen ».
+    files: ['src/**/*.{ts,tsx}'],
+    ignores: ['**/*.test.{ts,tsx}', '**/*ixture*'],
+    plugins: { copy: { rules: { short: shortCopy } } },
+    rules: { 'copy/short': ['error', { max: 6 }] },
   },
 );

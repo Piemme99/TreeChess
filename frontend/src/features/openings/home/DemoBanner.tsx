@@ -9,10 +9,8 @@ export function DemoBanner({ replay, onLeave }: { replay: ReplayDay; onLeave: ()
   return (
     <section aria-label="Sample player" className="flex flex-col gap-2.5 rounded-2xl px-4 py-3 text-[14px] lg:col-span-2 lg:flex-row lg:items-center lg:gap-4" style={{ background: COLOURS.paper, boxShadow: `inset 0 0 0 1.5px ${COLOURS.apricot}` }}>
       <p className="leading-snug lg:flex-1">
-        <strong>You are trying a sample player's games.</strong> {' '}
-        {replay.index
-          ? `${formatDay(replay.day)}: ${replay.gamesThatDay} new ${replay.gamesThatDay === 1 ? 'game' : 'games'}.`
-          : 'Go to their next day to see new games arrive.'}
+        <strong>Sample player</strong>
+        {replay.index > 0 && ` · ${formatDay(replay.day)} · ${replay.gamesThatDay} new ${replay.gamesThatDay === 1 ? 'game' : 'games'}`}
       </p>
       <span className="flex flex-wrap items-center gap-2">
         <a href={lichessSignInUrl()} className={button} style={{ background: COLOURS.leaf, color: COLOURS.cream }}>

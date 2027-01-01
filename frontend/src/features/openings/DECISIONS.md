@@ -667,6 +667,20 @@ with the line, the moves after the current one included. The board is seen from 
 player is looking for a move** (Review, the recall in Check, a Practice game under way): Lichess's engine
 would give the answer; in Review it comes once the answer is shown or the line is over.
 
+## Short texts (2027-01-01)
+
+PMG: the texts are too long everywhere; a picto, a word or an arrow instead of a sentence or a paragraph. Every screen
+was cut to six written words per block, and a lint rule keeps it so (CLAUDE.md, "Words on screen"). Copy quoted in
+older sections may be longer than what the app now says. What changed beyond wording:
+
+- **One way to show a mistake** (`Swing`): ✗ the move, chances before → after, the engine's move. Same on Home, in the
+  Repertoire and in Check.
+- **The reasons of "Where you lose points" have a picto**; their definition is a tooltip.
+- **The table's column help is folded on the PC too**; "in repertoire" is the book badge.
+- **Not said any more**: that a move you answered differently comes back to settle only if the engine finds it worse,
+  that a move no longer played is out of the review until you decide, and how an import builds the repertoire. The
+  rules themselves did not change.
+
 ## Later
 
 - **Engine signal on the whole tree**: priorities sorted into "a move to change" and "a position to work on".

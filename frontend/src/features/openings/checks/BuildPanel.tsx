@@ -1,5 +1,5 @@
 import { motion } from 'framer-motion';
-import { useMemo, useState, type ReactNode } from 'react';
+import { Fragment, useMemo, useState, type ReactNode } from 'react';
 import { draftLines, type DraftMove } from '../domain/addition';
 import { gameAlong } from '../domain/gameAlong';
 import { evaluationWords, figurine, figurineLine, figurineMove, formatCp } from '../domain/notation';
@@ -15,6 +15,7 @@ import { repertoireMovesAt, type Repertoire } from '../domain/repertoire';
 import type { Side } from '../domain/playedGame';
 import { lineThrough, replayLine } from '../position/replay';
 import { formatShortDay } from '../replay/formatDay';
+import { Badge } from '../practice/Badge';
 import { LichessLink } from '../workshop/LichessLink';
 import { COLOURS, ENGINE, raised, REPERTOIRE, SPRING, tile } from '../workshop/theme';
 import type { Builder, Explored } from './useBuilder';
@@ -53,19 +54,12 @@ export function BuildPanel({ builder, candidates, fresh, onPoint, onAccept, onCa
   // Le coup du joueur choisi juste après le départ, à comparer à sa réponse dans la partie.
   const second = useSecondChoice(builder, fresh, repertoire);
   const planned = useMemo(() => new Set(repertoireMovesAt(repertoire, builder.fen).map((move) => move.san)), [repertoire, builder.fen]);
-  const chosen = draft.find((move) => move.path.length === origin.start.length + 1 && move.path.every((san, at) => at >= origin.start.length || origin.start[at] === san))?.path.at(-1);
 
   const notes = (
     <>
-      {origin.reply && chosen && chosen !== origin.reply && (
-        <p className="rounded-xl px-3 py-2 text-[13px]" style={{ background: COLOURS.cream }}>
-          You chose {figurineMove(chosen, origin.start.length + 1)}. Your {figurineMove(origin.reply, origin.start.length + 1)} comes back to settle only if the engine finds it worse.
-        </p>
-      )}
-
       {second && (
         <p className="rounded-xl px-3 py-2 text-[13px]" style={{ background: COLOURS.cream }}>
-          Your repertoire already plays {second.existing} here: {second.added} becomes a second choice.
+          {second.added} = 2nd choice, after {second.existing}
         </p>
       )}
       {lines.length > 0 && (
@@ -75,7 +69,7 @@ export function BuildPanel({ builder, candidates, fresh, onPoint, onAccept, onCa
             {!compact && (
               <>
                 {' '}
-                · <span style={{ color: REPERTOIRE }}>green</span> = already in your repertoire
+                · <span style={{ color: REPERTOIRE }}>green</span> = in repertoire
               </>
             )}
           </span>
@@ -92,7 +86,7 @@ export function BuildPanel({ builder, candidates, fresh, onPoint, onAccept, onCa
                       type="button"
                       onClick={() => builder.goTo(upTo)}
                       aria-current={here ? 'step' : undefined}
-                      title={isNew ? 'New move' : 'Already in your repertoire'}
+                      title={isNew ? 'New move' : 'In your repertoire'}
                       className="cursor-pointer rounded-md px-1.5 py-0.5 focus-visible:outline-2"
                       style={{
                         ...(isNew ? { ...tile(COLOURS.sand), color: COLOURS.leaf } : { background: 'transparent', color: REPERTOIRE }),
@@ -121,24 +115,24 @@ export function BuildPanel({ builder, candidates, fresh, onPoint, onAccept, onCa
           origin.heading
         ) : builder.kept || givenByPlayer ? (
           <>
-            <Move>{builder.kept ? played : givenMove}</Move> joins your repertoire: add it, or play on
+            Add <Move>{builder.kept ? played : givenMove}</Move>, or play on
           </>
         ) : played ? (
           <>
-            You played <Move>{played}</Move>: what do you want to play here?
+            Your move, instead of <Move>{played}</Move>?
           </>
         ) : givenMove ? (
           <>
-            Prepare your answer to <Move>{givenMove}</Move>
+            Your answer to <Move>{givenMove}</Move>?
           </>
         ) : (
-          'Extend your repertoire from here'
+          'Extend from here'
         )}
         <span className={`mt-1 block font-semibold tracking-normal ${compact ? 'text-[13px]' : 'text-[14px]'}`} style={{ color: COLOURS.leafSoft }}>
           {builder.start.length ? `From ${figurineLine(builder.start)}` : 'From the starting position'}
           {origin.reply && (
             <>
-              {' · in that game you answered '}
+              {' · you answered '}
               <span className="whitespace-nowrap" style={{ color: COLOURS.leaf }}>
                 {figurineMove(origin.reply, origin.start.length + 1)}
               </span>
@@ -153,7 +147,7 @@ export function BuildPanel({ builder, candidates, fresh, onPoint, onAccept, onCa
         <>
           {!complete && (
             <span className="-mt-2 text-[13px]" style={{ color: COLOURS.leafSoft }}>
-              {lines.length ? 'Play your answer to add it.' : 'Play a move on the board, or tap one below.'}
+              {lines.length ? 'Play your answer' : 'Play a move'}
             </span>
           )}
           <div
@@ -175,7 +169,7 @@ export function BuildPanel({ builder, candidates, fresh, onPoint, onAccept, onCa
         <div className="flex flex-col gap-2">
           <span className="flex flex-wrap gap-2">
             <Action onClick={onAccept} primary disabled={!complete}>
-              {complete ? `Add to my repertoire · ${toAdd} new ${toAdd === 1 ? 'move' : 'moves'}` : 'Add to my repertoire'}
+              {complete ? `Add · ${toAdd} new ${toAdd === 1 ? 'move' : 'moves'}` : 'Add'}
             </Action>
             <Action onClick={builder.undo ?? (() => undefined)} disabled={!builder.undo}>
               Undo
@@ -184,7 +178,7 @@ export function BuildPanel({ builder, candidates, fresh, onPoint, onAccept, onCa
           </span>
           {!complete && (
             <span className="-mt-2 text-[13px]" style={{ color: COLOURS.leafSoft }}>
-              {lines.length ? 'Play your answer to add it.' : 'Play a move on the board, or pick one in the table.'}
+              {lines.length ? 'Play your answer' : 'Play a move'}
             </span>
           )}
         </div>
@@ -193,12 +187,11 @@ export function BuildPanel({ builder, candidates, fresh, onPoint, onAccept, onCa
       <LichessLink href={lichessAt(origin.side, builtLine, builder.path.length, origin.game)} />
       {compact && notes}
 
-      <Help compact={compact}>
-        <strong>{compact ? poolLabel : `${origin.side === 'w' ? 'White' : 'Black'} %`}</strong>: how players of your colour score after the move on Lichess,{' '}
-        {candidates.pool === 'strong' ? `rated ${poolLabel} (for your moves)` : `rated ${poolLabel} (for their replies: what you will meet, and a bit stronger)`} ·{' '}
-        <strong>Engine</strong>: + is good for you · <strong>You</strong>: how often you played it in 12 months, and your score once you have 3 games (
-        <span style={{ color: COLOURS.terracotta }}>red</span>: where you score worst).
-      </Help>
+      <Help entries={[
+        [compact ? poolLabel : `${origin.side === 'w' ? 'White' : 'Black'} %`, 'score on Lichess · red = poor'],
+        ['Engine', '+ is good for you'],
+        ['You', 'your games · score, 12 months'],
+      ]} />
     </section>
   );
 }
@@ -230,7 +223,7 @@ function GameMoves({ builder, from }: { builder: Builder; from: number }) {
               type="button"
               onClick={() => builder.playGame(move.ply)}
               aria-current={move.next ? 'step' : undefined}
-              title={move.followed ? 'Go back to this move' : 'Play the game up to this move'}
+              title={move.followed ? 'Go back to this move' : 'Play up to this move'}
               className="cursor-pointer whitespace-nowrap rounded-md px-1 py-0.5 hover:bg-[oklch(0.955_0.02_85)] focus-visible:outline-2"
               style={{
                 color: move.followed || move.next ? COLOURS.leaf : COLOURS.leafSoft,
@@ -312,18 +305,17 @@ export function CandidateTable({ builder, candidates, onPoint, compact, planned 
           <EngineValue cp={candidates.value?.cp} side={builder.origin.side} failed={engineFailed} />
         </span>
       </span>
-      {explorer === 'missing' && <Muted>Lichess stats need a token (VITE_LICHESS_TOKEN in frontend/.env.local): engine and your games only.</Muted>}
-      {explorer === 'failed' && <Muted>The Lichess explorer is not answering: engine and your games only.</Muted>}
+      {explorer === 'missing' && <Muted>No VITE_LICHESS_TOKEN: no Lichess stats</Muted>}
+      {explorer === 'failed' && <Muted>Lichess stats not answering</Muted>}
       {explorer === 'sign-in' && (
         <Muted>
           <a href={lichessSignInUrl()} className="font-semibold underline underline-offset-2" style={{ color: COLOURS.leaf }}>
-            Sign in with Lichess
-          </a>{' '}
-          to see what players choose here: engine and your games only until then.
+            Sign in for Lichess stats
+          </a>
         </Muted>
       )}
-      {explorer === 'asking' && <Muted>Asking the Lichess explorer…</Muted>}
-      {engineFailed && <Muted>Stockfish does not run on this device: engine values come from the Lichess cloud, when it knows the position.</Muted>}
+      {explorer === 'asking' && <Muted>Asking Lichess…</Muted>}
+      {engineFailed && <Muted>No engine here: Lichess cloud values</Muted>}
       {all.length > 0 && (
         <div className="-mx-1 overflow-x-auto px-1">
         <table aria-label="Candidate moves" className="w-full border-collapse text-[14px]" onMouseLeave={() => onPoint(null)}>
@@ -347,10 +339,10 @@ export function CandidateTable({ builder, candidates, onPoint, compact, planned 
                   {compact ? poolLabel : `${side} %`}
                 </th>
               )}
-              <th className="pb-1 px-1.5 text-right font-semibold" title="Engine evaluation after the move, from your side: + is good for you">
+              <th className="pb-1 px-1.5 text-right font-semibold" title="Engine: + is good for you">
                 Engine
               </th>
-              <th className="pb-1 pl-2 text-right font-semibold" title="Your games in the last 12 months, and your score in them">
+              <th className="pb-1 pl-2 text-right font-semibold" title="Your games · score, 12 months">
                 You
               </th>
             </tr>
@@ -382,11 +374,6 @@ export function CandidateTable({ builder, candidates, onPoint, compact, planned 
           </tbody>
         </table>
         </div>
-      )}
-      {best !== undefined && all.some((row) => row.score !== undefined && row.score < best - 0.05) && (
-        <span className="text-[11px]" style={{ color: COLOURS.leafSoft }}>
-          <span style={{ color: COLOURS.terracotta }}>Red</span>: {side} scores clearly less after that move than after the best one.
-        </span>
       )}
     </div>
   );
@@ -439,13 +426,13 @@ function CandidateRow({ row, ply, faded, stats, compact, side, worst, best, your
               </span>
             )}
             {planned && (
-              <span className={`${compact ? '' : 'ml-1.5 '}rounded-full px-1.5 text-[11px] font-extrabold align-[1px]`} style={{ background: REPERTOIRE, color: 'white' }}>
-                in repertoire
+              <span className={`inline-flex align-[-4px] ${compact ? '' : 'ml-1.5'}`}>
+                <Badge kind="repertoire" />
               </span>
             )}
             {yours && !planned && (
               <span className={`${compact ? '' : 'ml-1.5 '}rounded-full px-1.5 text-[11px] font-extrabold align-[1px]`} style={{ background: COLOURS.leaf, color: COLOURS.cream }}>
-                you play it
+                you
               </span>
             )}
           </span>
@@ -520,19 +507,19 @@ function usePoolLabel(pool: Candidates['pool']): string {
   return levelLabel(pool === 'strong' ? level.strong : level.opponents);
 }
 
-/** L'aide du tableau : dépliée sur l'ordinateur, repliée au téléphone, où elle repoussait tout. */
-function Help({ compact, children }: { compact: boolean; children: ReactNode }) {
-  if (!compact) {
-    return (
-      <p className="text-[12px]" style={{ color: COLOURS.leafSoft }}>
-        {children}
-      </p>
-    );
-  }
+/** L'aide du tableau, repliée partout : les en-têtes se lisent seuls, le détail est là pour qui le cherche. */
+function Help({ entries }: { entries: readonly (readonly [string, string])[] }) {
   return (
     <details className="text-[12px]" style={{ color: COLOURS.leafSoft }}>
-      <summary className="cursor-pointer py-1 font-semibold">What the columns mean</summary>
-      <p className="pt-1">{children}</p>
+      <summary className="cursor-pointer py-1 font-semibold">Columns</summary>
+      <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-0.5 pt-1">
+        {entries.map(([column, meaning]) => (
+          <Fragment key={column}>
+            <dt className="font-bold">{column}</dt>
+            <dd>{meaning}</dd>
+          </Fragment>
+        ))}
+      </dl>
     </details>
   );
 }

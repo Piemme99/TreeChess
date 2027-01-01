@@ -42,7 +42,7 @@ export function useRemovals({
     walk.walk(before);
     toTop();
     show({
-      text: `${figurineMove(last, path.length)} and what follows removed from your repertoire`,
+      text: `${figurineMove(last, path.length)} and what follows removed`,
       undo: () => {
         restoreMove(removal);
         walk.walk(path);
@@ -67,13 +67,13 @@ export function useRemovals({
       removeMove(removal);
       toNextStopped([...move.path, move.san]);
       toTop();
-      show({ text: `${figurineMove(move.san, node.path.length + 1)} and what follows removed from your repertoire`, undo: () => restoreMove(removal) });
+      show({ text: `${figurineMove(move.san, node.path.length + 1)} and what follows removed`, undo: () => restoreMove(removal) });
     },
     onKeep: (move: StoppedMove) => {
       const kept = keep(move, today);
       toNextStopped();
       toTop();
-      show({ text: `${figurineMove(move.san, node.path.length + 1)} kept · back in your review`, undo: () => unkeep(kept) });
+      show({ text: `${figurineMove(move.san, node.path.length + 1)} kept · ↻ review`, undo: () => unkeep(kept) });
     },
     onNext: stoppedElsewhere.length ? () => toNextStopped() : undefined,
   };
