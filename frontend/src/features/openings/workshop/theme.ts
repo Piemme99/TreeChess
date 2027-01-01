@@ -31,8 +31,8 @@ export const BOARD = {
 // plus saturé et plus froid que les cases, sinon la flèche se perd sur les cases sombres.
 export const REPERTOIRE = 'oklch(0.50 0.15 162)';
 
-/** Le coup que jouerait le moteur : orange partout, pour ne jamais le confondre avec le répertoire. */
-export const ENGINE = COLOURS.kumquatDeep;
+/** Le coup que jouerait le moteur : bleu partout, loin du vert du répertoire et du rouge de ce qui coûte (l'orange s'y confondait). */
+export const ENGINE = 'oklch(0.50 0.15 255)';
 
 // Un sens, une couleur, sur tous les échiquiers : les écrans demandent un sens, jamais une couleur.
 export const ARROW = {

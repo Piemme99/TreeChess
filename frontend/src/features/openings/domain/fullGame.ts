@@ -27,7 +27,7 @@ export const isSerious = (game: Pick<FullGame, 'initial'>) => (game.initial ?? 0
 export const formatControl = ({ initial, increment }: Pick<FullGame, 'initial' | 'increment'>) => (initial ? `${initial / 60}+${increment ?? 0}` : null);
 
 // CONTEXT.md : une gaffe perd 15 points de chances.
-const BLUNDER = 0.15;
+export const BLUNDER = 0.15;
 
 export interface DecisiveError {
   /** Index du coup dans la partie, depuis 0. */

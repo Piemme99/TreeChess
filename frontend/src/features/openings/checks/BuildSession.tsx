@@ -72,7 +72,7 @@ export function BuildSession({ origin, games, repertoire, onAccept, onCancel, ch
   const pointed = pointedAt?.fen === builder.fen ? pointedAt.san : null;
   const engine = builder.playerToMove ? (candidates.here?.san ?? null) : null;
   const atStart = origin.played !== undefined && builder.path.length === builder.start.length;
-  // Quand le moteur jouerait le coup de la partie, la flèche est à lui : l'orange dit plus que le rouge.
+  // Quand le moteur jouerait le coup de la partie, la flèche est à lui : le bleu dit plus que le rouge.
   const agree = atStart && engine === origin.played;
   const arrows = useMemo((): BoardArrow[] => {
     const shown = repertoireMovesAt(repertoire, builder.fen)
