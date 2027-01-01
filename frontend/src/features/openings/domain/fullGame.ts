@@ -47,7 +47,7 @@ export interface DecisiveError {
 
 /**
  * Le coup qui a coûté la partie, dans une partie que le joueur n'a pas gagnée : celui où elle a basculé (`turningPoint`),
- * le même que Points lost. Rien s'il coûte moins qu'une gaffe, même si une gaffe suit dans une position déjà compromise,
+ * le même que sur Home (« Where you lose points »). Rien s'il coûte moins qu'une gaffe, même si une gaffe suit dans une position déjà compromise,
  * ou si la position tenait encore à la fin.
  */
 export function decisiveError(game: FullGame, positions: readonly Evaluation[]): DecisiveError | null {
