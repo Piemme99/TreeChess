@@ -4,13 +4,14 @@ import { useSearchParams } from 'react-router';
 import { lichessSignInUrl } from '../services/explorer';
 import type { ImportState } from '../source/useGameSource';
 import { PageHeader } from '../workshop/PageHeader';
+import { Icon, type IconName } from '../workshop/Icon';
 import { COLOURS, FONT_FAMILY, raised, REPERTOIRE, SPRING } from '../workshop/theme';
 
 // Ce que l'application fait une fois les parties là : un visiteur ne le devine pas du titre.
-const PROMISES = [
-  { title: 'See where you lose points:', detail: 'the openings you score worst in, from your results.' },
-  { title: 'Check each new game', detail: 'against your repertoire, one decision at a time.' },
-  { title: 'Remember your moves:', detail: 'short reviews and practice games at your level.' },
+const PROMISES: { icon: IconName; text: string }[] = [
+  { icon: 'trend', text: 'See where you lose points' },
+  { icon: 'check', text: 'Check each new game' },
+  { icon: 'repeat', text: 'Remember your moves' },
 ];
 
 /** Sans compte Lichess (DECISIONS.md, « Import », écran 1) : se connecter, ou essayer sur les parties d'un joueur exemple. */
@@ -19,35 +20,31 @@ export function SignInScreen({ onDemo }: { onDemo: () => void }) {
   const [params] = useSearchParams();
   return (
     <Card title="Build your repertoire from your games">
-      <p>Sign in with Lichess: we import your blitz, rapid and classical games, from Chess.com too if you like, and keep your repertoire on your account.</p>
       <ul className="flex flex-col gap-2">
-        {PROMISES.map(({ title, detail }) => (
-          <li key={title} className="flex gap-2.5">
-            <span aria-hidden="true" className="font-extrabold" style={{ color: REPERTOIRE }}>
-              ✓
-            </span>
-            <span>
-              <strong style={{ color: COLOURS.leaf }}>{title}</strong> {detail}
-            </span>
+        {PROMISES.map(({ icon, text }) => (
+          <li key={icon} className="flex items-center gap-2.5 text-[17px] font-semibold" style={{ color: COLOURS.leaf }}>
+            <Icon name={icon} colour={REPERTOIRE} />
+            {text}
           </li>
         ))}
       </ul>
       {params.get('deleted') && (
         <p role="status" className="font-semibold" style={{ color: COLOURS.leaf }}>
-          Your account and its data are deleted.
+          ✓ Account deleted
         </p>
       )}
       {params.get('error') && (
         <p role="alert" className="font-semibold" style={{ color: COLOURS.terracotta }}>
-          The Lichess sign-in did not go through. Try again.
+          Sign-in failed. Try again.
         </p>
       )}
       <a href={lichessSignInUrl()} className="self-start rounded-full px-6 py-2.5 text-[16px] font-bold focus-visible:outline-2" style={raised(true)}>
         Sign in with Lichess
       </a>
       <button type="button" onClick={onDemo} className="self-start py-1 text-[15px] font-semibold underline underline-offset-4 focus-visible:outline-2" style={{ color: COLOURS.leafSoft }}>
-        Try it on a sample player
+        Try a sample player
       </button>
+      <p className="text-[13px]">Lichess + Chess.com · blitz, rapid, classical</p>
     </Card>
   );
 }
@@ -70,22 +67,18 @@ export function ImportScreen({ username, state, onImport }: { username: string; 
           <span className="h-2 overflow-hidden rounded-full" style={{ background: COLOURS.sand }}>
             <motion.span className="block h-full w-1/3 rounded-full" style={{ background: COLOURS.leaf }} animate={{ x: ['-100%', '300%'] }} transition={{ duration: 1.6, repeat: Infinity, ease: 'easeInOut' }} />
           </span>
-          {state.imported.toLocaleString('en-GB')} games so far. You can leave this page: the import goes on.
+          {state.imported.toLocaleString('en-GB')} games · you can leave this page
         </span>
       ) : (
         <>
           <p>
-            Lichess · <strong style={{ color: COLOURS.leaf }}>{username}</strong>. Your moves played at least one time in five become your repertoire; then we show
-            where you lose points.
+            Lichess · <strong style={{ color: COLOURS.leaf }}>{username}</strong>
           </p>
           <label className="flex flex-col gap-1 font-semibold" style={{ color: COLOURS.leaf }}>
             <span>
               Chess.com username <span className="font-normal" style={{ color: COLOURS.leafSoft }}>(optional)</span>
             </span>
             <input value={chesscom} onChange={(event) => setChesscom(event.target.value)} autoComplete="off" autoCapitalize="none" spellCheck={false} className="rounded-lg border px-3 py-2 font-normal" style={{ borderColor: COLOURS.sand, background: COLOURS.cream, color: COLOURS.leaf }} />
-            <span className="text-[13px] font-normal" style={{ color: COLOURS.leafSoft }}>
-              Your games there join your Lichess ones.
-            </span>
           </label>
           {state.status === 'failed' && (
             <p role="alert" className="font-semibold" style={{ color: COLOURS.terracotta }}>
@@ -106,7 +99,7 @@ export function LoadFailedScreen({ onRetry }: { onRetry: () => void }) {
   return (
     <div className="min-h-screen" style={{ fontFamily: FONT_FAMILY, background: COLOURS.cream, color: COLOURS.leaf }}>
       <Card title="Your games did not load">
-        <p role="alert">The server did not answer. Your games and your repertoire are safe on your account.</p>
+        <p role="alert">Server not answering. Nothing is lost.</p>
         <button type="button" onClick={onRetry} className="self-start rounded-full px-6 py-2.5 text-[16px] font-bold focus-visible:outline-2" style={raised(true)}>
           Try again
         </button>

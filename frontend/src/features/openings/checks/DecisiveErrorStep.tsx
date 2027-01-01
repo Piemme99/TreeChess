@@ -6,10 +6,10 @@ import { uciToSan } from '../domain/diagnosis';
 import { figurineMove } from '../domain/notation';
 import { formatShortDay } from '../replay/formatDay';
 import { LichessLink } from '../workshop/LichessLink';
+import { Icon } from '../workshop/Icon';
+import { Swing } from '../workshop/Swing';
 import { COLOURS, ENGINE, SPRING, tile } from '../workshop/theme';
 import { CAUSES, errorPositions, lichessUrl, type Cause, type ErrorStep } from './errorSteps';
-
-const percent = (chances: number) => `${Math.round(chances * 100)}%`;
 
 /** Centisecondes en « 4:12 », ou « 1:04:12 » au-delà d'une heure. */
 function clock(centiseconds: number): string {
@@ -57,25 +57,26 @@ export function DecisiveErrorStep({ step, wide, onCause, onSkip }: { step: Error
       <span className="text-[12px] font-bold uppercase tracking-[0.06em]" style={{ color: COLOURS.terracotta }}>
         Decisive error · {game.score === 0 ? 'lost' : 'drawn'} as {game.side === 'w' ? 'White' : 'Black'} · {formatShortDay(game.playedAt)}
       </span>
-      <p className="text-[15px] leading-snug">
+      <p className="flex items-center gap-x-3 text-[15px] tabular-nums">
         Move {Math.ceil(ply / 2)}
         {error.clockBefore !== undefined && (
-          <>
-            {' '}
-            · you had <strong>{clock(error.clockBefore)}</strong>
+          <span className="flex items-center gap-1.5" title="Your clock">
+            <Icon name="clock" />
+            <span className="sr-only">Your clock</span>
+            <strong>{clock(error.clockBefore)}</strong>
             {error.timeTaken !== undefined && (
-              <>
-                , you took <strong>{clock(error.timeTaken)}</strong>
-              </>
+              <span>
+                <span aria-hidden="true">−</span>
+                <span className="sr-only">, time taken </span>
+                {clock(error.timeTaken)}
+              </span>
             )}
-          </>
+          </span>
         )}
       </p>
       {!revealed ? (
         <>
-          <p className="text-[15px] leading-snug">
-            <strong>Find a better move.</strong> This move cost you the game: play what you would play now on the board.
-          </p>
+          <p className="text-[17px] font-bold">Find a better move</p>
           <span className="flex flex-wrap items-center justify-between gap-x-3">
             <span className="w-40">
               <Action onClick={() => setRevealed(true)}>Show me</Action>
@@ -87,33 +88,21 @@ export function DecisiveErrorStep({ step, wide, onCause, onSkip }: { step: Error
         <>
           {tried !== null && (
             <p role="status" className="text-[15px] font-semibold leading-snug" style={{ color: found ? ENGINE : COLOURS.terracotta }}>
-              {found
-                ? `✓ ${figurineMove(tried, ply)}: the engine's move.`
-                : tried === error.played
-                  ? `${figurineMove(tried, ply)} again: the move you played.`
-                  : best
-                    ? `${figurineMove(tried, ply)} is not the engine's move.`
-                    : `You tried ${figurineMove(tried, ply)}.`}
+              {best || tried === error.played ? (
+                <>
+                  <span aria-hidden="true">{found ? '✓' : '✗'} </span>
+                  <span className="sr-only">{found ? 'Right: ' : 'Wrong: '}</span>
+                </>
+              ) : (
+                'You tried '
+              )}
+              {figurineMove(tried, ply)}
+              {tried === error.played && ' again'}
             </p>
           )}
-          <p className="text-[15px] leading-snug">
-            You played <strong style={{ color: COLOURS.terracotta }}>{figurineMove(error.played, ply)}</strong>: your winning chances went from {percent(error.before)} to{' '}
-            {percent(error.after)}.
-            {best && best !== error.played && (
-              <>
-                {' '}
-                The engine plays <strong style={{ color: ENGINE }}>{figurineMove(best, ply)}</strong>.
-              </>
-            )}
-            {threat && (
-              <>
-                {' '}
-                After your move, they had <strong>{figurineMove(threat, ply + 1)}</strong>.
-              </>
-            )}
-          </p>
+          <Swing ply={ply} played={error.played} before={error.before} after={error.after} best={best} threat={threat} />
           <div className="flex flex-col gap-2 border-t pt-3" style={{ borderColor: COLOURS.sand }}>
-            <p className="text-[15px] font-bold">Why did it happen?</p>
+            <p className="text-[15px] font-bold">Why?</p>
             <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
               {CAUSES.map(({ cause, label }) => (
                 <Action key={cause} onClick={() => onCause(cause)}>
@@ -162,7 +151,7 @@ function Action({ onClick, children }: { onClick: () => void; children: ReactNod
 function Skip({ onSkip }: { onSkip: () => void }) {
   return (
     <button type="button" onClick={onSkip} className="rounded-lg px-2 py-1.5 text-[13px] font-semibold underline-offset-4 hover:underline focus-visible:outline-2" style={{ color: COLOURS.leafSoft }}>
-      Skip for now
+      Skip
     </button>
   );
 }

@@ -76,9 +76,9 @@ export function FlameTiles({ tree, focusPath, onFocusChange, onPoint, priorities
     <section aria-labelledby="tree-title" className="flex flex-col gap-4">
       <div className="flex flex-wrap items-baseline gap-3">
         <h2 id="tree-title" className="text-[22px] font-extrabold tracking-[-0.02em]">
-          What you play, by result{' '}
+          Your openings, by result{' '}
           <span className="ml-2 text-[14px] font-medium tracking-normal" style={{ color: COLOURS.leafSoft }}>
-            last 12 months
+            12 months
           </span>
         </h2>
         <nav aria-label="Zoom path" className="flex flex-wrap items-center gap-1.5 text-[13px] font-medium">

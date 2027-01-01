@@ -94,7 +94,7 @@ function Menu({ replay, nav }: { replay?: ReplayDay; nav: boolean }) {
             {/* Le tableau des ouvertures ne tient pas dans un téléphone. */}
             {!deleting && wide && nav && (
               <Link to={pathOf('openings')} onClick={() => setOpen(false)} className="px-4 py-3 font-semibold focus-visible:outline-2">
-                All your openings by result →
+                All openings →
               </Link>
             )}
             {/* Le jour suivant se voit sur la page : le menu se referme pour la laisser voir. */}
@@ -139,7 +139,7 @@ function Account({ onDelete }: { onDelete: () => void }) {
 function DeleteAccount({ failed, onCancel }: { failed: boolean; onCancel: () => void }) {
   const user = useAuthStore((state) => state.user);
   const [typed, setTyped] = useState('');
-  const [error, setError] = useState(failed ? 'Lichess did not confirm it with this account: nothing was deleted.' : '');
+  const [error, setError] = useState(failed ? 'Not confirmed on Lichess: nothing deleted.' : '');
   const [sending, setSending] = useState(false);
   if (!user) return null;
   const viaLichess = user.oauthProvider === 'lichess';
@@ -152,13 +152,13 @@ function DeleteAccount({ failed, onCancel }: { failed: boolean; onCancel: () => 
       window.location.assign(redirect ?? '/v2/home?deleted=1');
     } catch (err) {
       setSending(false);
-      setError(getApiErrorStatus(err) === 400 ? 'That is not your username.' : 'The deletion did not go through: nothing was deleted.');
+      setError(getApiErrorStatus(err) === 400 ? 'Not your username.' : 'Failed: nothing deleted.');
     }
   };
   return (
     <form onSubmit={submit} className="flex flex-col gap-3 px-4 py-3" style={{ color: COLOURS.leafSoft }}>
       <strong className="text-[16px]" style={{ color: COLOURS.leaf }}>Delete your account?</strong>
-      <p>Your imported games and your repertoire are erased for good.{viaLichess && ' Lichess asks you to confirm.'}</p>
+      <p>Games and repertoire erased for good.</p>
       <label className="flex flex-col gap-1 font-semibold">
         Type {user.username} to confirm
         <input value={typed} onChange={(event) => setTyped(event.target.value)} autoComplete="off" autoCapitalize="none" spellCheck={false} className="rounded-lg border px-2 py-1.5 font-normal" style={{ borderColor: COLOURS.sand, color: COLOURS.leaf }} />

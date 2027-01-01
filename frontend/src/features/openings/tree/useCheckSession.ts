@@ -97,7 +97,7 @@ export function useCheckSession({
     const again = deviations.find((candidate) => candidate.games.some((checked) => watch.ids.has(checked.id)));
     if (!again) return;
     const ply = again.path.length + 1;
-    show({ text: `${watch.text} · that game leaves the repertoire again at ${figurineMove(again.played, ply)}: still to settle`, undo: watch.undo });
+    show({ text: `${watch.text} · off again at ${figurineMove(again.played, ply)}: to settle`, undo: watch.undo });
     setSession((active) => active && { ...active, returned: (active.returned ?? 0) + 1 });
   }, [deviations, show]);
 
@@ -129,14 +129,14 @@ export function useCheckSession({
   };
   const skip = (step: SessionStep) => {
     mark(step.key, 'skipped');
-    show({ text: 'Skipped for this session', undo: () => mark(step.key, null) });
+    show({ text: 'Skipped', undo: () => mark(step.key, null) });
   };
   const actions: StepActions = {
     onAdd: (step) => {
       const played = figurineMove(step.played, step.path.length + 1);
       const addition = habitAddition(step.side, day, step.games[0].check.position, step.played);
       pin([[...step.path, step.played].join(' ')]);
-      settle(step, addition, `${played} added to your repertoire`);
+      settle(step, addition, `${played} added`);
     },
     onBuild: (step) => build({ origin: originOf(step.games[0], true), stepKey: step.key }),
     onPrepare: (step) => build({ origin: originOf(step.games[0], false), stepKey: step.key }),

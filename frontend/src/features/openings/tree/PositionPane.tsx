@@ -212,7 +212,7 @@ export function SettleCard({ steps, facts, actions, onSkip, rank, recall }: { st
       )}
       {prioritised && (
         <p className="border-t pt-2.5 text-[13px]" style={{ borderColor: COLOURS.sand, color: COLOURS.leafSoft }}>
-          <strong style={{ color: COLOURS.leaf }}>Also weak opening {rank}:</strong> you score {here ? Math.round(scoreRate(here) * 100) : '—'}% here, {Math.round(average * 100)}% on average.
+          <strong style={{ color: COLOURS.leaf }}>Also weak opening {rank}</strong> · {here ? Math.round(scoreRate(here) * 100) : '—'}% · avg {Math.round(average * 100)}%
         </p>
       )}
     </section>
@@ -280,7 +280,7 @@ export function GapCard({ gap, onPrepare }: { gap: GapShown; onPrepare: () => vo
         )}
       </span>
       <p className="text-[15px] leading-snug">
-        <strong>1 game in {Math.max(1, Math.round(1 / gap.reach))}</strong> at your level ({gap.level}) reaches this position, and your repertoire has no move here.
+        <strong>1 in {Math.max(1, Math.round(1 / gap.reach))} games</strong> · {gap.level} · no answer
       </p>
       <Action onClick={onPrepare} tone="light">
         Prepare my move
@@ -296,9 +296,9 @@ export function OffRepertoire({ path, node, facts, onExtend, onJump }: { path: r
   return (
     <section aria-label="Off your repertoire" className="flex flex-col gap-2.5 rounded-2xl px-4 py-3.5 text-[14px]" style={{ background: COLOURS.paper }}>
       <p className="leading-snug">
-        <strong style={{ color: COLOURS.terracotta }}>Off your repertoire</strong> since {left}.{' '}
+        <strong style={{ color: COLOURS.terracotta }}>Off repertoire</strong> since {left} ·{' '}
         <span style={{ color: COLOURS.leafSoft }}>
-          {here ? `${here.games} ${here.games === 1 ? 'game' : 'games'} here in 12 months, you score ${Math.round(scoreRate(here) * 100)}%.` : 'Not reached in your last 12 months.'}
+          {here ? `${here.games} ${here.games === 1 ? 'game' : 'games'} · ${Math.round(scoreRate(here) * 100)}%` : 'not in 12 months'}
         </span>
       </p>
       {leftByPlayer && usual ? (
@@ -336,13 +336,9 @@ export function StoppedCard({ stopped, ply }: { stopped: StoppedActions; ply: nu
         const mine = figurineMove(move.san, ply);
         return (
           <div key={move.san} className="flex flex-col gap-2.5">
-            <p className="text-[16px] leading-snug">
-              You no longer play <strong>{mine}</strong>
-            </p>
-            <div className="flex flex-col gap-1.5">
-              <span className="text-[13px]" style={{ color: COLOURS.leafSoft }}>
-                Your last {move.playedInstead.length} games here
-              </span>
+            <div className="flex flex-wrap items-center gap-2">
+              <s className="text-[17px] font-bold">{mine}</s>
+              <span aria-hidden="true">→</span>
               <ul aria-label={`Your last ${move.playedInstead.length} games here`} className="flex flex-wrap gap-1.5">
                 {move.playedInstead.map((san, index) => (
                   <li key={index} className="rounded-full px-2.5 py-0.5 text-[15px] font-bold" style={{ background: COLOURS.sand }}>
@@ -351,9 +347,6 @@ export function StoppedCard({ stopped, ply }: { stopped: StoppedActions; ply: nu
                 ))}
               </ul>
             </div>
-            <p className="text-[13px]" style={{ color: COLOURS.leafSoft }}>
-              Out of your review until you decide.
-            </p>
             <span className="flex gap-2">
               <Action onClick={() => stopped.onRemove(move)} tone="primary">
                 Remove {mine}
@@ -382,7 +375,7 @@ export function PractiseLink({ href, back }: PractiseFrom) {
 /** Discret : on retire rarement, et l'annulation suit dans le toast. */
 export function RemoveMove({ path, onRemove }: { path: readonly string[]; onRemove: () => void }) {
   return (
-    <button type="button" onClick={onRemove} title="I no longer play it: remove it and what follows" className="self-start rounded px-1 py-1 text-[13px] font-semibold underline-offset-4 hover:underline focus-visible:outline-2" style={{ color: COLOURS.leafSoft }}>
+    <button type="button" onClick={onRemove} title="Remove it and what follows" className="self-start rounded px-1 py-1 text-[13px] font-semibold underline-offset-4 hover:underline focus-visible:outline-2" style={{ color: COLOURS.leafSoft }}>
       Remove {figurineMove(path[path.length - 1], path.length)}
     </button>
   );
@@ -398,7 +391,7 @@ function Repertoire({ side, node, inRepertoire, ply, counted, onMove }: { side: 
   return (
     <div className="flex flex-col gap-1 px-1 text-[14px]">
       <span className="text-[12px] font-semibold" style={{ color: COLOURS.leafSoft }}>
-        {mine ? 'Your move' : 'Your prepared replies'}
+        {mine ? 'Your move' : 'Prepared replies'}
         {node.games > 0 && !counted && ` · ${node.games} ${node.games === 1 ? 'game' : 'games'} in 12 months`}
       </span>
       {moves.length ? (
@@ -415,7 +408,7 @@ function Repertoire({ side, node, inRepertoire, ply, counted, onMove }: { side: 
           )}
         </span>
       ) : (
-        <span style={{ color: COLOURS.leafSoft }}>{mine ? 'Your repertoire stops here.' : 'No reply prepared yet.'}</span>
+        <span style={{ color: COLOURS.leafSoft }}>{mine ? 'Repertoire stops here' : 'No reply prepared'}</span>
       )}
     </div>
   );
@@ -430,15 +423,15 @@ function PriorityVerdict({ priority, average, leak }: { priority: Priority; aver
           {Math.round(priority.score * 100)}%
         </strong>
         <span className="flex flex-col text-[13px] leading-snug">
-          <span>your score after {figurineMove(priority.path[ply - 2], ply - 1)}</span>
+          <span>after {figurineMove(priority.path[ply - 2], ply - 1)}</span>
           <span style={{ opacity: 0.75 }}>
-            average {Math.round(average * 100)}% · {priority.games} games
+            avg {Math.round(average * 100)}% · {priority.games} games
           </span>
         </span>
       </span>
       {leak && (
         <span className="text-[14px] leading-snug">
-          Worst reply <strong>{figurineMove(leak.san!, ply)}</strong>: {Math.round(scoreRate(leak) * 100)}% in {leak.games} games
+          Worst reply <strong>{figurineMove(leak.san!, ply)}</strong> · {Math.round(scoreRate(leak) * 100)}% · {leak.games} games
         </span>
       )}
     </>
@@ -505,7 +498,7 @@ function Step({ step, ply, here, actions, onSkip }: { step: SessionStep; ply: nu
           </span>
           <span className="flex flex-wrap items-center justify-between gap-x-3">
             <button type="button" onClick={() => actions.onBuild(step)} className="rounded-lg py-1.5 text-[13px] font-semibold underline-offset-4 hover:underline focus-visible:outline-2" style={{ color: COLOURS.leafSoft }}>
-              Add it and prepare what follows →
+              Add and continue →
             </button>
             {onSkip && <Skip onSkip={onSkip} />}
           </span>
@@ -533,8 +526,7 @@ function RecallPrompt({ games, onReveal, onSkip }: { games: number; onReveal: ()
   return (
     <div className="flex flex-col gap-2.5">
       <p className="text-[15px] leading-snug">
-        <strong>Your move here?</strong> You left your repertoire here in {games} {games === 1 ? 'game' : 'games'}: play the move you prepared on
-        the board.
+        <strong>Your move here?</strong> · missed in {games} {games === 1 ? 'game' : 'games'}
       </p>
       <span className="flex flex-wrap items-center justify-between gap-x-3">
         <span className="w-40">
@@ -550,7 +542,10 @@ function RecallResult({ san, verdict, ply }: { san: string; verdict: RecallVerdi
   const move = figurineMove(san, ply);
   return (
     <p role="status" className="text-[15px] font-semibold leading-snug" style={{ color: verdict === 'right' ? REPERTOIRE : COLOURS.terracotta }}>
-      {verdict === 'right' ? `✓ ${move}: you found your move.` : verdict === 'again' ? `${move} again: not your repertoire move.` : `${move} is not your repertoire move.`}
+      <span aria-hidden="true">{verdict === 'right' ? '✓' : '✗'} </span>
+      <span className="sr-only">{verdict === 'right' ? 'Right: ' : 'Wrong: '}</span>
+      {move}
+      {verdict === 'again' && ' again'}
     </p>
   );
 }
@@ -558,7 +553,7 @@ function RecallResult({ san, verdict, ply }: { san: string; verdict: RecallVerdi
 function Skip({ onSkip }: { onSkip: () => void }) {
   return (
     <button type="button" onClick={onSkip} className="rounded-lg px-2 py-1.5 text-[13px] font-semibold underline-offset-4 hover:underline focus-visible:outline-2" style={{ color: COLOURS.leafSoft }}>
-      Skip for now
+      Skip
     </button>
   );
 }
@@ -574,10 +569,10 @@ function Fact({ move, node, cp, repertoire = false }: { move: string; node: Open
       <td className="py-1 pr-2 text-right tabular-nums" style={{ color: COLOURS.leafSoft }}>
         {node ? `${node.games} ${node.games === 1 ? 'game' : 'games'}` : 'not played'}
       </td>
-      <td className="w-14 py-1 pr-2 text-right font-bold tabular-nums" style={{ opacity: thin ? 0.45 : 1 }} title={thin ? `Fewer than ${MIN_GAMES_TO_COMPARE} games: too few to compare` : 'Your score'}>
+      <td className="w-14 py-1 pr-2 text-right font-bold tabular-nums" style={{ opacity: thin ? 0.45 : 1 }} title={thin ? `Under ${MIN_GAMES_TO_COMPARE} games: too few` : 'Your score'}>
         {node ? `${Math.round(scoreRate(node) * 100)}%` : '—'}
       </td>
-      <td className="w-14 py-1 text-right font-bold tabular-nums" title="Engine, for you, after this move">
+      <td className="w-14 py-1 text-right font-bold tabular-nums" title="Engine: + is good for you">
         {cp === undefined ? '—' : formatCp(cp)}
       </td>
     </tr>

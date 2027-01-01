@@ -10,7 +10,8 @@ import { formatPercent } from '../flame/format';
 import { formatDay } from '../replay/formatDay';
 import { LichessLink } from '../workshop/LichessLink';
 import { useV2Path } from '../workshop/routes';
-import { COLOURS, ENGINE, raised } from '../workshop/theme';
+import { EngineMove, Swing, ThreatMove } from '../workshop/Swing';
+import { COLOURS, raised } from '../workshop/theme';
 import { arrowsAt, betterMove, threat } from './browse';
 import { DoneButton } from './DoneButton';
 import { mistakeHref } from './links';
@@ -54,6 +55,7 @@ export function LostGamePreview({ lost, done, onDone, onClose }: PreviewProps) {
   const best = useMemo(() => betterMove(lost), [lost]);
   const answer = useMemo(() => threat(lost), [lost]);
   const ply = turn.ply + 1;
+  const showThreat = () => go(turn.ply + 1);
   const control = formatControl(game);
   const nameAt = (index: number) => `${index === 0 ? 'Start' : figurineMove(game.moves[index - 1], index)} · ${formatPercent(chances[index])}`;
   return (
@@ -78,42 +80,25 @@ export function LostGamePreview({ lost, done, onDone, onClose }: PreviewProps) {
             </button>
           </h3>
           <p className="text-[14px]" style={{ color: COLOURS.leafSoft }}>
-            {REASONS[reason].title} · you were {game.side === 'w' ? 'White' : 'Black'} · {game.score === 0 ? 'lost' : 'drawn'}
+            {REASONS[reason].title} · {game.side === 'w' ? 'White' : 'Black'} · {game.score === 0 ? 'lost' : 'drawn'}
           </p>
         </div>
-        <p className="text-[16px] leading-snug">
-          {turn.stillHeld ? (
-            <>
-              Your position still held (<strong>{formatPercent(turn.after)}</strong>) when the game ended, after <strong>{figurineMove(played, ply)}</strong>.
-            </>
-          ) : (
-            <>
-              You played <strong style={{ color: COLOURS.terracotta }}>{figurineMove(played, ply)}</strong>: your chances went from <strong>{formatPercent(turn.before)}</strong> to{' '}
-              <strong>{formatPercent(turn.after)}</strong>, and never came back.
-            </>
-          )}
-          {best && (
-            <>
-              {' '}
-              The engine plays <strong style={{ color: ENGINE }}>{figurineMove(best, ply)}</strong>.
-            </>
-          )}
-          {answer && (
-            <>
-              {' '}
-              After your move, {game.side === 'w' ? 'Black' : 'White'} has{' '}
-              <button type="button" onClick={() => go(turn.ply + 1)} className="rounded font-bold underline underline-offset-4 focus-visible:outline-2" style={{ color: ENGINE }}>
-                {figurineMove(answer, ply + 1)}
-              </button>
-              .
-            </>
-          )}
-        </p>
+        {turn.stillHeld ? (
+          <p className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-[17px] font-bold">
+            <span>
+              {figurineMove(played, ply)} · still {formatPercent(turn.after)} at the end
+            </span>
+            {best && <EngineMove san={best} ply={ply} />}
+            {answer && <ThreatMove san={answer} ply={ply + 1} onShow={showThreat} />}
+          </p>
+        ) : (
+          <Swing ply={ply} played={played} before={turn.before} after={turn.after} best={best} threat={answer} onThreat={showThreat} />
+        )}
         <Chances chances={chances} turned={turn.ply} turnedLabel={turn.stillHeld ? 'Your last move' : 'Where it turned'} at={at} name={nameAt(at)} onGo={go} />
         <span className="flex flex-wrap items-center gap-x-3 gap-y-2">
           {reason === 'opening' && (
             <Link to={mistakeHref(lost, tree)} className="grid min-h-11 place-items-center rounded-full px-5 text-[15px] font-bold focus-visible:outline-2" style={raised(true)}>
-              Work on it in Repertoire
+              Open in Repertoire
             </Link>
           )}
           <DoneButton done={done} onChange={onDone} />
@@ -193,7 +178,7 @@ function Chances({ chances, turned, turnedLabel, at, name, onGo }: ChancesProps)
         <input type="range" min={0} max={last} value={at} onChange={(event) => onGo(Number(event.target.value))} aria-label="Move of the game" aria-valuetext={name} className="pointer-events-none absolute inset-0 m-0 h-full w-full opacity-0" />
       </div>
       <figcaption className="flex flex-wrap items-baseline justify-between gap-x-3 text-[13px]" style={{ color: COLOURS.leafSoft }}>
-        Your winning chances. Click the curve, or ← → to browse.
+        Winning chances · ← →
         <button type="button" onClick={() => onGo(turned)} aria-disabled={at === turned} className="rounded font-semibold underline underline-offset-4 focus-visible:outline-2 aria-disabled:opacity-35" style={{ color: COLOURS.terracotta }}>
           {turnedLabel}
         </button>

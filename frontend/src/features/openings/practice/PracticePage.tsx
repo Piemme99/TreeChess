@@ -131,14 +131,11 @@ export function PracticePage() {
                 {game.stuck ? (
                   <Notice>
                     {signIn ? (
-                      <>
-                        The replies of your level come from Lichess:{' '}
-                        <a href={lichessSignInUrl()} className="underline underline-offset-2">
-                          sign in with Lichess
-                        </a>
-                      </>
+                      <a href={lichessSignInUrl()} className="underline underline-offset-2">
+                        Sign in with Lichess to play
+                      </a>
                     ) : (
-                      'The Lichess explorer does not answer'
+                      'Lichess not answering'
                     )}
                     <span className="ml-auto flex gap-2">
                       {!signIn && <Secondary onClick={() => setGame({ ...game, stuck: false })}>Retry</Secondary>}
@@ -163,9 +160,9 @@ export function PracticePage() {
 }
 
 const ENDS: Record<PracticeEnd, string> = {
-  rare: 'Ended where fewer than 100 games at your level go on',
-  'move-15': 'Ended at move 15',
-  over: 'The game is over on the board',
+  rare: 'Too rare at your level',
+  'move-15': 'Move 15 reached',
+  over: 'Game over',
   stopped: 'You ended the game',
 };
 
@@ -247,7 +244,7 @@ function PracticeReview({ side, path, from, end, repertoire, habits, day, onAdd,
     if (step.kind === 'past') return `${played}, past your prep`;
     // La qualité du coup, c'est l'analyse plus bas qui la dit, face au coup du moteur : une seconde marque, jugée
     // face au répertoire, la contredirait.
-    return verdict === 'judging' ? `You played ${played}: the engine is judging it…` : verdict ? `You played ${played}, not ${figurineMove(step.planned[0], step.ply + 1)}` : `New move ${played}, instead of ${figurineMove(step.planned[0], step.ply + 1)}`;
+    return verdict === 'judging' ? `You played ${played}…` : verdict ? `You played ${played}, not ${figurineMove(step.planned[0], step.ply + 1)}` : `New move ${played}, instead of ${figurineMove(step.planned[0], step.ply + 1)}`;
   })();
 
   const toTop = () => window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -266,9 +263,9 @@ function PracticeReview({ side, path, from, end, repertoire, habits, day, onAdd,
   };
   const addition = (moves: AddedMove[]): Addition => ({ side, addedAt: day, moves });
   const actions: SettleActions | null = step && {
-    add: () => settle(`${figurineMove(step.played, step.ply + 1)} added to your repertoire`, habitAddition(side, day, step.position, step.played)),
+    add: () => settle(`${figurineMove(step.played, step.ply + 1)} added`, habitAddition(side, day, step.position, step.played)),
     // Un écart posé par l'arbre n'est pas un oubli : il ne revient pas en révision.
-    keep: () => settle(`Kept ${step.planned.map((san) => figurineMove(san, step.ply + 1)).join(' · ')}${lapseOf(step, from) ? ' · back in your review' : ''}`),
+    keep: () => settle(`Kept ${step.planned.map((san) => figurineMove(san, step.ply + 1)).join(' · ')}${lapseOf(step, from) ? ' · ↻ review' : ''}`),
     leave: () => settle(step.kind === 'uncovered' ? `${figurineMove(step.played, step.ply + 1)} left unprepared` : 'Repertoire unchanged'),
     build: () => {
       setBuilding(originFor(step, path, side));
@@ -282,7 +279,7 @@ function PracticeReview({ side, path, from, end, repertoire, habits, day, onAdd,
         origin={building}
         games={habits.filter((game) => game.side === side)}
         repertoire={repertoire}
-        onAccept={(moves) => settle(`${moves.length} ${moves.length === 1 ? 'move' : 'moves'} added to your repertoire`, addition(moves))}
+        onAccept={(moves) => settle(`${moves.length} ${moves.length === 1 ? 'move' : 'moves'} added`, addition(moves))}
         onCancel={() => {
           setBuilding(null);
           toTop();
@@ -397,7 +394,7 @@ function Settle({ step, verdict, settled, actions }: { step: PracticeStep; verdi
             )}
           </span>
           <button type="button" onClick={actions.build} className="self-start rounded-lg py-1.5 text-[13px] font-semibold underline-offset-4 hover:underline focus-visible:outline-2" style={{ color: COLOURS.leafSoft }}>
-            Add it and prepare what follows →
+            Add and continue →
           </button>
         </>
       )}
@@ -438,7 +435,7 @@ function Analysis({ side, path, from, fens, evaluations, verdicts, blind, onShow
   const final = evaluations.get(fens[path.length]);
   const forPlayer = (cp: number) => (side === 'w' ? cp : -cp);
   const headline = (() => {
-    if (verdicts.size < own) return blind ? `The engine could judge ${verdicts.size} of your ${own} moves` : `The engine is checking your moves… ${verdicts.size} of ${own}`;
+    if (verdicts.size < own) return blind ? `Engine: ${verdicts.size} of ${own} moves` : `Engine at work… ${verdicts.size}/${own}`;
     const yours = own > 1 ? `Your ${own} moves` : 'Your move';
     return `${yours}: ${counts.length ? counts.join(', ') : 'no mistake'}`;
   })();

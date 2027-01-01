@@ -84,7 +84,6 @@ function Home({ onForget, syncing, synced, syncError }: { onForget: () => void; 
   const due = review.due.w + review.due.b;
   const session = sessionPositions(due);
   const positions = `${session} ${session === 1 ? 'position' : 'positions'}`;
-  const repertoireKnown = `${formatPercent(review.known)} of your repertoire known`;
   const workedOf = (priority: { side: Side; path: readonly string[] }) => worked.find((line) => line.side === priority.side && line.path.join(' ') === priority.path.join(' '));
 
   const focus = homeFocus({ weakPoints: toWork.length, linesDue: due });
@@ -104,7 +103,7 @@ function Home({ onForget, syncing, synced, syncError }: { onForget: () => void; 
         <WeakOpenings open={workedOpen} onToggle={() => setWorkedOpen(!workedOpen)} label="Worked openings" summary={`${openingName(table, shownLine(treated[0]))}${treated.length > 1 ? ` +${treated.length - 1}` : ''}`} priorities={treated} table={table} href={workOn} workedOf={workedOf} lived={lived} action="Open" />
       )}
       {!gaps.unavailable && (!gaps.done || gaps.gaps.length > 0) && (
-        <Row label="Gaps" figure={gaps.done ? `${gaps.gaps.length} · biggest 1 game in ${Math.max(1, Math.round(1 / gaps.gaps[0].reach))}` : 'looking…'} to={`${tree}?task=gap`} />
+        <Row label="Gaps" figure={gaps.done ? `${gaps.gaps.length} · up to 1 in ${Math.max(1, Math.round(1 / gaps.gaps[0].reach))} games` : 'looking…'} to={`${tree}?task=gap`} />
       )}
       <PracticeRow href={(side) => `${pathOf('practice')}?side=${side}`} />
     </ul>
@@ -116,17 +115,17 @@ function Home({ onForget, syncing, synced, syncError }: { onForget: () => void; 
         Your openings
       </h2>
       {focus === 'weak' && (
-        <Hero title="Weak opening" facts="You score below your average on this line.">
+        <Hero title="Weak opening">
           <PriorityList priorities={[toWork[0]]} table={table} href={workOn} workedOf={workedOf} lived={lived} />
         </Hero>
       )}
       {focus === 'review' && (
-        <Hero title="Review" facts={`${positions}, played in lines from your repertoire. The app plays their moves; you play yours. ${repertoireKnown}.`}>
+        <Hero title="Review" facts={`${positions} · ${formatPercent(review.known)} known`}>
           <Action to={pathOf('review')}>Start</Action>
         </Hero>
       )}
       {focus === 'done' && (
-        <Hero title="Nothing to do now" facts="No weak opening proven, no review due. Play: your next games will show here.">
+        <Hero title="✓ All done" facts="Play your next games">
           <Action to={tree}>Browse your repertoire</Action>
         </Hero>
       )}
@@ -141,7 +140,7 @@ function Home({ onForget, syncing, synced, syncError }: { onForget: () => void; 
         {replayed.source.replay && <DemoBanner replay={replay} onLeave={onForget} />}
         {syncing && (
           <p role="status" className="-mb-2 px-1 text-[13px] font-semibold lg:col-span-2" style={{ color: COLOURS.leafSoft }}>
-            {synced ? `Importing your games… ${synced.toLocaleString('en-GB')} so far` : 'Looking for new games…'}
+            {synced ? `Importing… ${synced.toLocaleString('en-GB')} games` : 'Looking for new games…'}
           </p>
         )}
         {!syncing && syncError && (
@@ -150,7 +149,7 @@ function Home({ onForget, syncing, synced, syncError }: { onForget: () => void; 
           </p>
         )}
         {/* Téléphone : on ouvre l'app juste après une partie, les nouvelles parties passent devant, en une ligne. */}
-        {newGames && <NewGamesBanner games={dayGames} check={check} href={checkHref} judging={judging} reading={reading} />}
+        {newGames && <NewGamesBanner games={dayGames} toCheck={check ? waiting + errors.length : 0} href={checkHref} judging={judging} reading={reading} />}
 
         <div className="flex flex-col gap-4 lg:col-start-1">
           <PointsLostCard />
@@ -178,14 +177,16 @@ function Home({ onForget, syncing, synced, syncError }: { onForget: () => void; 
   );
 }
 
-function Hero({ title, facts, children }: { title: string; facts: ReactNode; children: ReactNode }) {
+function Hero({ title, facts, children }: { title: string; facts?: ReactNode; children: ReactNode }) {
   return (
     <motion.section initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={SPRING} className="flex flex-col gap-3 rounded-3xl p-5" style={raised(false)}>
       <span className="flex flex-col gap-1">
         <h2 className="text-[22px] font-extrabold leading-tight tracking-[-0.02em]">{title}</h2>
-        <span className="text-[14px]" style={{ color: COLOURS.leafSoft }}>
-          {facts}
-        </span>
+        {facts && (
+          <span className="text-[14px]" style={{ color: COLOURS.leafSoft }}>
+            {facts}
+          </span>
+        )}
       </span>
       {children}
     </motion.section>
@@ -223,7 +224,7 @@ function PracticeRow({ href }: { href: (side: Side) => string }) {
       <span className="flex min-w-0 flex-col">
         <span className="font-bold">Practice</span>
         <span className="text-[13px]" style={{ color: COLOURS.leafSoft }}>
-          against the moves of your level
+          vs your level
         </span>
       </span>
       <span className="ml-auto flex shrink-0 gap-1.5">
@@ -281,7 +282,7 @@ function WorkedTag({ line, adherence: { followed, games } }: { line: WorkedLine;
   return (
     <span className="text-[13px] font-semibold" style={{ color: REPERTOIRE }}>
       Worked {formatShortDay(line.since)}
-      {games ? ` · prep followed ${followed} of ${games}` : ' · no game since'}
+      {games ? ` · prep ✓ ${followed}/${games}` : ' · no game since'}
     </span>
   );
 }
@@ -323,9 +324,9 @@ function DayFacts({ games, judging, reading }: { games: readonly CheckedGame[]; 
   const results = [won && `${won} won`, drawn && `${drawn} drawn`, lost && `${lost} lost`].filter(Boolean).join(', ');
   return (
     <>
-      {results} · prep followed in {prepFollowed} of {games.length}
+      {results} · prep ✓ {prepFollowed}/{games.length}
       {/* Le bouton ne compte que les erreurs déjà trouvées : le Check attendra les autres avant son bilan. */}
-      {(judging || reading) && <span className="block">{judging ? 'The engine is judging your moves…' : 'The engine is reading your games for their decisive error…'}</span>}
+      {(judging || reading) && <span className="block">Engine at work…</span>}
     </>
   );
 }
@@ -341,12 +342,12 @@ function GameLine({ href, checked, step, error, deviation, table, worked, lived 
   const played = check.kind === 'followed' ? '' : figurineMove(check.played, check.ply + 1);
   const [label, detail] =
     check.kind === 'followed'
-      ? check.plies ? ['Prep followed', ` to move ${Math.ceil(check.plies / 2)}`] : ['No prep here', '']
+      ? check.plies ? ['Prep', ` to move ${Math.ceil(check.plies / 2)}`] : ['No prep', '']
       : check.kind === 'left'
-        ? ['You left your prep', `: ${played}${mark}, not ${figurineMove(check.planned[0], check.ply + 1)}`]
+        ? [`${played}${mark}`, ` · prep ${figurineMove(check.planned[0], check.ply + 1)}`]
         : outcome === 'no-prep'
-          ? ['No prep', ` for ${played}${step ? ', no answer yet' : ''}`]
-          : ['Prep followed', ` until ${played}${step ? ', no answer yet' : ''}`];
+          ? ['No prep', ` for ${played}`]
+          : ['Prep', ` until ${played}`];
   const result = RESULT[game.score];
   const { icon, colour } = OUTCOME[outcome];
   return (
@@ -370,7 +371,7 @@ function GameLine({ href, checked, step, error, deviation, table, worked, lived 
                 To settle
               </span>
             ) : (
-              'Back in your review'
+              '↻ Review'
             )}
           </span>
         )}
@@ -394,7 +395,7 @@ function GameLine({ href, checked, step, error, deviation, table, worked, lived 
 }
 
 /** Téléphone seulement : la ligne des nouvelles parties, son bouton vers le Check ; le PC a la carte complète. */
-function NewGamesBanner({ games, check, href, judging, reading }: { games: readonly CheckedGame[]; check: string | null; href: string; judging: boolean; reading: boolean }) {
+function NewGamesBanner({ games, toCheck, href, judging, reading }: { games: readonly CheckedGame[]; toCheck: number; href: string; judging: boolean; reading: boolean }) {
   const { won, drawn, lost } = dayTally(games);
   const results = [won && `${won} won`, drawn && `${drawn} drawn`, lost && `${lost} lost`].filter(Boolean).join(', ');
   return (
@@ -403,11 +404,11 @@ function NewGamesBanner({ games, check, href, judging, reading }: { games: reado
         <span className="text-[15px] font-bold">
           {games.length} new {games.length === 1 ? 'game' : 'games'}
         </span>
-        <span className="text-[13px] opacity-80">{judging || reading ? 'The engine is reading them…' : results}</span>
+        <span className="text-[13px] opacity-80">{judging || reading ? 'Engine at work…' : results}</span>
       </span>
-      {check && (
+      {toCheck > 0 && (
         <Link to={href} className="ml-auto shrink-0 rounded-full px-4 py-2 text-[14px] font-bold focus-visible:outline-2" style={{ background: COLOURS.kumquat, color: COLOURS.leaf }}>
-          {check.replace(/^Check /, 'Check · ')}
+          Check · {toCheck}
         </Link>
       )}
     </section>

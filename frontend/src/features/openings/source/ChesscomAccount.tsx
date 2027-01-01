@@ -32,7 +32,7 @@ export function ChesscomAccount() {
       backHome();
     } catch (err) {
       setSending(false);
-      setError(getApiErrorMessage(err) ?? 'Chess.com could not be reached. Try again in a minute.');
+      setError(getApiErrorMessage(err) ?? 'Chess.com not answering. Try again later.');
     }
   };
   const add = (event: FormEvent) => {
@@ -56,7 +56,6 @@ export function ChesscomAccount() {
           Chess.com username
           <input value={typed} onChange={(event) => setTyped(event.target.value)} autoFocus autoComplete="off" autoCapitalize="none" spellCheck={false} className="rounded-lg border px-2 py-1.5 font-normal" style={{ borderColor: COLOURS.sand, color: COLOURS.leaf }} />
         </label>
-        <p className="text-[13px]">Your blitz and rapid games there join your Lichess ones and your repertoire.</p>
         {alert}
         <span className="flex items-center gap-3">
           <button type="submit" disabled={!typed.trim() || sending} className="rounded-full px-4 py-2 font-bold disabled:opacity-40 focus-visible:outline-2" style={{ background: COLOURS.leaf, color: COLOURS.cream }}>
@@ -73,7 +72,8 @@ export function ChesscomAccount() {
     return (
       <div className="flex flex-col gap-3 px-4 py-3" style={{ color: COLOURS.leafSoft }}>
         <strong className="text-[16px]" style={{ color: COLOURS.leaf }}>Remove your Chess.com games?</strong>
-        <p>The games of {linked} leave Kumquat, with the repertoire moves that came only from them. Your Lichess games stay.</p>
+        <p>{linked}</p>
+        <p>Lichess games and their moves stay</p>
         {alert}
         <span className="flex items-center gap-3">
           <button type="button" disabled={sending} onClick={() => void send(() => api.delete('/v2/games/chesscom'))} className="rounded-full px-4 py-2 font-bold disabled:opacity-40 focus-visible:outline-2" style={{ background: COLOURS.terracotta, color: COLOURS.cream }}>

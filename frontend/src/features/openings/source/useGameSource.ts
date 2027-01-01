@@ -107,7 +107,7 @@ export function useGameSource() {
         const { data } = chesscom ? await api.put<ImportState>('/v2/games/chesscom', { username: chesscom }) : await api.post<ImportState>('/v2/games/import');
         if (isCurrent()) setState({ ...state, state: data });
       } catch (err) {
-        if (isCurrent()) setState({ ...state, state: { ...state.state, status: 'failed', imported: 0, error: getApiErrorMessage(err) ?? 'The import could not start. Try again in a minute.' } });
+        if (isCurrent()) setState({ ...state, state: { ...state.state, status: 'failed', imported: 0, error: getApiErrorMessage(err) ?? 'Import failed. Try again later.' } });
       }
     },
     [state, isCurrent],

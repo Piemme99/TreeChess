@@ -1,11 +1,12 @@
 import type { Reason } from '../domain/lossReason';
+import type { IconName } from '../workshop/Icon';
 
-/** Ce que dit chaque case. */
-export const REASONS: Record<Reason, { title: string; text: string }> = {
-  opening: { title: 'Opening mistake', text: 'A weak move in the first 12, no blunder' },
-  hanging: { title: 'Piece given away', text: 'They could take it at once' },
-  tactic: { title: 'Missed their threat', text: 'Material or the game lost within three moves' },
-  mate: { title: 'Mate allowed', text: 'They had a forced mate' },
-  clock: { title: 'Short on time', text: 'Under a tenth of your clock left' },
-  other: { title: 'Other', text: 'The position slipped away' },
+/** Ce que dit chaque case : un picto et un nom, qui suffisent ; le détail au survol précise. */
+export const REASONS: Record<Reason, { title: string; detail: string; icon?: IconName }> = {
+  opening: { title: 'Opening mistake', detail: 'Weak move in the first 12', icon: 'book' },
+  hanging: { title: 'Piece given away', detail: 'They could take it at once', icon: 'pawn' },
+  tactic: { title: 'Missed their threat', detail: 'Piece or game lost soon after', icon: 'bolt' },
+  mate: { title: 'Mate allowed', detail: 'They had a forced mate', icon: 'mate' },
+  clock: { title: 'Short on time', detail: 'Under 10% of your clock left', icon: 'clock' },
+  other: { title: 'Other', detail: 'The position slipped away' },
 };

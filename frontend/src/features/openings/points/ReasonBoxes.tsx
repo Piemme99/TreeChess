@@ -2,6 +2,7 @@ import type { Addressed } from '../domain/addressed';
 import { formatControl } from '../domain/fullGame';
 import { reasonBoxes, type LostGame } from '../domain/lostGames';
 import { formatShortDay } from '../replay/formatDay';
+import { Icon } from '../workshop/Icon';
 import { COLOURS, tile } from '../workshop/theme';
 import { REASONS } from './reasons';
 
@@ -31,15 +32,12 @@ export function ReasonBoxes({ lost, loading, addressed, shown, onShow }: BoxesPr
           .filter(({ reason }) => reason !== 'other')
           .map(({ reason, games }) => (
             <section key={reason} className="flex flex-col gap-3 rounded-2xl p-3.5" style={tile(COLOURS.paper)}>
-              <div>
-                <h3 className="flex items-baseline justify-between gap-2 text-[15px] font-extrabold leading-tight">
-                  {REASONS[reason].title}
-                  <span className="text-[22px] leading-none tabular-nums">{loading ? '' : games.length}</span>
-                </h3>
-                <p className="mt-1 text-[13px] leading-snug" style={{ color: COLOURS.leafSoft }}>
-                  {REASONS[reason].text}
-                </p>
-              </div>
+              <h3 title={REASONS[reason].detail} className="flex flex-wrap items-center gap-2 text-[15px] font-extrabold leading-tight">
+                {REASONS[reason].icon && <Icon name={REASONS[reason].icon} colour={COLOURS.leafSoft} />}
+                {/* Au téléphone, deux cases par rangée : le titre prend sa ligne sous le picto et le nombre. */}
+                <span className="max-sm:order-last max-sm:basis-full">{REASONS[reason].title}</span>
+                <span className="ml-auto min-h-[1em] text-[22px] leading-none tabular-nums">{loading ? '' : games.length}</span>
+              </h3>
               <div className="flex flex-wrap gap-1.5">
                 {games.map((one) => dot(one))}
               </div>
@@ -59,10 +57,10 @@ export function ReasonBoxes({ lost, loading, addressed, shown, onShow }: BoxesPr
       )}
       <p className="flex flex-wrap gap-x-5 gap-y-1 px-1 text-[13px]" style={{ color: COLOURS.leafSoft }}>
         <span className="flex items-center gap-1.5">
-          <span aria-hidden="true" className="size-3 rounded-full" style={{ background: COLOURS.terracotta }} /> you had a winning position
+          <span aria-hidden="true" className="size-3 rounded-full" style={{ background: COLOURS.terracotta }} /> was winning
         </span>
         <span className="flex items-center gap-1.5">
-          <span aria-hidden="true" className="size-3 rounded-full" style={{ background: COLOURS.apricot }} /> you did not
+          <span aria-hidden="true" className="size-3 rounded-full" style={{ background: COLOURS.apricot }} /> was not
         </span>
         <span className="flex items-center gap-1.5">
           <span aria-hidden="true" className="font-extrabold" style={{ color: COLOURS.leaf }}>
@@ -70,7 +68,7 @@ export function ReasonBoxes({ lost, loading, addressed, shown, onShow }: BoxesPr
           </span>
           done
         </span>
-        <span>One dot is one game: click it to see where it turned.</span>
+        <span>1 dot = 1 game</span>
       </p>
     </div>
   );

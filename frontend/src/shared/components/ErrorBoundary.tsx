@@ -30,8 +30,7 @@ export class ErrorBoundary extends Component<Props, State> {
       return (
         <div className="flex items-center justify-center min-h-screen bg-bg p-4">
           <div className="bg-bg-card rounded-2xl shadow-xl shadow-primary/5 border border-primary/10 p-8 w-full max-w-[400px] text-center">
-            <h1 className="text-2xl font-bold font-display mb-2">Something went wrong</h1>
-            <p className="text-text-muted mb-6">An unexpected error occurred. Please reload the page.</p>
+            <h1 className="text-2xl font-bold font-display mb-6">Something went wrong</h1>
             <Button variant="primary" onClick={() => window.location.reload()}>
               Reload page
             </Button>

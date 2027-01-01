@@ -106,7 +106,7 @@ function MoveTable({ side, node, onSelect, onExtend }: { side: Side; node: MapNo
                 <span className="flex w-14 shrink-0 items-center justify-end gap-1">
                   {below.priority !== undefined && <Target />}
                   {below.settle > 0 && (
-                    <span className="grid h-5 min-w-5 place-items-center rounded-full px-1 text-[11px] font-extrabold text-white" style={{ background: COLOURS.terracotta }} title="Games to settle, on this move or further down">
+                    <span className="grid h-5 min-w-5 place-items-center rounded-full px-1 text-[11px] font-extrabold text-white" style={{ background: COLOURS.terracotta }} title="To settle, here or further">
                       {below.settle}
                     </span>
                   )}
@@ -117,7 +117,7 @@ function MoveTable({ side, node, onSelect, onExtend }: { side: Side; node: MapNo
         })}
         {children.length === 0 && (
           <li className="px-4 pb-3 text-[14px]" style={{ color: COLOURS.leafSoft }}>
-            {mine ? 'Your repertoire stops here.' : 'No reply prepared yet.'}
+            {mine ? 'Repertoire stops here' : 'No reply prepared'}
           </li>
         )}
       </ul>
@@ -131,8 +131,8 @@ function MoveTable({ side, node, onSelect, onExtend }: { side: Side; node: MapNo
 /** Une priorité sur ce coup ou plus loin : une cible, comme la carte « Priority » qui l'explique. */
 function Target() {
   return (
-    <svg viewBox="0 0 20 20" className="size-[18px]" aria-label="Weak opening on this move or further down" role="img">
-      <title>Weak opening on this move or further down</title>
+    <svg viewBox="0 0 20 20" className="size-[18px]" aria-label="Weak opening, here or further" role="img">
+      <title>Weak opening, here or further</title>
       <circle cx="10" cy="10" r="8" fill="none" stroke={COLOURS.leaf} strokeWidth="2" />
       <circle cx="10" cy="10" r="4" fill="none" stroke={COLOURS.leaf} strokeWidth="2" />
       <circle cx="10" cy="10" r="1.3" fill={COLOURS.leaf} />

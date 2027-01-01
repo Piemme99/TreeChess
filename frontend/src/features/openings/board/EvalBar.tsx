@@ -35,7 +35,7 @@ export function EvalBar({ evaluation, flipped, blind }: EvalBarProps) {
     <div
       role="img"
       aria-label={reading ? `Engine: ${reading.ahead === 'w' ? 'White' : 'Black'} ${reading.label}` : blind ? 'Engine: no evaluation' : 'Engine: looking'}
-      title={reading ? undefined : blind ? 'No evaluation for this position' : 'The engine is looking…'}
+      title={reading ? undefined : blind ? 'No evaluation' : 'Engine at work…'}
       className="w-[22px] shrink-0 rounded-[10px] p-[3px] sm:w-7 sm:rounded-[12px] sm:p-1"
       style={{ background: BOARD.frame, boxShadow: '0 18px 40px -12px oklch(0.3 0.06 150 / 0.45), inset 0 1px 0 oklch(1 0 0 / 0.2)' }}
     >
