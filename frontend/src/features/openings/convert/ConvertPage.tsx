@@ -53,7 +53,7 @@ export function ConvertPage() {
 
   return (
     <MotionConfig reducedMotion="user">
-      <div className="min-h-screen pb-16" style={{ fontFamily: FONT_FAMILY, background: COLOURS.cream, color: COLOURS.leaf }}>
+      <div className="min-h-screen pb-16 lg:pb-8" style={{ fontFamily: FONT_FAMILY, background: COLOURS.cream, color: COLOURS.leaf }}>
         <TaskBar title="Convert your wins" progress={slip ? `${index + 1} of ${positions.length}` : session ? 'done' : undefined} />
         <main className={TASK_MAIN}>
           {session === null && (

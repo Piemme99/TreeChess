@@ -1,6 +1,6 @@
 import { MotionConfig } from 'framer-motion';
 import { useCallback, useMemo, useState } from 'react';
-import { useLocation, useSearchParams, type SetURLSearchParams } from 'react-router';
+import { useLocation, useNavigate, useSearchParams, type SetURLSearchParams } from 'react-router';
 import { BuildSession } from '../checks/BuildSession';
 import { DecisiveErrorStep } from '../checks/DecisiveErrorStep';
 import { CAUSES } from '../checks/errorSteps';
@@ -21,7 +21,7 @@ import { useReplayedSession } from '../session/useReplayedSession';
 import { useExplorerLevel } from '../source/useExplorerLevel';
 import { BottomBar } from '../workshop/BottomBar';
 import { PageHeader } from '../workshop/PageHeader';
-import { useV2Path } from '../workshop/routes';
+import { useV2Path, useWayBack } from '../workshop/routes';
 import { SideSwitch } from '../workshop/SideSwitch';
 import { storedSide } from '../workshop/storedSide';
 import { TaskBar } from '../workshop/Task';
@@ -63,6 +63,8 @@ export function TreePage() {
   const [params, setSearch] = useSearchParams();
   // Passer à la faiblesse ou au trou suivant change l'adresse, pas l'endroit où ✕ ramène.
   const { state: origin } = useLocation();
+  const navigate = useNavigate();
+  const wayBack = useWayBack();
   const setParams: SetURLSearchParams = (next, options) => setSearch(next, { ...options, state: origin });
   const asked = useMemo(
     () => ({ side: params.get('side') === 'b' ? 'b' : params.get('side') === 'w' ? 'w' : storedSide(), line: params.get('line')?.split(' ').filter(Boolean) ?? [] }) as { side: Side; line: string[] },
@@ -85,7 +87,7 @@ export function TreePage() {
   const [pinned, setPinned] = useState<readonly string[]>([]);
   const pin = useCallback((lines: readonly string[]) => setPinned((current) => [...current, ...lines]), []);
 
-  const { maps, recent, priorities } = useRepertoireMaps(known, replay.day, repertoires, steps, source.start, worked);
+  const { maps, recent, priorities, toDo } = useRepertoireMaps(known, replay.day, repertoires, steps, source.start, worked);
   const walk = useTreeWalk(maps, asked);
   const { side, root, path, node } = walk;
   const { building, buildPath, build, follow, showLines, habits, shownPreview } = useBuilding({ walk, known, day: replay.day, toTop, scrollUp });
@@ -95,7 +97,7 @@ export function TreePage() {
   const dayKeys = useMemo(() => (replay.index ? replayed.lived.filter(({ game }) => game.playedAt === replay.day).map(({ key }) => key) : []), [replayed.lived, replay.index, replay.day]);
   const errors = useErrorSession(task === 'check' && check.over, dayKeys);
   const errorStep = task === 'check' && check.over ? errors.current : undefined;
-  const weak = useWeakTask({ active: task === 'weak', priorities, asked, walk, setParams, toTop });
+  const weak = useWeakTask({ active: task === 'weak', priorities, toDo, asked, walk, setParams, toTop });
   const scan = useGaps(repertoires, task === 'gap');
   const gapTask = useGapTask({ active: task === 'gap', scan, asked, walk, setParams, toTop });
   const { opponents } = useExplorerLevel();
@@ -194,6 +196,7 @@ export function TreePage() {
     // Dans la tâche, la barre dit déjà « 2 of 5 ».
     priorityCount: task === 'weak' ? undefined : priorities.length,
     onNextPriority: weak.onLine ? weak.next : undefined,
+    onDonePriority: weak.onLine && weak.last ? () => void navigate(wayBack.to) : undefined,
     onExtend: () => build({ origin: originAt(side, node.path, path) }),
     stopped: stoppedActions,
     onRemove,
@@ -242,7 +245,7 @@ export function TreePage() {
   ) : check.over ? (
     <CheckSummary started={session !== null} settled={check.settled} skipped={check.skipped} returned={session?.returned ?? 0} left={steps.length} errors={errors} />
   ) : weak.prepared !== null ? (
-    <PreparedSummary moves={weak.prepared.moves} line={weak.prepared.line} onNext={weak.next} />
+    <PreparedSummary moves={weak.prepared.moves} line={weak.prepared.line} onNext={weak.afterPrepared} />
   ) : gapTask.prepared !== null ? (
     <GapSummary moves={gapTask.prepared.moves} line={gapTask.prepared.line} onNext={gapTask.afterPrepared} />
   ) : task === 'gap' && !gapTask.gap ? (

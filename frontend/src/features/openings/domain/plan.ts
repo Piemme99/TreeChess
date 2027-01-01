@@ -45,7 +45,7 @@ export interface WeekCounts {
   checked: number;
   /** Positions de conversion répondues depuis lundi. */
   converted: number;
-  /** Une séance de révision faite depuis lundi. */
+  /** Une séance de révision menée au bout depuis lundi. */
   reviewed: boolean;
   /** La ligne du focus travaillée depuis lundi, pour une ouverture. */
   worked: boolean;
@@ -120,14 +120,15 @@ export interface WeekSources {
   games: readonly { game: FullGame; positions?: readonly Evaluation[] }[];
   causes: Readonly<Record<string, unknown>>;
   convert: ReviewState;
-  review: readonly ReviewState[];
+  /** Le jour de la dernière séance de révision menée au bout. */
+  reviewFinished?: string;
   /** `last` : le dernier jour où la ligne a été travaillée, quand ce n'est pas le premier. */
   worked: readonly { side: Side; path: readonly string[]; since: string; last?: string }[];
 }
 
 /**
  * La semaine depuis lundi (`week`) : une partie est relue quand sa cause est nommée, ou quand son analyse ne lui trouve
- * pas d'erreur décisive ; la révision compte dès une position révisée ; l'ouverture du focus, dès sa ligne travaillée.
+ * pas d'erreur décisive ; la révision compte une fois une séance menée au bout ; l'ouverture du focus, dès sa ligne travaillée.
  */
 export function weekCounts(focus: string, week: string, sources: WeekSources): WeekCounts {
   const played = sources.games.filter(({ game }) => game.playedAt.slice(0, 10) >= week);
@@ -138,7 +139,7 @@ export function weekCounts(focus: string, week: string, sources: WeekSources): W
     games: played.length,
     checked,
     converted: [...sources.convert.values()].filter(since).length,
-    reviewed: sources.review.some((state) => [...state.values()].some(since)),
+    reviewed: sources.reviewFinished !== undefined && sources.reviewFinished >= week,
     worked: sources.worked.some((line) => line.side === side && line.path.join(' ') === path && (line.last ?? line.since) >= week),
   };
 }

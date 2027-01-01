@@ -113,17 +113,27 @@ describe('weekCounts', () => {
         ['x', { box: 1, due: '2026-12-22', reviewedAt: '2026-12-21' }],
         ['y', { box: 1, due: '2026-12-20', reviewedAt: '2026-12-19' }],
       ]),
-      review: [new Map(), new Map([['p', { box: 1, due: '2026-12-23', reviewedAt: '2026-12-22' }]])],
+      reviewFinished: '2026-12-22',
       worked: [],
     });
     expect(counts).toEqual({ games: 3, checked: 2, converted: 1, reviewed: true, worked: false });
   });
 });
 
+describe('weekCounts, review session', () => {
+  const reviewed = (reviewFinished?: string) => weekCounts('won-lost', '2026-12-21', { games: [], causes: {}, convert: new Map(), reviewFinished, worked: [] }).reviewed;
+
+  it('a review session left before its end, or finished last week, does not tick the week', () => {
+    expect(reviewed()).toBe(false);
+    expect(reviewed('2026-12-20')).toBe(false);
+    expect(reviewed('2026-12-21')).toBe(true);
+  });
+});
+
 describe('weekCounts, worked line', () => {
   it('counts a weak opening worked again this week, though it was first worked long ago', () => {
     const counts = weekCounts('opening:b:d4 d5', '2026-12-21', {
-      games: [], causes: {}, convert: new Map(), review: [],
+      games: [], causes: {}, convert: new Map(),
       worked: [{ side: 'b', path: ['d4', 'd5'], since: '2026-10-01', last: '2026-12-22' }],
     });
     expect(counts.worked).toBe(true);
