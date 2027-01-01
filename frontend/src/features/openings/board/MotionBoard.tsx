@@ -55,7 +55,8 @@ export function MotionBoard({ path, flipped, squareStyle, pieceStyle, className 
   const ordered = useMemo(() => [...pieces].sort((a, b) => (a.id < b.id ? -1 : 1)), [pieces]);
 
   return (
-    <div className={`relative aspect-square w-full ${className ?? ''}`}>
+    // `isolate` : la pièce qui bouge passe au-dessus des autres, jamais au-dessus des flèches.
+    <div className={`relative isolate aspect-square w-full ${className ?? ''}`}>
       {squares}
       {shown.leaving && (
         <div key={`leaving ${shown.step}`} aria-hidden="true" className="board-leave absolute inset-0">

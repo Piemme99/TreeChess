@@ -175,7 +175,13 @@ function Chances({ chances, turned, turnedLabel, at, name, onGo }: ChancesProps)
   return (
     <figure className="flex flex-col gap-1">
       {/* Au doigt, seul un toucher compte : faire défiler la page en passant sur la courbe ne change pas de coup. */}
-      <div onClick={point} onPointerMove={(event) => event.pointerType === 'mouse' && event.buttons === 1 && point(event)} className="relative cursor-pointer select-none rounded-lg focus-within:outline-2">
+      <div
+        // Un lecteur d'écran « clique » le curseur lui-même, sans position : ce clic-là ne compte pas.
+        onClick={(event) => !(event.target instanceof HTMLInputElement) && point(event)}
+        onPointerDown={(event) => event.pointerType === 'mouse' && event.currentTarget.setPointerCapture(event.pointerId)}
+        onPointerMove={(event) => event.pointerType === 'mouse' && event.buttons === 1 && point(event)}
+        className="relative cursor-pointer select-none rounded-lg focus-within:outline-2"
+      >
         <svg viewBox="0 0 400 120" className="w-full" aria-hidden="true">
           <rect width="400" height="120" rx="8" fill={COLOURS.cream} />
           <line x1="0" x2="400" y1={y(0.5)} y2={y(0.5)} stroke={COLOURS.sand} strokeWidth="1.5" />
