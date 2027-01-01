@@ -208,7 +208,7 @@ Walking the tree shows what building did: the moves of the Lichess explorer (up 
 games and the evaluation bar, on every position, in or off the repertoire (`tree/useExploration.ts`); nothing of it while
 the player looks for a move in Check. The engine's move is a third arrow colour on the tree, orange as everywhere; at
 three arrows it replaces the least played repertoire move, never the costly one. In a task the decision comes above the
-moves, otherwise the moves come first. → follows the line one stepped back from, then the most played move. The phone
+moves, otherwise the moves come first, then "Extend from here" and "Practise from here", then the decision. → follows the line one stepped back from, then the most played move. The phone
 keeps its screen: board, line, repertoire moves.
 
 ## Path by use (PMG, 2026-11-16)
@@ -336,7 +336,7 @@ game still being analysed makes no step; the summary says it ("1 game is still b
 ### Screen 4 — Weak opening (use 1)
 
 The tree with `?task=weak&side=…&line=…`: the card (the score in large, the average and the games in small, "Prepare
-after…", "Next →"; trimmed on 2026-11-29, PMG found it too wordy).
+after…", "Next →", and "Done" on the last one, back to where the task was opened; trimmed on 2026-11-29, PMG found it too wordy).
 When one opponent reply loses clearly more than the line (`leakOf`), the task opens after it, the player to move, with
 that reply as a terracotta arrow; the weak opening is named after that position, on Home too (`shownLine`).
 Accepting the preparation ends on "2 moves added · Next weak opening / Back to Home" and marks the line

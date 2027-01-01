@@ -181,7 +181,7 @@ export function ReviewPage() {
 
   return (
     <MotionConfig reducedMotion="user">
-      <div className="min-h-screen pb-16" style={{ fontFamily: FONT_FAMILY, background: COLOURS.cream, color: COLOURS.leaf }}>
+      <div className="min-h-screen pb-16 lg:pb-8" style={{ fontFamily: FONT_FAMILY, background: COLOURS.cream, color: COLOURS.leaf }}>
         <TaskBar title="Review" progress={sessionOver ? 'done' : line ? `${Math.min(results.due.size, planned)} of ${planned} positions · as ${line.side === 'w' ? 'White' : 'Black'}` : undefined} />
         <main className={TASK_MAIN}>
           {opened && !line && !sessionOver && (

@@ -77,6 +77,8 @@ export interface PositionPaneProps {
   /** En séance, « Skip » remet la position à plus tard. */
   onSkip?: () => void;
   onNextPriority?: () => void;
+  /** Sur la dernière ouverture faible de la tâche : la finir. */
+  onDonePriority?: () => void;
   /** Construire depuis la position de l'échiquier, dans ou hors du répertoire. */
   onExtend: () => void;
   /** Retirer du répertoire le coup du joueur qui a mené ici, et sa suite. */
@@ -128,10 +130,21 @@ export function PositionPane(props: PositionPaneProps & { games: readonly Played
     <>
       {settling && <SettleCard steps={steps} facts={facts} actions={actions} onSkip={onSkip} rank={props.priorityRank ?? node.priority} recall={props.recall} />}
       {prioritised && !settling && (
-        <PriorityCard priority={priority!} rank={props.priorityRank ?? node.priority!} total={props.priorityCount} facts={facts} waiting={steps.length} onLead={onLead} onNextPriority={onNextPriority} onPrepareFollows={onPrepareFollows} />
+        <PriorityCard priority={priority!} rank={props.priorityRank ?? node.priority!} total={props.priorityCount} facts={facts} waiting={steps.length} onLead={onLead} onNextPriority={onNextPriority} onDone={props.onDonePriority} onPrepareFollows={onPrepareFollows} />
       )}
       {props.stopped && props.stopped.moves.length > 0 && !asking && <StoppedCard stopped={props.stopped} ply={node.path.length + 1} />}
       {props.gap && <GapCard gap={props.gap} onPrepare={onExtend} />}
+    </>
+  );
+
+  // En se promenant, ces boutons passent avant les cartes : une décision en attente les poussait sous le bord du volet.
+  const onward = (
+    <>
+      {!props.gap && !inRepertoire && <OffRepertoire path={path} node={node} facts={facts} onExtend={onExtend} onJump={onJump} />}
+      <div className="flex gap-2 *:flex-1 empty:hidden">
+        {!props.gap && inRepertoire && !(prioritised && !settling && onPrepareFollows) && !asking && <Action onClick={onExtend}>Extend from here</Action>}
+        {props.practise && <PractiseLink {...props.practise} />}
+      </div>
     </>
   );
 
@@ -154,14 +167,10 @@ export function PositionPane(props: PositionPaneProps & { games: readonly Played
               <CandidateTable builder={position} candidates={candidates} onPoint={(san) => setPointedAt(san ? { fen: position.fen, san } : null)} compact planned={planned} />
             </div>
           )}
+          {!props.task && onward}
           {!props.task && cards}
           {!asking && !props.gap && <Repertoire side={side} node={node} inRepertoire={inRepertoire} ply={ply} counted={prioritised && !settling && node.games === priority?.games} onMove={onMove} />}
-          {props.gap ? null : !inRepertoire ? (
-            <OffRepertoire path={path} node={node} facts={facts} onExtend={onExtend} onJump={onJump} />
-          ) : (
-            !(prioritised && !settling && onPrepareFollows) && !asking && <Action onClick={onExtend}>Extend from here</Action>
-          )}
-          {props.practise && <PractiseLink {...props.practise} />}
+          {props.task && onward}
           {onRemove && <RemoveMove path={path} onRemove={onRemove} />}
           {!asking && (
             <p className="px-1 text-[12px]" style={{ color: COLOURS.leafSoft }}>
@@ -206,7 +215,7 @@ export function SettleCard({ steps, facts, actions, onSkip, rank, recall }: { st
   );
 }
 
-export function PriorityCard({ priority, rank, total, facts, waiting, onLead, onNextPriority, onPrepareFollows }: {
+export function PriorityCard({ priority, rank, total, facts, waiting, onLead, onNextPriority, onDone, onPrepareFollows }: {
   priority: Priority;
   rank: number;
   total?: number;
@@ -215,6 +224,7 @@ export function PriorityCard({ priority, rank, total, facts, waiting, onLead, on
   waiting: number;
   onLead: (lead: 'settle' | 'priority') => void;
   onNextPriority?: () => void;
+  onDone?: () => void;
   onPrepareFollows?: (line: readonly string[]) => void;
 }) {
   const { average, leak } = facts;
@@ -228,6 +238,11 @@ export function PriorityCard({ priority, rank, total, facts, waiting, onLead, on
         {onNextPriority && (
           <button type="button" onClick={onNextPriority} className="-my-1 rounded-lg px-1 py-1 text-[13px] font-semibold underline-offset-4 hover:underline focus-visible:outline-2">
             Next →
+          </button>
+        )}
+        {onDone && (
+          <button type="button" onClick={onDone} className="-my-1 rounded-lg px-1 py-1 text-[13px] font-semibold underline-offset-4 hover:underline focus-visible:outline-2">
+            Done
           </button>
         )}
       </span>

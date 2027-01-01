@@ -18,7 +18,7 @@ import { PageHeader } from '../workshop/PageHeader';
 import { COLOURS, FONT_FAMILY, raised, REPERTOIRE, SPRING, tile, ZOOM } from '../workshop/theme';
 import { Toast } from '../workshop/Toast';
 import { useToast } from '../workshop/useToast';
-import { dayTally, openingOutcome, type OpeningOutcome } from './dayGames';
+import { dayTally, openingOutcome, preparedPart, type OpeningOutcome } from './dayGames';
 import type { ErrorStep } from '../checks/errorSteps';
 import { useOpenErrors } from '../checks/useErrorSession';
 import { checkLabel, homeFocus, newGamesWait } from './hero';
@@ -155,7 +155,7 @@ function Home({ onForget, syncing, synced, syncError }: { onForget: () => void; 
                 {check && <Action to={checkHref}>{check}</Action>}
                 <ul className="flex flex-col">
                   {dayGames.map((checked) => (
-                    <GameLine key={checked.id} checked={checked} step={stepOf(checked)} error={errorOf(checked)} deviation={deviationOf(checked)} table={table} worked={worked} lived={lived} />
+                    <GameLine key={checked.id} href={`${tree}?side=${checked.game.side}&line=${encodeURIComponent(preparedPart(checked).join(' '))}`} checked={checked} step={stepOf(checked)} error={errorOf(checked)} deviation={deviationOf(checked)} table={table} worked={worked} lived={lived} />
                   ))}
                 </ul>
               </Hero>
@@ -321,7 +321,7 @@ function DayFacts({ games, judging, reading }: { games: readonly CheckedGame[]; 
   );
 }
 
-function GameLine({ checked, step, error, deviation, table, worked, lived }: { checked: CheckedGame; step?: SessionStep; error?: ErrorStep; deviation?: SessionStep; table: OpeningTable | null; worked: readonly WorkedLine[]; lived: readonly CheckedGame[] }) {
+function GameLine({ href, checked, step, error, deviation, table, worked, lived }: { href: string; checked: CheckedGame; step?: SessionStep; error?: ErrorStep; deviation?: SessionStep; table: OpeningTable | null; worked: readonly WorkedLine[]; lived: readonly CheckedGame[] }) {
   const { game, check } = checked;
   const reached = check.kind === 'followed' ? check.plies : check.ply + 1;
   const name = openingName(table, game.moves.slice(0, Math.max(reached, 2)));
@@ -341,12 +341,15 @@ function GameLine({ checked, step, error, deviation, table, worked, lived }: { c
   const result = RESULT[game.score];
   const { icon, colour } = OUTCOME[outcome];
   return (
-    <li className="flex items-start gap-2.5 py-3" style={{ borderTop: `1px solid ${COLOURS.sand}` }}>
+    <li className="group relative flex items-start gap-2.5 py-3" style={{ borderTop: `1px solid ${COLOURS.sand}` }}>
       <span aria-hidden="true" className="w-4 shrink-0 text-center text-[16px] font-extrabold leading-snug" style={{ color: colour }}>
         {icon}
       </span>
       <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-        <span className="text-[15px] font-bold leading-snug">{name}</span>
+        {/* Toute la ligne ouvre l'arbre là où la partie a quitté la préparation. */}
+        <Link to={href} className="self-start rounded text-[15px] font-bold leading-snug underline-offset-4 after:absolute after:inset-0 group-hover:underline focus-visible:outline-2">
+          {name}
+        </Link>
         <span className="text-[14px] leading-snug">
           <span className="font-semibold" style={{ color: colour }}>{label}</span>
           {detail}

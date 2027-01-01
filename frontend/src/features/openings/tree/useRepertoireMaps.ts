@@ -36,6 +36,6 @@ export function useRepertoireMaps(
       w: buildRepertoireMap(repertoires.w, recent.w, { toSettle: toSettle.w, priorities, createdAt, freshSince: daysBefore(day, FRESH_DAYS) }),
       b: buildRepertoireMap(repertoires.b, recent.b, { toSettle: toSettle.b, priorities, createdAt, freshSince: daysBefore(day, FRESH_DAYS) }),
     };
-    return { maps, recent, priorities };
+    return { maps, recent, priorities, toDo: toWork.length };
   }, [known, day, repertoires, steps, createdAt, worked]);
 }

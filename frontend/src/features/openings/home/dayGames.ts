@@ -13,6 +13,10 @@ export function openingOutcome(check: GameCheck): OpeningOutcome {
   return check.plies ? 'followed' : 'no-prep';
 }
 
+/** La ligne de la partie jusqu'à sa sortie du répertoire : là où l'arbre l'ouvre. */
+export const preparedPart = ({ game, check }: { game: Pick<PlayedGame, 'moves'>; check: GameCheck }): readonly string[] =>
+  game.moves.slice(0, check.kind === 'followed' ? check.plies : check.ply);
+
 export interface DayTally {
   won: number;
   drawn: number;
