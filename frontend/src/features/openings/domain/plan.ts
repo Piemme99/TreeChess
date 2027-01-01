@@ -99,19 +99,26 @@ export function checkpoint(baseline: number, since: readonly AnalysedGame[]): Ch
 /**
  * Le plan en cours, ou celui qui commence aujourd'hui. Une habitude tient jusqu'à son point d'étape franchi, même si
  * elle passe un moment sous le seuil d'un point faible. Une ouverture tient tant qu'elle est faible, et au moins la
- * semaine où elle a commencé : travaillée, elle quitte les points faibles, et le plan passe au suivant le lundi. Alors
+ * semaine où elle a commencé et celle où sa ligne est travaillée : elle quitte alors les points faibles, et le plan passe
+ * au suivant le lundi. Alors
  * le point faible n°1 du moment devient le focus. Son départ : le chiffre du point d'étape franchi s'il garde le même
  * focus (les 200 parties retardent sur les dernières), sinon son chiffre du moment.
  */
-export function currentPlan(stored: PlanStart | null, weakPoints: readonly WeakPoint[], reached: Checkpoint | null, today: string): PlanStart | null {
+export function currentPlan(stored: PlanStart | null, weakPoints: readonly WeakPoint[], reached: Checkpoint | null, today: string, worked: WeekSources['worked'] = []): PlanStart | null {
   const [first] = weakPoints;
   const stillWeak = stored !== null && weakPoints.some((weakPoint) => focusOf(weakPoint) === stored.focus);
-  if (stored && !reached?.passed && (stored.focus === 'won-lost' || stillWeak || stored.since >= weekStart(today))) return stored;
+  if (stored && !reached?.passed && (stored.focus === 'won-lost' || stillWeak || stored.since >= weekStart(today) || workedSince(stored.focus, weekStart(today), worked))) return stored;
   if (!first) return null;
   const focus = focusOf(first);
   if (first.kind !== 'habit') return { focus, since: today };
   const baseline = reached?.passed && reached.share !== null && stored?.focus === focus ? reached.share : first.habit.player;
   return { focus, since: today, baseline };
+}
+
+/** La ligne d'une ouverture, focus du plan, travaillée depuis le jour `week`. */
+function workedSince(focus: string, week: string, worked: WeekSources['worked']): boolean {
+  const [, side, path] = focus.split(':');
+  return worked.some((line) => line.side === side && line.path.join(' ') === path && (line.last ?? line.since) >= week);
 }
 
 /** Ce qu'il faut pour compter la semaine, lu dans les décisions du joueur. */
@@ -122,7 +129,7 @@ export interface WeekSources {
   convert: ReviewState;
   /** Le jour de la dernière séance de révision menée au bout. */
   reviewFinished?: string;
-  /** `last` : le dernier jour où la ligne a été travaillée, quand ce n'est pas le premier. */
+  /** `last` : le jour du dernier travail, quand ce n'est pas `since`, le dernier jour joué avant le premier. */
   worked: readonly { side: Side; path: readonly string[]; since: string; last?: string }[];
 }
 
@@ -134,13 +141,12 @@ export function weekCounts(focus: string, week: string, sources: WeekSources): W
   const played = sources.games.filter(({ game }) => game.playedAt.slice(0, 10) >= week);
   const checked = played.filter(({ game, positions }) => game.key in sources.causes || (positions !== undefined && !decisiveError(game, positions))).length;
   const since = (card: { reviewedAt: string }) => card.reviewedAt >= week;
-  const [, side, path] = focus.split(':');
   return {
     games: played.length,
     checked,
     converted: [...sources.convert.values()].filter(since).length,
     reviewed: sources.reviewFinished !== undefined && sources.reviewFinished >= week,
-    worked: sources.worked.some((line) => line.side === side && line.path.join(' ') === path && (line.last ?? line.since) >= week),
+    worked: workedSince(focus, week, sources.worked),
   };
 }
 

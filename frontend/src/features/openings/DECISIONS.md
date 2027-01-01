@@ -282,7 +282,7 @@ board and the full list.
   serious games since the plan started hold 10 won positions; missed, the card says "Now 38 %: not there yet" and the
   plan goes on. Passed, the next plan starts on weak point #1 again, from the new figure. A habit stays the focus until
   its checkpoint, even if it drops under the weak-point bar for a while; a weak opening stays while weak and at least the
-  week it started (worked, it leaves the weak points and the plan moves on on Monday). Stored under `plan`. A weak opening
+  week it started and the week its line is worked (worked, it leaves the weak points and the plan moves on on Monday). Stored under `plan`. A weak opening
   as focus has no checkpoint yet (its score moves too slowly). No weak point proven: "Review" → **"Start"** if due,
   else "Nothing to do now" → "Browse your repertoire".
 - **Rows** (on PC, under the plan when there are new games, two per row from 1280 px; otherwise the right column): "To settle", "No longer played", "Review · 15 positions", "Worked openings", "Gaps",

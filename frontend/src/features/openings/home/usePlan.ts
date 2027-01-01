@@ -29,7 +29,7 @@ export function usePlan({ weakPoints, loaded, slips }: { weakPoints: readonly We
   const since = (day: string): AnalysedGame[] => analysed.filter(({ game }) => game.playedAt.slice(0, 10) >= day);
   const reached = stored?.baseline !== undefined ? checkpoint(stored.baseline, since(stored.since)) : null;
   // Tant que les analyses ne sont pas lues, l'habitude n'est pas encore un point faible : le plan gardé tient.
-  const plan = loaded ? currentPlan(stored, weakPoints, reached, today) : stored;
+  const plan = loaded ? currentPlan(stored, weakPoints, reached, today, worked) : stored;
   const changed = JSON.stringify(plan) !== JSON.stringify(stored);
   const week = weekStart(today);
   const counts = plan && weekCounts(plan.focus, week, { games: played, causes, convert, reviewFinished, worked });

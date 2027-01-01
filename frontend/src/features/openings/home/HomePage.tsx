@@ -284,7 +284,7 @@ function PriorityList({ priorities, table, href, workedOf, lived, action = 'Work
 function WorkedTag({ line, adherence: { followed, games } }: { line: WorkedLine; adherence: Adherence }) {
   return (
     <span className="text-[13px] font-semibold" style={{ color: REPERTOIRE }}>
-      Worked {formatShortDay(line.since)}
+      Worked {formatShortDay(line.last ?? line.since)}
       {games ? ` · prep followed ${followed} of ${games}` : ' · no game since'}
     </span>
   );

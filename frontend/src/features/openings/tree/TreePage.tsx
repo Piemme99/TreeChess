@@ -132,9 +132,17 @@ export function TreePage() {
     if (filled) gapTask.prepare(moves.length, lines[0] ?? []);
     pin(lines.map((line) => line.join(' ')));
     const text = `${moves.length} ${moves.length === 1 ? 'move' : 'moves'} added to your repertoire`;
+    // Dans la tâche, le bilan remplace la carte : annuler y revient.
+    const inTask = (worked !== undefined && task === 'weak') || filled;
+    const undoWork = () => {
+      unwork?.();
+      // Retour à la carte de la faiblesse ou du trou : la ligne retirée n'a plus rien à montrer.
+      if (inTask && task === 'weak') weak.goTo(weak.rank);
+      if (filled) gapTask.goTo(gapTask.rank);
+    };
     const step = building.stepKey ? check.live.get(building.stepKey) : undefined;
     if (step) {
-      check.settle(step, addition, text);
+      check.settle(step, addition, text, undoWork);
       return;
     }
     add(addition);
@@ -143,16 +151,11 @@ export function TreePage() {
     const line0 = lines[0];
     const landing = line0 && findByPosition(maps[building.origin.side], positionKey(replayLine(line0).fens[line0.length]));
     const transposed = landing && landing.key !== line0.join(' ') ? landing : undefined;
-    // Dans la tâche, le bilan remplace la carte : annuler y revient.
-    const inTask = (worked !== undefined && task === 'weak') || filled;
     show({
       text: transposed && !inTask ? `${text} · same position as ${figurineLine(transposed.path)}: shown there, linked from here` : text,
       undo: () => {
         remove(addition);
-        unwork?.();
-        // Retour à la carte de la faiblesse ou du trou : la ligne retirée n'a plus rien à montrer.
-        if (inTask && task === 'weak') weak.goTo(weak.rank);
-        if (filled) gapTask.goTo(gapTask.rank);
+        undoWork();
       },
     });
     // La ligne ajoutée se voit tout de suite, même trop fine pour l'arrivée.

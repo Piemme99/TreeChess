@@ -87,6 +87,13 @@ describe('currentPlan', () => {
     expect(currentPlan(stored, [opening], null, '2027-01-18')).toBe(stored);
   });
 
+  it('a plan started weeks ago stays the week its line is worked, so that the work counts', () => {
+    const line = { focus: 'opening:b:d4 d5 Nc3', since: '2026-12-01' };
+    const worked = [{ side: 'b' as const, path: ['d4', 'd5', 'Nc3'], since: '2026-11-20', last: '2026-12-24' }];
+    expect(currentPlan(line, [habit(0.22)], null, '2026-12-27', worked)).toBe(line);
+    expect(currentPlan(line, [habit(0.22)], null, '2026-12-28', worked)?.focus).toBe('won-lost');
+  });
+
   it('keeps a weak opening the week it was worked, then moves to the next weak point on Monday', () => {
     const line = { focus: 'opening:b:d4 d5 Nc3', since: '2026-12-21' };
     expect(currentPlan(line, [habit(0.22)], null, '2026-12-27')).toBe(line);
