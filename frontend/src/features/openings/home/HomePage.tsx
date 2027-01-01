@@ -22,9 +22,8 @@ import { dayTally, openingOutcome, preparedPart, type OpeningOutcome } from './d
 import type { ErrorStep } from '../checks/errorSteps';
 import { useOpenErrors } from '../checks/useErrorSession';
 import { checkLabel, homeFocus, newGamesWait } from './hero';
-import { convertToday } from '../domain/convert';
-import { PlanCard } from './PlanCard';
-import { focusFigures, openingName, planCopy } from './focusCopy';
+import { openingName } from './openingName';
+import { PointsLostCard } from '../points/PointsLostCard';
 import { useTraining } from './useTraining';
 import { DemoBanner } from './DemoBanner';
 import { ImportScreen, LoadFailedScreen, SignInScreen } from './ImportScreen';
@@ -54,7 +53,7 @@ export function HomePage() {
 }
 
 function Home({ onForget, syncing, synced, syncError }: { onForget: () => void; syncing: boolean; synced: number; syncError?: string }) {
-  const { pathOf, session: replayed, review, workedLines, table, toWork, treated, diagnosis, today, plan, forgetPlan, workOn } = useTraining();
+  const { pathOf, session: replayed, review, workedLines, table, toWork, treated, workOn } = useTraining();
   const { replay, lived, repertoires, stopped, steps, deviations, judging, forgetIgnored, forgetAdditions } = replayed;
   const { worked, clear: forgetWorked } = workedLines;
   const gaps = useGaps(repertoires);
@@ -68,7 +67,6 @@ function Home({ onForget, syncing, synced, syncError }: { onForget: () => void; 
     forgetAdditions();
     forgetWorked();
     review.forget();
-    forgetPlan();
     onForget();
   });
 
@@ -89,14 +87,11 @@ function Home({ onForget, syncing, synced, syncError }: { onForget: () => void; 
   const repertoireKnown = `${formatPercent(review.known)} of your repertoire known`;
   const workedOf = (priority: { side: Side; path: readonly string[] }) => worked.find((line) => line.side === priority.side && line.path.join(' ') === priority.path.join(' '));
 
-  const focus = homeFocus({ weakPoints: diagnosis.weakPoints.length, linesDue: due });
+  const focus = homeFocus({ weakPoints: toWork.length, linesDue: due });
   const newGames = newGamesWait({ gamesToSettle: openToday, errorsToSee: errors.length });
   const check = !judging && (waiting > 0 || errors.length > 0) ? checkLabel({ toSettle: waiting, errors: errors.length }) : null;
-  const [first] = diagnosis.weakPoints;
-  const focusPoint = plan ? focusFigures(plan.plan.focus, diagnosis, [...toWork, ...treated]) : null;
-  const copy = focusPoint ? planCopy(focusPoint, table, pathOf('convert'), workOn) : null;
 
-  // Sur grand écran, les nouvelles parties tiennent la colonne de droite : les portes passent sous le plan, deux par
+  // Sur grand écran, les nouvelles parties tiennent la colonne de droite : les portes passent sous les points perdus, deux par
   // rangée. Sans nouvelle partie, elles prennent la colonne de droite. Au téléphone, l'ordre est le même.
   const doors = (
     <ul className={`flex flex-col gap-2 ${newGames ? 'xl:grid xl:grid-cols-2 xl:items-start xl:[&>li:last-child:nth-child(odd)]:col-span-2' : ''}`}>
@@ -134,18 +129,10 @@ function Home({ onForget, syncing, synced, syncError }: { onForget: () => void; 
         {newGames && <NewGamesBanner games={dayGames} check={check} href={checkHref} judging={judging} reading={reading} />}
 
         <div className="flex flex-col gap-4 lg:col-start-1">
-          {plan && copy && (
-            <PlanCard
-              plan={plan}
-              copy={copy}
-              convertToday={convertToday(diagnosis.slips, plan.convert, today).positions.length}
-              review={{ due, label: positions, href: pathOf('review') }}
-              roadmap={pathOf('roadmap')}
-            />
-          )}
-          {!copy && focus === 'weak' && first.kind === 'opening' && (
-            <Hero title="Weak point #1" facts="A weak opening: you score below your average on this line.">
-              <PriorityList priorities={[first.priority]} table={table} href={workOn} workedOf={workedOf} lived={lived} />
+          <PointsLostCard />
+          {focus === 'weak' && (
+            <Hero title="Weak opening" facts="You score below your average on this line.">
+              <PriorityList priorities={[toWork[0]]} table={table} href={workOn} workedOf={workedOf} lived={lived} />
             </Hero>
           )}
           {focus === 'review' && (

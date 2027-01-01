@@ -10,21 +10,19 @@ import { encountersOf, gameAnswersOf, lapsesOf, reviewWeight } from './weights';
 import { readStored, writeStored } from '../workshop/storage';
 
 
-/** `finished` : le jour de la dernière séance menée au bout, que la semaine du plan compte. */
-type Stored = Record<Side, [string, ReviewCard][]> & { finished?: string };
-type Answers = Record<Side, ReviewState> & { finished?: string };
+type Stored = Record<Side, [string, ReviewCard][]>;
 
-const read = (): Answers | null => {
+const read = (): Record<Side, ReviewState> | null => {
   const stored = readStored('review');
   if (!stored) return null;
   const parsed = JSON.parse(stored) as Stored;
-  return { w: new Map(parsed.w), b: new Map(parsed.b), finished: parsed.finished };
+  return { w: new Map(parsed.w), b: new Map(parsed.b) };
 };
 
 /** La révision du répertoire : semée à sa création d'après les habitudes, puis tenue à jour réponse après réponse. */
 export function useReview(games: readonly PlayedGame[], repertoires: Record<Side, Repertoire>, lived: readonly CheckedGame[], today: string, start: string) {
-  const [stored, setStored] = useState<Answers>(() => read() ?? seed(games, repertoires, start));
-  useEffect(() => writeStored('review', JSON.stringify({ w: [...stored.w], b: [...stored.b], finished: stored.finished } satisfies Stored)), [stored]);
+  const [stored, setStored] = useState<Record<Side, ReviewState>>(() => read() ?? seed(games, repertoires, start));
+  useEffect(() => writeStored('review', JSON.stringify({ w: [...stored.w], b: [...stored.b] } satisfies Stored)), [stored]);
 
   const lapses = useMemo(() => lapsesOf(lived), [lived]);
   const played = useMemo(() => gameAnswersOf(lived), [lived]);
@@ -46,7 +44,6 @@ export function useReview(games: readonly PlayedGame[], repertoires: Record<Side
 
   return {
     state,
-    finished: stored.finished,
     due,
     /** La part du répertoire sue, des deux côtés ensemble. */
     known,
@@ -56,7 +53,6 @@ export function useReview(games: readonly PlayedGame[], repertoires: Record<Side
       startTransition(() =>
         setStored((current) => ({ ...current, [side]: answeredAfterGames(current[side], played[side], key, right, today) })),
       ),
-    finish: () => setStored((current) => (current.finished === today ? current : { ...current, finished: today })),
     missedInPractice: (side: Side, key: string) => setStored((current) => ({ ...current, [side]: missedInPractice(current[side], key, today) })),
     forget: () => setStored(seed(games, repertoires, start)),
   };

@@ -177,11 +177,6 @@ export function ReviewPage() {
   };
 
   const sessionOver = exhausted || sessionDone(results.due.size, planned, line?.status === 'done');
-  useEffect(() => {
-    if (sessionOver) review.finish();
-    // Une seule fois, quand la séance se termine.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [sessionOver]);
   const arrows = line?.status === 'wrong' ? line.expected.map((san) => ({ san, share: 1, kind: 'repertoire' as const })) : [];
 
   return (

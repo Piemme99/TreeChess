@@ -28,7 +28,7 @@ export function adherence(checked: readonly { game: PlayedGame; check: GameCheck
  * Une ouverture faible déjà travaillée n'est plus à faire : le score sur 12 mois mettrait des mois à le
  * dire. Elle ne revient que si les parties jouées depuis le travail la prouvent encore faible, et cède
  * d'ici là sa place parmi les `limit` à faire à la suivante. L'ordre reste celui des points à gagner,
- * le même que sur la Roadmap et dans le plan.
+ * le même que sur Home.
  */
 export function splitWorked<P extends { side: Side; path: readonly string[]; average: number }>(
   priorities: readonly P[],

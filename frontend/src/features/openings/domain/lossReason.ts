@@ -1,0 +1,58 @@
+import { Chess, type PieceSymbol } from 'chess.js';
+import type { Evaluation } from './diagnosis';
+import type { FullGame } from './fullGame';
+import type { TurningPoint } from './turningPoint';
+
+/** Pourquoi une partie non gagnée a basculé, une seule raison par partie (CONTEXT.md, « Loss reason »). */
+export type Reason = 'opening' | 'clock' | 'mate' | 'hanging' | 'tactic' | 'other';
+
+const VALUE: Record<PieceSymbol, number> = { p: 1, n: 3, b: 3, r: 5, q: 9, k: 0 };
+// Les 12 premiers coups, comme dans docs/road-to-2000-pmg.md.
+const OPENING_PLIES = 24;
+// Moins d'un dixième de la pendule : une minute en 10+0.
+const SHORT_CLOCK = 0.1;
+// Trois coups adverses : au-delà, la perte ne vient plus du coup.
+const TACTIC_PLIES = 6;
+const PIECE = 2;
+
+const balance = (chess: Chess, side: 'w' | 'b') =>
+  chess.board().flat().reduce((sum, piece) => sum + (piece ? (piece.color === side ? 1 : -1) * VALUE[piece.type] : 0), 0);
+
+/** Dans l'ordre : ouverture, pendule presque vide, mat laissé, pièce prise au coup suivant, matériel perdu en quelques coups, le reste. */
+export function lossReason(game: FullGame, positions: readonly Evaluation[], { ply, stillHeld }: TurningPoint): Reason {
+  if (!stillHeld && ply < OPENING_PLIES) return 'opening';
+  // La position tenait encore : c'est la fin de partie qui compte, pas le coup.
+  if (stillHeld && game.onTime) return 'clock';
+  const clock = stillHeld ? game.clocks?.[ply] : ply >= 2 ? game.clocks?.[ply - 2] : undefined;
+  if (clock !== undefined && game.initial && clock < game.initial * 100 * SHORT_CLOCK) return 'clock';
+  // Aucun coup n'a perdu la partie : rien d'autre à y lire.
+  if (stillHeld) return 'other';
+  const after = positions[ply + 1];
+  const sign = game.side === 'w' ? -1 : 1;
+  if (after.mate !== undefined && after.mate * sign >= 0) return 'mate';
+
+  const chess = new Chess();
+  for (const san of game.moves.slice(0, ply)) chess.move(san);
+  const start = balance(chess, game.side);
+  chess.move(game.moves[ply]);
+  if (after.best) {
+    const reply = new Chess(chess.fen());
+    const taken = reply.move({ from: after.best.slice(0, 2), to: after.best.slice(2, 4), promotion: after.best[4] });
+    if (taken.captured) {
+      // Reprise possible : la prise ne coûte que la différence.
+      const back = reply.moves({ verbose: true }).some((move) => move.to === taken.to);
+      const net = start - balance(reply, game.side) - (back ? VALUE[taken.promotion ?? taken.piece] : 0);
+      if (net >= PIECE) return 'hanging';
+    }
+  }
+  // Un échange en cours fausserait le compte : on lit deux positions de suite, après un coup de chaque camp.
+  // Une partie abandonnée sur la perte n'a pas de second coup : elle compte.
+  let previous = false;
+  for (const [index, san] of game.moves.slice(ply + 1, ply + 1 + TACTIC_PLIES).entries()) {
+    chess.move(san);
+    const down = start - balance(chess, game.side) >= PIECE;
+    if (down && (previous || ply + 2 + index === game.moves.length)) return 'tactic';
+    previous = down;
+  }
+  return 'other';
+}

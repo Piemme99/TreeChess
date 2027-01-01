@@ -29,6 +29,7 @@ read the section a code comment names (« Screen 2 — Home »), not the whole f
     up to it into the line being built.
   - `judgement.ts` — a move graded like on Lichess (?!, ?, ??) from two evaluations.
   - `diagnosis.ts` — an engine evaluation, its winning chances (Lichess formula), UCI to SAN.
+  - `turningPoint.ts`, `lossReason.ts`, `lostGames.ts` — where a game not won turned, why, and the boxes of Points lost.
   - `evalBar.ts` — the evaluation bar beside the board (Practice review, building a line): filled on the winning
     chances, the lead written without sign at the end of the side ahead, like Chess.com.
   - `preparation.ts` — the Lichess explorer stats and the source of a repertoire move.

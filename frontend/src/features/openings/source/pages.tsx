@@ -1,8 +1,7 @@
-import { ConvertPage as Convert } from '../convert/ConvertPage';
 import { OpeningsPage as Openings } from '../OpeningsPage';
+import { PointsPage as Points } from '../points/PointsPage';
 import { PracticePage as Practice } from '../practice/PracticePage';
 import { ReviewPage as Review } from '../review/ReviewPage';
-import { RoadmapPage as Roadmap } from '../roadmap/RoadmapPage';
 import { TreePage as Tree } from '../tree/TreePage';
 import { SourceGate } from './SourceContext';
 
@@ -39,18 +38,10 @@ export function OpeningsPage() {
   );
 }
 
-export function ConvertPage() {
+export function PointsPage() {
   return (
     <SourceGate>
-      <Convert />
-    </SourceGate>
-  );
-}
-
-export function RoadmapPage() {
-  return (
-    <SourceGate>
-      <Roadmap />
+      <Points />
     </SourceGate>
   );
 }
