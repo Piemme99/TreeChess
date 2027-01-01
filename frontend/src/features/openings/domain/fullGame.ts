@@ -22,6 +22,9 @@ const SERIOUS_MIN_INITIAL = 600;
 
 export const isSerious = (game: Pick<FullGame, 'initial'>) => (game.initial ?? 0) >= SERIOUS_MIN_INITIAL;
 
+/** La cadence telle qu'on la nomme : « 10+0 », « 15+10 » ; rien si la source ne la donne pas. */
+export const formatControl = ({ initial, increment }: Pick<FullGame, 'initial' | 'increment'>) => (initial ? `${initial / 60}+${increment ?? 0}` : null);
+
 // Seuils de CONTEXT.md : une gaffe perd 15 points de chances ; jouée sous 30 %, la partie était déjà perdue.
 const BLUNDER = 0.15;
 const STILL_IN_GAME = 0.3;

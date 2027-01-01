@@ -12,10 +12,10 @@ import { useNoIndex, usePageTitle, useV2Path, type V2Page } from './routes';
 import { COLOURS } from './theme';
 import { useWide } from './useWide';
 
-// Trois lieux : ce qui attend le joueur, son chemin (Roadmap), et son répertoire. Les tâches partent de Home.
+// Trois lieux : ce qui attend le joueur, où il perd ses points, et son répertoire. Les tâches partent de Home.
 const PAGES: { page: V2Page; label: string }[] = [
   { page: 'home', label: 'Home' },
-  { page: 'roadmap', label: 'Roadmap' },
+  { page: 'points', label: 'Points lost' },
   { page: 'tree', label: 'Repertoire' },
 ];
 
@@ -37,7 +37,7 @@ export function PageHeader({ replay, wide = false, nav = true }: { replay?: Repl
           <NavLink
             key={page.page}
             to={pathOf(page.page)}
-            className="rounded-full px-3 py-1.5 focus-visible:outline-2 focus-visible:outline-offset-2 max-[359px]:px-1.5 sm:px-3.5 sm:py-2"
+            className="whitespace-nowrap rounded-full px-2 py-1.5 focus-visible:outline-2 focus-visible:outline-offset-2 max-[359px]:px-1.5 sm:px-3.5 sm:py-2"
             style={({ isActive }) => (isActive ? { background: COLOURS.leaf, color: COLOURS.cream } : { color: COLOURS.leaf })}
           >
             {page.label}

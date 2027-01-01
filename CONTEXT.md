@@ -57,23 +57,20 @@ opening is one kind of [weak point](#weak-point), ranked in the same list.
 
 ### Weak point
 
-Something the player does worse than players of their level, ranked with the
-others in one list by [points to gain](#points-to-gain): a
-[weak opening](#priority), or a habit seen across the whole game (losing won
-positions, leaving pieces hanging, allowing mate threats, missing free captures,
-running short on the clock). Habits are measured with the engine against the
-player's peers (their opponents in the same games); weak openings against the
-player's own average. Only what survives sampling noise is shown.
+Something the player does worse than players of their level, measured against the
+player's own average and ranked by [points to gain](#points-to-gain). Today only a
+[weak opening](#priority) is one; what happens after the opening is shown as
+[loss reasons](#loss-reason), counted, not compared. Only what survives sampling
+noise is shown.
 
 _Avoid_: weakness, leak.
 
 ### Points to gain
 
 What a [weak point](#weak-point) costs now, in game points (a win is 1, a draw ½)
-per 100 games, so that an opening and a habit compare: for a weak opening, roughly how
+on a weak opening: roughly how
 many points the player lost on the line over the last 12 months compared to
-their average, whatever proved the line a problem; for a habit, the points the
-player would have kept doing it as often as their peers. Shown as a relative impact
+their average, whatever proved the line a problem. Shown as a relative impact
 bar only; the figure the player reads is the line's score against their average.
 
 ### Worked line
@@ -167,9 +164,22 @@ none. The player names its [cause](#cause) in the game check.
 
 In a [serious game](#serious-game) the player lost after holding a won position
 (≥ 75 % two plies in a row), their costliest move played while still winning, if
-it cost at least 15 points of winning chance. It is the position the player
-converts again in "Convert your wins": a move *keeps the win* when it is the
-engine's or leaves them at 75 % or more.
+it cost at least 15 points of winning chance. Read by the
+[decisive error](#decisive-error) only.
+
+### Turning point
+
+The player's last move in a [serious game](#serious-game) they did not win while the
+position still held: 45 % of winning chances or more (60 % in a draw, which costs
+nothing when they were never better). After it they never came back. Not always
+their costliest move.
+
+### Loss reason
+
+Why a game turned, read by Kumquat at the [turning point](#turning-point), one per game:
+*opening mistake* (first 12 moves), *short on time*, *mate allowed*, *piece given
+away*, *caught by a tactic*, or *no clear reason*. Not the [cause](#cause), which is the
+player's own word.
 
 ### Cause
 
@@ -183,25 +193,7 @@ A rapid game or slower (10+0 and 15+10 for PMG), with or without increment: the
 initial time is 10 minutes or more, so 5+5 is not one even though Lichess calls it
 rapid. Standard chess only, from either source. The
 games the player means to play well, and the only ones the
-[decisive error](#decisive-error), the [weak points](#weak-point) and the
-[weekly plan](#weekly-plan) read. Blitz is checked for its opening only.
-
-### Weekly plan
-
-What the player is asked to do this week, drawn from their top
-[weak points](#weak-point): a number of serious games, each checked, and work on
-their own decisive errors. It counts only what Kumquat sees itself; work done
-elsewhere is suggested, never ticked. A missed week is not a broken streak: the
-plan starts afresh on Monday. Its **checkpoint** comes after 15 serious games, not a
-number of weeks: the focus figure is measured again on those games, and once
-passed the next plan starts from the new figure.
-
-### Roadmap
-
-The road of [weekly plans](#weekly-plan): the plans finished, each with its
-checkpoint passed or not, the one in progress, the next
-[weak points](#weak-point) in order, and the weeks held (every commitment of the
-week done). It says where the week's work leads, not what to do today.
+[decisive error](#decisive-error) and the [loss reasons](#loss-reason) read. Blitz is checked for its opening only.
 
 ### Addition
 

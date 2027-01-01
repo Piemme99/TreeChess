@@ -19,8 +19,7 @@ const PAGES = [
   { name: 'tree', path: '/dev/tree' },
   { name: 'review', path: '/dev/review' },
   { name: 'practice', path: '/dev/practice?side=w' },
-  { name: 'convert', path: '/dev/convert' },
-  { name: 'roadmap', path: '/dev/roadmap' },
+  { name: 'points', path: '/dev/points' },
   { name: 'flame-graph', path: '/dev/flame-graph' },
 ];
 const WIDTHS = [

@@ -232,8 +232,8 @@ Challenged once by a fresh reviewer before the POC: Today was four doors (the ro
 competed with Today on the first day, the review quizzed moves played 2 000 times, the games card counted
 games while the session counts positions. Fixed below.
 
-**Navigation: three places, three tasks** (the Roadmap since 2026-12-20: see "Beyond the opening" §4; target path, `docs/flow/target.html`, PMG 2026-11-17). Three tabs on
-every screen: **Home** says what waits, **Roadmap** where the work leads, **Repertoire** is the tree, to browse and extend. Three tasks start from
+**Navigation: three places, three tasks** (Points lost since 2027-01-01, in place of the Roadmap; target path, `docs/flow/target.html`, PMG 2026-11-17). Three tabs on
+every screen: **Home** says what waits, **Points lost** where the points go, **Repertoire** is the tree, to browse and extend. Three tasks start from
 Home and take the whole screen: **Check**, **Weak opening**, **Review**. A task shows a dark bar (✕ back to Home,
 its name, "2 of 5") and always ends on a summary with "Back to Home". Repertoire starts no task: a position with
 something to settle shows its card in place. The demo replay lives in the header's ⋯ menu. Games is dev-only;
@@ -267,39 +267,13 @@ board and the full list.
   through a worked line says it. A serious game with a decisive error to look at is tagged "Decisive error · move
   34". The button counts what the Check will show, never the day's games (2026-12-09, `checkLabel` in `hero.ts`).
   While the engine still reads the day's serious games, the facts say so: the button counts only the errors found.
-- **Top card, "Your plan"** (`domain/plan.ts`, `home/usePlan.ts`, `home/PlanCard.tsx`, PMG 2026-12-20, rule changed:
-  the card used to show weak point #1 with its bars and the latest game lost from a won position; that game now
-  lives in the drill, Screen 2b). The week's plan on weak point #1: "Your plan · week of 14 Dec", the focus ("Convert
-  your won positions", "Sicilian as Black") and why, in one line against the player's opponents and the 2000 level.
-  One button says what to do today, in this order: "Today: convert 3 wins →" (Screen 2b), "Today: work on this line
-  →", "Today: review N positions →" if due, else "✓ Done for today". Then the week, ticked from what Kumquat sees
-  itself, Monday to Sunday (UTC): **3 serious games** played, **each checked** (a cause named, or no decisive error),
-  **9 wins converted** (no more than the slips there are: each comes back once a week at most; or the focus line
-  worked, again if it was worked long ago), **one review session** (a due position played in a game does not tick it). Phone: a list with ticks; PC: 4 tiles. A habit adds
-  its rule at the board ("At the board: once winning, …"), beside the title on PC, under the items on the phone.
-  **Checkpoint**, counted in games, not weeks: "Checkpoint · 6 of 15 serious games", "Goal: lose ≤ 36 % of won
-  positions · start 41 %" (the baseline minus 5 points, never under the 2000 level); measured only once the 15
-  serious games since the plan started hold 10 won positions; missed, the card says "Now 38 %: not there yet" and the
-  plan goes on. Passed, the next plan starts on weak point #1 again, from the new figure. A habit stays the focus until
-  its checkpoint, even if it drops under the weak-point bar for a while; a weak opening stays while weak and at least the
-  week it started (worked, it leaves the weak points and the plan moves on on Monday). Stored under `plan`. A weak opening
-  as focus has no checkpoint yet (its score moves too slowly). No weak point proven: "Review" → **"Start"** if due,
-  else "Nothing to do now" → "Browse your repertoire".
-- **Rows** (on PC, under the plan when there are new games, two per row from 1280 px; otherwise the right column): "To settle", "No longer played", "Review · 15 positions", "Worked openings", "Gaps",
+- **Top card, "Where you lose points"** (`points/PointsLostCard.tsx`, PMG 2027-01-01, rule changed: it was the
+  weekly plan): the same boxes as Points lost (Screen 2b), smaller; a dot opens its game there. Nothing when no
+  serious game lost is analysed.
+- **Under it**, the weak opening that costs the most ("Weak opening", "Work on it"); none: "Review" → **"Start"** if
+  due, else "Nothing to do now" → "Browse your repertoire".
+- **Rows** (on PC, under these cards when there are new games, two per row from 1280 px; otherwise the right column): "To settle", "No longer played", "Review · 15 positions", "Worked openings", "Gaps",
   "Practice".
-- Under the plan, "Step 2 on your roadmap · 3 weeks held →" opens the Roadmap. Your numbers and Where your points go
-  moved there (2026-12-20).
-
-**Habits measured so far** (`domain/habits.ts`), on the last 200 serious games with an analysis, against the
-player's opponents in the same games:
-
-- **Won positions lost**: a won position is ≥ 75 % winning chances (about +3) two plies in a row. A weak point when
-  the player scores less from won positions than the opponents from theirs, beyond one standard error, with at least
-  10 won positions each and 30 analysed games. Points to gain per 100 serious games: the share of games reaching one
-  × the score gap × 100; ranked against the openings per 100 games of any time control, weighted by the share of
-  serious games in the last 12 months (a player of mostly blitz loses fewer points there). On PMG's study figures that is ≈ 5, against ≈ 0.6 for his worst weak opening on the fixture
-  (points lost over the last 12 months per 100 games): the habit ranks first, as the study says.
-- **Clock left at move 30**: shown, not yet a weak point (no points-to-gain model).
 
 The analysis window (`analysisWindow`) is the last 200 serious games of the last 12 months (older games were not
 re-read in full: no clocks, cut at move 40) plus every one since the repertoire's birth, which the Check can show.
@@ -309,41 +283,30 @@ show the work, so it never takes the hero card, not even on the first day. It si
 (adherence, "Open"), and comes back to do only once the games played since the work prove it weak again (same bar
 as a priority: 10 games, below average beyond noise). Meanwhile it leaves its place among the five to do to the next
 weak opening, and the tree task lists the five to do first, then the worked ones. Each list is ranked by points to gain
-(2026-12-31, rule changed: it was worst score first, so the plan's line, first on the Roadmap, opened as "Weak opening 4").
+(2026-12-31, rule changed: it was worst score first, so the line first on Home opened as "Weak opening 4").
 
-### Screen 2b — Convert your wins (`convert/`, `domain/convert.ts`, PMG 2026-12-20)
+### Screen 2b — Points lost (`points/`, `domain/lostGames.ts`, PMG 2027-01-01)
 
-The exercise of the won-positions weak point, from the player's own games. In each serious game lost after holding a
-won position, the **slip**: the player's costliest move played while still winning (≥ 75 % two plies in a row), if it cost at least a
-blunder (15 points); a win lost little by little gives none. Three a day, the latest game first, counting those
-already done today. The board stands before the slip with "You are winning (86 %). Keep it: play your move." A move
-keeps the win when it is the engine's or leaves the position won (≥ 75 %, judged by the engine at depth 14); "Show me"
-counts as let go. Then the move played in the game (terracotta), the engine's (kumquat), the chances, and the whole
-game on Lichess. A Leitner card per game (`convert` in the player's state, the boxes of Review: 1, 7, 30 days): let go,
-it comes back tomorrow; kept the first time, a week later, so it does not push the new ones out. A phone without an
-engine cannot judge a move other than the engine's: that answer does not count. The end: "2 of 3 wins kept", "Wins converted: 5 of 27" (last answer kept the win). Rejected
-for now: playing the ending out against Stockfish in the app (twice the work, hard to judge fairly).
+**Why**: Convert your wins, the weekly plan and the Roadmap went too fast. Convert often stopped at the wrong moment
+(3 of 8 on PMG's games: he was still clearly better after the move), and nothing showed the whole of the points lost.
+First a clear picture of where they go; helping to work on it comes after. All three were removed; what players had
+saved (`convert`, `plan`, `plan-history`) stays on the server, unread.
 
-### Screen 2c — Roadmap (`roadmap/`, `domain/roadmap.ts`, PMG 2026-12-20)
-
-**The tab where the player sees themselves move forward**: Home says what to do this week, the Roadmap where it
-leads. Same blocks on phone and PC; the PC puts the curve and the numbers in the right column.
-
-- **The road to 2000**: the rating of the moment ("About 1672 on Lichess, your recent games", `playerRating`), the
-  milestones up to 2000 (every hundred above it, `milestones`), weeks held and steps done.
-- **The steps, as a line**: the plans finished (✓ checkpoint passed, or "moved on"; dates; "lost 41 % → 33 %"), the
-  plan in progress (its checkpoint bar, "This week's plan →" back to Home), then the other weak points ranked, faded,
-  with "≈ 1.2 points per 100 games" and, for an opening, "Work on it now". A finished plan is stored when it gives way
-  to the next (`closePlan`); a week is held once all its commitments are done, counted once (`holdWeek`); both under
-  `plan-history`.
-- **Won positions lost, per 25 serious games** (`wonLostCurve`): one point per full block of 25 analysed serious
-  games with at least 10 won positions, oldest first, with the 2000 level and the checkpoint goal as dashed lines.
-  Under two points, a line says the curve comes with 50 analysed serious games.
-- **Your numbers** (moved from Home): "last 200 serious games · 142 analysed", then a tile per habit measured: "Won positions lost
-  22 % · opponents 12 %", "Clock left at move 30 36 % · opponents 60 %", "Won positions lost · last 50" (`recentWonLost`, nothing under 10 won
-  positions in those 50: the trend that says the work pays); the PC adds "2000+ 14 %" where the reference
-  compares (not the clock: 10+0 only). Under 30 serious games, a line says how many are needed.
-- **Where your points go** is the steps line above: the list on Home is gone.
+- **One box per reason, one dot per game** (PMG's idea, a "diagramme varicelle"), over the last 200 serious games not
+  won. The fullest box first, "No clear reason" last. Terracotta: the player had held a won position; apricot: not.
+  Counts, not rates: no minimum of games, no comparison.
+- **Where a game turned** (`domain/turningPoint.ts`): the player's last move from a position that still held, 45 % of
+  winning chances (60 % for a draw: a draw never better costs nothing and has no dot). Not the costliest move, which
+  often left a game still held.
+- **Its reason** (`domain/lossReason.ts`), one, in this order: **opening mistake** (in the first 12 moves, PMG asked
+  for it), **short on time** (under a tenth of the clock), **mate allowed**, **piece given away** (the engine's reply
+  takes it), **caught by a tactic** (two points of material or more down within three moves of the opponent),
+  **no clear reason**.
+- **A dot opens its game** (`?game=`): the date, the time control, the board where it turned, the move played and the
+  engine's, the chances through the game, Open in Lichess.
+- Rejected: bars by phase (opening, middlegame, endgame). They say when, not what to work on, and moved from 20/11 to
+  15/16 with the definition of an endgame.
+- Known gap: the decisive error of Check keeps its own rule (the slip first), so a game can show two different moves.
 
 ### Screen 3 — Check (use 2)
 
@@ -621,12 +584,12 @@ that matters least to him. Research synthesis: `docs/road-to-2000.md`.
    ranked by **points to gain per 100 games**. Rejected: two lists (openings / the rest), which cannot be compared
    and keep the opening as the showcase. To verify on PMG's games while writing the PRD: the order of magnitude of
    a habit's points to gain against a weak opening's.
-4. **Three tabs: Home · Roadmap · Repertoire** (PMG, 2026-12-20, rule changed twice: the grill chose a third tab,
+4. *(Replaced on 2027-01-01 by Points lost, Screen 2b.)* **Three tabs: Home · Roadmap · Repertoire** (PMG, 2026-12-20, rule changed twice: the grill chose a third tab,
    Progress; then two tabs with the weak points on Home, because opening Home PMG did not know what to work on; then,
    once Home carried the weekly plan, "a Roadmap tab where we see ourselves move forward"). Home's top card is this
    week's plan on weak point #1; the Roadmap shows the steps done, the one in progress, the next ones and the curve.
    Rejected: a Games tab (a library helps less than "where am I", and each game opens from its check).
-5. **The weekly plan lives on Home** (2026-12-20, was Progress), as one row ("Week: 2/3 serious games reviewed"), the top
+5. *(Removed on 2027-01-01.)* **The weekly plan lives on Home** (2026-12-20, was Progress), as one row ("Week: 2/3 serious games reviewed"), the top
    card stays the heaviest weak point. **The plan counts only what Kumquat sees itself**: serious games imported, their checks,
    decisive errors replayed. Work done elsewhere (Lichess puzzle themes, converting against Stockfish) is a
    suggested link with no tick box. Rejected: ticking everything by hand (a declarative plan; checkpoints would
@@ -651,8 +614,7 @@ Once the games are loaded and the new ones imported, the browser reads the serio
 played since the repertoire's birth (`GET /api/v2/games/full?since=`) and their stored analyses, then analyses the
 missing ones, the latest first, and stores each (`analysis/gameAnalyses.ts`). A game is analysed once: another device
 or a later visit reads it. A device whose engine does not start analyses nothing. `decisiveError` (`domain/fullGame.ts`)
-then names the decisive error of a game not won: the slip if the player held a won position (the move Convert
-shows, so both screens agree), else the biggest blunder while still at 30 % (2026-12-20: the biggest blunder overall
+then names the decisive error of a game not won: the slip if the player held a won position, else the biggest blunder while still at 30 % (2026-12-20: the biggest blunder overall
 often fell after the win was already gone).
 
 **Setting, measured on PMG's games** (25 serious games, 1 910 positions, against the study's native Stockfish at
@@ -669,8 +631,8 @@ Lichess's cloud evaluations are not used here: one fixed setting keeps the verdi
 A walk through every flow at 320, 390, 768 and 1280 px, signed in, as a visitor and in the demo. Rules it set:
 
 - **A task goes back where it started**: ✕ and the end of a task return to Home, or to the tree's position ("Practise
-  from here") or the Roadmap ("Work on it now") when it started there (`cameFrom`, `useWayBack`).
-- **Review has "Show me"**, as Convert and Check do: the repertoire move is shown, the player plays it to go on, and the
+  from here") when it started there (`cameFrom`, `useWayBack`).
+- **Review has "Show me"**, as Check does: the repertoire move is shown, the player plays it to go on, and the
   position counts as missed. Before, the only way to see the answer was to play a wrong move.
 - **The demo says it is one**: a strip on Home with "Use my games", "Next day" and "Leave" (it was only in ⋯).
 - **No tab without games**: signed out or before the import, the tabs led back to Home; they are hidden (once the sign-in is known: the loading
@@ -682,11 +644,11 @@ A walk through every flow at 320, 390, 768 and 1280 px, signed in, as a visitor 
 ## Open in Lichess (2026-12-31)
 
 Every position the player analyses has "Open in Lichess ↗" (new tab): the tree and its tasks, building an addition, the
-review of a Practice game, Convert, the decisive error, the flame graph (`lichessAt`). It opens the game the position
+review of a Practice game, Points lost, the decisive error, the flame graph (`lichessAt`). It opens the game the position
 comes from, at that move, when the screen knows it and the position is still in it (a Chess.com game opened from Check
 stops at move 40: the games list carries 80 plies); otherwise Lichess's analysis board
 with the line, the moves after the current one included. The board is seen from the player's side. **Never while the
-player is looking for a move** (Review, the recall in Check, Convert, a Practice game under way): Lichess's engine
+player is looking for a move** (Review, the recall in Check, a Practice game under way): Lichess's engine
 would give the answer; in Review it comes once the answer is shown or the line is over.
 
 ## Later

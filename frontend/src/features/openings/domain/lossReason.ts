@@ -3,11 +3,12 @@ import type { Evaluation } from './diagnosis';
 import type { FullGame } from './fullGame';
 import type { TurningPoint } from './turningPoint';
 
-// PROTOTYPE (route /dev/points) : la raison d'une partie perdue, une seule, lue sur le coup qui l'a fait basculer.
-
-export type Reason = 'clock' | 'mate' | 'hanging' | 'tactic' | 'other';
+/** Pourquoi une partie non gagnée a basculé, une seule raison par partie (CONTEXT.md, « Loss reason »). */
+export type Reason = 'opening' | 'clock' | 'mate' | 'hanging' | 'tactic' | 'other';
 
 const VALUE: Record<PieceSymbol, number> = { p: 1, n: 3, b: 3, r: 5, q: 9, k: 0 };
+// Les 12 premiers coups, comme dans docs/road-to-2000-pmg.md.
+const OPENING_PLIES = 24;
 // Moins d'un dixième de la pendule : une minute en 10+0.
 const SHORT_CLOCK = 0.1;
 // Trois coups adverses : au-delà, la perte ne vient plus du coup.
@@ -17,10 +18,13 @@ const PIECE = 2;
 const balance = (chess: Chess, side: 'w' | 'b') =>
   chess.board().flat().reduce((sum, piece) => sum + (piece ? (piece.color === side ? 1 : -1) * VALUE[piece.type] : 0), 0);
 
-/** Dans l'ordre : pendule presque vide, mat laissé, pièce prise au coup suivant, matériel perdu en quelques coups, le reste. */
-export function lossReason(game: FullGame, positions: readonly Evaluation[], { ply }: TurningPoint): Reason {
+/** Dans l'ordre : ouverture, pendule presque vide, mat laissé, pièce prise au coup suivant, matériel perdu en quelques coups, le reste. */
+export function lossReason(game: FullGame, positions: readonly Evaluation[], { ply, stillHeld }: TurningPoint): Reason {
+  if (ply < OPENING_PLIES) return 'opening';
   const clock = ply >= 2 ? game.clocks?.[ply - 2] : undefined;
   if (clock !== undefined && game.initial && clock < game.initial * 100 * SHORT_CLOCK) return 'clock';
+  // Aucun coup n'a perdu la partie : rien d'autre à y lire.
+  if (stillHeld) return 'other';
   const after = positions[ply + 1];
   const sign = game.side === 'w' ? -1 : 1;
   if (after.mate !== undefined && after.mate * sign >= 0) return 'mate';
