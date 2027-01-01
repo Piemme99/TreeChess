@@ -29,7 +29,8 @@ read the section a code comment names (« Screen 2 — Home »), not the whole f
     up to it into the line being built.
   - `judgement.ts` — a move graded like on Lichess (?!, ?, ??) from two evaluations.
   - `diagnosis.ts` — an engine evaluation, its winning chances (Lichess formula), UCI to SAN.
-  - `turningPoint.ts`, `lossReason.ts`, `lostGames.ts` — where a game not won turned, why, and the boxes of Points lost.
+  - `turningPoint.ts`, `lossReason.ts`, `lostGames.ts` — where a game not won turned, why, and the boxes of "Where you lose points" on Home.
+  - `addressed.ts` — when an opening mistake counts as dealt with.
   - `evalBar.ts` — the evaluation bar beside the board (Practice review, building a line): filled on the winning
     chances, the lead written without sign at the end of the side ahead, like Chess.com.
   - `preparation.ts` — the Lichess explorer stats and the source of a repertoire move.
@@ -39,6 +40,7 @@ read the section a code comment names (« Screen 2 — Home »), not the whole f
 - `OpeningsPage.tsx` — the screen: priority tickets, flame graph as tiles, board panel.
 - `flame/` — layout (pure), pruning and the tiles.
 - `priorities/` — the priority tickets.
+- `points/` — "Where you lose points": the boxes on Home, the game opened under them, the card of an opening mistake in the tree.
 - `tree/` — Repertoire: the repertoire map (`repertoireMap.ts` pure, `RepertoireMap.tsx`, pan and zoom), the position
   pane (phone and wide), and `TreePage`, which also hosts the Check and Weak opening tasks.
 - `checks/` — building an addition on the board (`BuildSession`, `BuildPanel`, the candidate moves) and the games

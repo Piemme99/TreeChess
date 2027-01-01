@@ -110,6 +110,30 @@ function Home({ onForget, syncing, synced, syncError }: { onForget: () => void; 
     </ul>
   );
 
+  const openings = (
+    <section aria-labelledby="your-openings" className="flex flex-col gap-3">
+      <h2 id="your-openings" className="px-1 text-[20px] font-extrabold leading-tight tracking-[-0.02em]">
+        Your openings
+      </h2>
+      {focus === 'weak' && (
+        <Hero title="Weak opening" facts="You score below your average on this line.">
+          <PriorityList priorities={[toWork[0]]} table={table} href={workOn} workedOf={workedOf} lived={lived} />
+        </Hero>
+      )}
+      {focus === 'review' && (
+        <Hero title="Review" facts={`${positions}, played in lines from your repertoire. The app plays their moves; you play yours. ${repertoireKnown}.`}>
+          <Action to={pathOf('review')}>Start</Action>
+        </Hero>
+      )}
+      {focus === 'done' && (
+        <Hero title="Nothing to do now" facts="No weak opening proven, no review due. Play: your next games will show here.">
+          <Action to={tree}>Browse your repertoire</Action>
+        </Hero>
+      )}
+      {doors}
+    </section>
+  );
+
   return (
     <>
       <PageHeader replay={{ ...replay, reset }} />
@@ -130,22 +154,7 @@ function Home({ onForget, syncing, synced, syncError }: { onForget: () => void; 
 
         <div className="flex flex-col gap-4 lg:col-start-1">
           <PointsLostCard />
-          {focus === 'weak' && (
-            <Hero title="Weak opening" facts="You score below your average on this line.">
-              <PriorityList priorities={[toWork[0]]} table={table} href={workOn} workedOf={workedOf} lived={lived} />
-            </Hero>
-          )}
-          {focus === 'review' && (
-            <Hero title="Review" facts={`${positions}, played in lines from your repertoire. The app plays their moves; you play yours. ${repertoireKnown}.`}>
-              <Action to={pathOf('review')}>Start</Action>
-            </Hero>
-          )}
-          {focus === 'done' && (
-            <Hero title="Nothing to do now" facts="No weak point proven, no review due. Play: your next games will show here.">
-              <Action to={tree}>Browse your repertoire</Action>
-            </Hero>
-          )}
-          {newGames && doors}
+          {newGames && openings}
         </div>
 
         <div className="flex flex-col gap-4 lg:col-start-2">
@@ -161,7 +170,7 @@ function Home({ onForget, syncing, synced, syncError }: { onForget: () => void; 
               </Hero>
             </div>
           )}
-          {!newGames && doors}
+          {!newGames && openings}
         </div>
       </main>
       <Toast toast={toast} onClose={close} />
@@ -173,7 +182,7 @@ function Hero({ title, facts, children }: { title: string; facts: ReactNode; chi
   return (
     <motion.section initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={SPRING} className="flex flex-col gap-3 rounded-3xl p-5" style={raised(false)}>
       <span className="flex flex-col gap-1">
-        <h1 className="text-[26px] font-extrabold leading-tight tracking-[-0.02em]">{title}</h1>
+        <h2 className="text-[22px] font-extrabold leading-tight tracking-[-0.02em]">{title}</h2>
         <span className="text-[14px]" style={{ color: COLOURS.leafSoft }}>
           {facts}
         </span>

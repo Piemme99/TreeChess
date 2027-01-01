@@ -12,10 +12,9 @@ import { useNoIndex, usePageTitle, useV2Path, type V2Page } from './routes';
 import { COLOURS } from './theme';
 import { useWide } from './useWide';
 
-// Trois lieux : ce qui attend le joueur, où il perd ses points, et son répertoire. Les tâches partent de Home.
+// Deux lieux : Home, qui dit quoi travailler et mène à l'outil, et le répertoire. Les tâches partent de Home.
 const PAGES: { page: V2Page; label: string }[] = [
   { page: 'home', label: 'Home' },
-  { page: 'points', label: 'Points lost' },
   { page: 'tree', label: 'Repertoire' },
 ];
 

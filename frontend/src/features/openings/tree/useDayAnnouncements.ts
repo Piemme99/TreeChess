@@ -18,12 +18,14 @@ export function useDayAnnouncements({
   judging,
   remove,
   ignore,
+  toast,
   show,
   close,
   pin,
 }: Pick<Replayed, 'replay' | 'adoptions' | 'judging' | 'remove' | 'ignore'> & {
   steps: readonly SessionStep[];
   deviations: readonly SessionStep[];
+  toast: ToastMessage | null;
   show: (message: ToastMessage) => void;
   close: () => void;
   pin: (lines: readonly string[]) => void;
@@ -58,6 +60,22 @@ export function useDayAnnouncements({
       const moves = fresh.map(({ step }) => figurineMove(step.played, step.path.length + 1)).join(', ');
       parts.push(`${moves} now in your repertoire`);
       pin(fresh.map(({ step }) => [...step.path, step.played].join(' ')));
+    }
+    // Un ajout vient d'ouvrir la branche où le joueur avait déjà son habitude : un seul message, et Undo défait les deux.
+    // Sans la branche, l'habitude ne peut pas revenir : ses parties restent à trancher comme avant.
+    const cause = !known && toast?.undo ? toast : null;
+    if (cause) {
+      show({
+        text: [cause.text, ...parts].join(' · '),
+        undo: () => {
+          fresh.forEach(({ key, addition }) => {
+            announced.current.delete(key);
+            remove(addition);
+          });
+          cause.undo!();
+        },
+      });
+      return;
     }
     show({
       text: parts.join(' · '),

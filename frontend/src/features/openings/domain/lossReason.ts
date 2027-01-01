@@ -1,6 +1,6 @@
-import { Chess, type PieceSymbol } from 'chess.js';
+import { Chess, type Move, type PieceSymbol } from 'chess.js';
 import type { Evaluation } from './diagnosis';
-import type { FullGame } from './fullGame';
+import { BLUNDER, type FullGame } from './fullGame';
 import type { TurningPoint } from './turningPoint';
 
 /** Pourquoi une partie non gagnée a basculé, une seule raison par partie (CONTEXT.md, « Loss reason »). */
@@ -18,9 +18,17 @@ const PIECE = 2;
 const balance = (chess: Chess, side: 'w' | 'b') =>
   chess.board().flat().reduce((sum, piece) => sum + (piece ? (piece.color === side ? 1 : -1) * VALUE[piece.type] : 0), 0);
 
-/** Dans l'ordre : ouverture, pendule presque vide, mat laissé, pièce prise au coup suivant, matériel perdu en quelques coups, le reste. */
-export function lossReason(game: FullGame, positions: readonly Evaluation[], { ply, stillHeld }: TurningPoint): Reason {
-  if (!stillHeld && ply < OPENING_PLIES) return 'opening';
+/** Une pièce que l'adversaire vient de prendre et que le moteur reprend : ne pas la reprendre, c'est la perdre. */
+function recapture(chess: Chess, before: Move | undefined, best: string | undefined): number {
+  return before?.captured && best?.slice(2, 4) === before.to && chess.get(before.to) ? VALUE[before.promotion ?? before.piece] : 0;
+}
+
+/**
+ * Dans l'ordre : pendule presque vide, mat laissé, pièce prise au coup suivant, matériel perdu en quelques coups, ouverture, le
+ * reste. Une gaffe reste une gaffe au 11e coup : l'ouverture ne prend que ce
+ * qui bascule tôt sur un coup imprécis, moins de 15 points.
+ */
+export function lossReason(game: FullGame, positions: readonly Evaluation[], { ply, stillHeld, before, after: left }: TurningPoint): Reason {
   // La position tenait encore : c'est la fin de partie qui compte, pas le coup.
   if (stillHeld && game.onTime) return 'clock';
   const clock = stillHeld ? game.clocks?.[ply] : ply >= 2 ? game.clocks?.[ply - 2] : undefined;
@@ -32,8 +40,9 @@ export function lossReason(game: FullGame, positions: readonly Evaluation[], { p
   if (after.mate !== undefined && after.mate * sign >= 0) return 'mate';
 
   const chess = new Chess();
-  for (const san of game.moves.slice(0, ply)) chess.move(san);
-  const start = balance(chess, game.side);
+  let last: Move | undefined;
+  for (const san of game.moves.slice(0, ply)) last = chess.move(san);
+  const start = balance(chess, game.side) + recapture(chess, last, positions[ply].best);
   chess.move(game.moves[ply]);
   if (after.best) {
     const reply = new Chess(chess.fen());
@@ -54,5 +63,8 @@ export function lossReason(game: FullGame, positions: readonly Evaluation[], { p
     if (down && (previous || ply + 2 + index === game.moves.length)) return 'tactic';
     previous = down;
   }
-  return 'other';
+  const blunder = before - left >= BLUNDER;
+  // Parti ou maté dans les trois coups d'une gaffe : la perte était là, même si la partie s'arrête avant qu'on la voie.
+  if (blunder && game.score === 0 && game.moves.length <= ply + 1 + TACTIC_PLIES) return 'tactic';
+  return ply < OPENING_PLIES && !blunder ? 'opening' : 'other';
 }

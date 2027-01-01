@@ -3,6 +3,7 @@ import { PlayableBoard } from '../board/PlayableBoard';
 import { figurineMove } from '../domain/notation';
 import { isPlayerMove } from '../domain/openingTree';
 import type { Side } from '../domain/playedGame';
+import { MistakeCard } from '../points/MistakeCard';
 import { COLOURS, REPERTOIRE } from '../workshop/theme';
 import { LineStrip } from './LineStrip';
 import { GapCard, OffRepertoire, PractiseLink, PriorityCard, RemoveMove, SettleCard, StoppedCard, type PositionPaneProps } from './PositionPane';
@@ -27,6 +28,7 @@ export function PhonePane(props: PhonePaneProps) {
       </div>
       <LineStrip path={path} trail={trail} known={node.path.length} lichess={props.lichess} onJump={onJump} />
       <div className="flex flex-col gap-3 empty:hidden">
+        {props.mistake && <MistakeCard {...props.mistake} />}
         {settling && <SettleCard steps={steps} facts={facts} actions={actions} onSkip={onSkip} rank={props.priorityRank ?? node.priority} recall={props.recall} />}
         {prioritised && !settling && (
           <PriorityCard priority={priority!} rank={props.priorityRank ?? node.priority!} total={props.priorityCount} facts={facts} waiting={steps.length} onLead={onLead} onNextPriority={onNextPriority} onDone={props.onDonePriority} onPrepareFollows={onPrepareFollows} />

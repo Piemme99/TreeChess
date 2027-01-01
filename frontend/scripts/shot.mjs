@@ -45,7 +45,7 @@ const fixtureGame = (game, rank) => ({
 
 // The fixture keeps the first 80 plies of each game, enough for the opening tree. Its 75 latest serious games (10
 // minutes or more) are also in seeds/serious-games.json, whole and with their clocks: each takes the place of its
-// short self, so the screens that read serious games (decisive errors, Points lost) have something
+// short self, so the screens that read serious games (decisive errors, "Where you lose points") have something
 // to show. Their engine analyses come with them (seeds/serious-analyses.json, written by seed-analyses.mjs): the
 // browser would take half an hour to redo them.
 export const seriousGames = () => JSON.parse(readFileSync(beside('./seeds/serious-games.json'), 'utf8'));

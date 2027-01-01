@@ -30,7 +30,7 @@ describe('decisiveError', () => {
     expect(decisiveError(game('w', 1, 4), evals(0, 0, -600, -600, -600))).toBeNull();
   });
 
-  it('is the move where the game turned, the one Points lost shows, not a costlier one before it', () => {
+  it('is the move where the game turned, the one Home shows, not a costlier one before it', () => {
     // Blancs : +6 → +1 (90 % → 59 %) lâche le gain, mais la partie tient encore ; +0,5 → -4 (55 % → 19 %) la perd.
     const error = decisiveError(game('w', 0, 8), evals(0, 600, 600, 100, 100, 50, 50, -400, -400));
     expect(error).toMatchObject({ ply: 6, played: 'm6' });

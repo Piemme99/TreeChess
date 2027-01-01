@@ -1,2 +1,2 @@
 export { HomePage } from './home/HomePage';
-export { OpeningsPage, PointsPage, PracticePage, ReviewPage, TreePage } from './source/pages';
+export { OpeningsPage, PracticePage, ReviewPage, TreePage } from './source/pages';

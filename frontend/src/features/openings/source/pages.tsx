@@ -1,5 +1,4 @@
 import { OpeningsPage as Openings } from '../OpeningsPage';
-import { PointsPage as Points } from '../points/PointsPage';
 import { PracticePage as Practice } from '../practice/PracticePage';
 import { ReviewPage as Review } from '../review/ReviewPage';
 import { TreePage as Tree } from '../tree/TreePage';
@@ -34,14 +33,6 @@ export function OpeningsPage() {
   return (
     <SourceGate>
       <Openings />
-    </SourceGate>
-  );
-}
-
-export function PointsPage() {
-  return (
-    <SourceGate>
-      <Points />
     </SourceGate>
   );
 }

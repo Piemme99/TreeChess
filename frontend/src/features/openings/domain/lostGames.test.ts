@@ -48,6 +48,43 @@ describe('lossReason, when the position still held at the end', () => {
   });
 });
 
+describe('lossReason, in the first 12 moves', () => {
+  /** Une partie égale jusqu'au coup `ply`, puis à `cp` pour le joueur. */
+  const reasonOf = (side: 'w' | 'b', line: string, ply: number, cp: number, best: string, reply: string) => {
+    const moves = line.split(' ');
+    const positions = Array.from({ length: moves.length + 1 }, (_, at): Evaluation => ({ cp: at > ply ? (side === 'w' ? cp : -cp) : 0, best: at === ply ? best : at === ply + 1 ? reply : undefined }));
+    const game: FullGame = { key: 'g', side, moves, score: 0, playedAt: '2026-05-30', initial: 600 };
+    return lossReason(game, positions, turningPoint(game, positions)!);
+  };
+  const quiet = 'd4 d5 Nf3 Bf5 c4 c6 cxd5 cxd5 Qb3 Qc7 Nc3 e6 Bf4 Qb6 Qxb6 axb6';
+
+  it('calls a piece the player forgets to take back a missed threat, not an opening mistake', () => {
+    // La partie de PMG du 30 mai : 10…♗xf3 11.♗xc6+ ♗xc6, au lieu de 11.gxf3.
+    const line = 'e4 c5 d4 cxd4 c3 d5 exd5 Qxd5 cxd4 Nc6 Nf3 Bg4 Nc3 Qd8 Bb5 e6 O-O Be7 Qa4 Bxf3 Bxc6+ Bxc6 Qc2 Nf6 Rd1 O-O Bg5 h6';
+    expect(reasonOf('w', line, 20, -445, 'g2f3', 'f3c6')).toBe('tactic');
+  });
+
+  it('calls a weak early move an opening mistake', () => {
+    expect(reasonOf('b', quiet, 5, -80, 'e7e6', 'c4d5')).toBe('opening');
+  });
+
+  it('never calls a blunder an opening mistake, even when no material falls at once', () => {
+    expect(reasonOf('b', quiet, 5, -300, 'e7e6', 'c4d5')).toBe('other');
+  });
+
+  it('calls a blunder the player resigns on a missed threat', () => {
+    // La partie de PMG du 2 septembre : 5…d6 6.♕a4+ prend le fou b4.
+    expect(reasonOf('b', 'c4 e5 e3 Nf6 Nc3 Bb4 Nd5 Nxd5 cxd5 d6 Qa4+', 9, -282, 'c7c6', 'd1a4')).toBe('tactic');
+  });
+
+  it('does not call a win let go into a draw a missed threat when no material fell', () => {
+    // Gain à +9, puis pat ou répétition : la partie s'arrête là, mais rien n'a été pris.
+    const game: FullGame = { key: 'g', side: 'w', moves: 'd4 d5 Nf3 Nf6 Ng1 Ng8'.split(' '), score: 0.5, playedAt: '2026-05-30', initial: 600 };
+    const positions = evals(900, 900, 900, 900, 900, 0, 0);
+    expect(lossReason(game, positions, turningPoint(game, positions)!)).toBe('other');
+  });
+});
+
 describe("lostGames, on PMG's 75 serious games", () => {
   const positionsOf = new Map(analyses.map(({ id, positions }) => [id, positions as Evaluation[]]));
   const games = seeds.map(
@@ -70,15 +107,15 @@ describe("lostGames, on PMG's 75 serious games", () => {
     expect(boxes.at(-1)).toBe('other');
   });
 
-  it('calls a game that turned in its first 12 moves an opening mistake, even when it ended in mate', () => {
-    expect(reasonOf('123d44eb')).toBe('opening'); // 8…♘xe4 9.♕xf7#
+  it('calls a mate allowed in the first 12 moves a mate allowed, not an opening mistake', () => {
+    expect(reasonOf('123d44eb')).toBe('mate'); // 8…♘xe4 9.♕xf7#
   });
 
   it('calls a piece the opponent takes at once given away', () => {
     expect(reasonOf('5da236a7')).toBe('hanging'); // 25…♕xa3 26.♕xa3
   });
 
-  it('calls material lost a few moves later a tactic, even when the player resigns on it', () => {
+  it('calls material lost a few moves later a missed threat, even when the player resigns on it', () => {
     expect(reasonOf('30f5a96e')).toBe('tactic'); // 26.♘h4 ♘d4+ 27.♔e3 ♘xb3
   });
 

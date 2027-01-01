@@ -13,7 +13,7 @@ import { figurineLine, figurineMove } from '../domain/notation';
 import { isPlayerMove } from '../domain/openingTree';
 import type { Side } from '../domain/playedGame';
 import { canPractiseFrom } from '../domain/practice';
-import { positionKey } from '../domain/repertoire';
+import { positionKey, repertoireMovesAt } from '../domain/repertoire';
 import { useGaps } from '../gaps/useGaps';
 import { lineThrough, replayLine } from '../position/replay';
 import { useWorkedLines } from '../replay/useWorkedLines';
@@ -48,11 +48,17 @@ import { useTreeKeyboard } from './useTreeKeyboard';
 import { useTreeWalk, type Lead } from './useTreeWalk';
 import { useWeakTask } from './useWeakTask';
 import { WeakWayBack } from './WeakWayBack';
+import { useAnalysedGames } from '../analysis/useAnalysedGames';
+import { lostGames, type LostGame } from '../domain/lostGames';
+import { addressesMistake } from '../domain/addressed';
+import { previewHref } from '../points/links';
+import { useAddressed } from '../points/useAddressed';
+import type { ShownMistake } from '../points/MistakeCard';
 
 /**
  * Le répertoire, et les tâches qui s'y font (docs/flow/target.html) : `?task=check` tranche les positions une à une,
  * `?task=weak&side=…&line=…` travaille une ouverture faible, `?task=gap&side=…&line=…` comble les trous du répertoire.
- * Sans tâche, on parcourt et on étend.
+ * Sans tâche, on parcourt et on étend ; `?game=…` y pose l'erreur d'ouverture de cette partie.
  */
 export function TreePage() {
   const replayed = useReplayedSession();
@@ -106,7 +112,7 @@ export function TreePage() {
   const recall = current && stepsHere.includes(current) ? check.recall : undefined;
   const asking = recall?.asking ?? false;
   useTreeKeyboard(walk, !building && !asking);
-  const nextDay = useDayAnnouncements({ ...replayed, show, close, pin });
+  const nextDay = useDayAnnouncements({ ...replayed, toast, show, close, pin });
   const reset =
     replay.reset &&
     (() => {
@@ -121,6 +127,37 @@ export function TreePage() {
   const priorityRank = weak.onLine ? weak.rank : node.priority;
   const perSide = { w: steps.filter((step) => step.side === 'w').length, b: steps.filter((step) => step.side === 'b').length };
 
+  // Ouvert d'un point « Opening mistake » de Home : l'erreur reste à côté de la position où elle a été jouée.
+  const mistakeKey = task ? null : params.get('game');
+  const { analysed } = useAnalysedGames();
+  const mistakes = useMemo(() => (mistakeKey ? lostGames(analysed) : []), [analysed, mistakeKey]);
+  const lost = mistakes.find(({ game, reason }) => reason === 'opening' && game.key === mistakeKey);
+  const { addressed, mark } = useAddressed();
+  const mistakeLine = lost?.game.moves.slice(0, lost.turn.ply);
+  const toWork = mistakes.filter(({ game, reason }) => reason === 'opening' && game.key !== mistakeKey && !(game.key in addressed));
+  const openMistake = (next: LostGame) => {
+    const line = next.game.moves.slice(0, next.turn.ply);
+    setParams({ side: next.game.side, line: line.join(' '), game: next.game.key }, { replace: true });
+    walk.open(next.game.side, line);
+    toTop();
+  };
+  const mistake: ShownMistake | undefined = lost && mistakeLine && side === lost.game.side
+    ? {
+        lost,
+        here: path.join(' ') === mistakeLine.join(' '),
+        onBack: () => {
+          walk.open(lost.game.side, mistakeLine);
+          toTop();
+        },
+        gameHref: previewHref(lost, pathOf('home')),
+        homeHref: pathOf('home'),
+        planned: repertoireMovesAt(repertoires[side], replayLine(mistakeLine).fens[mistakeLine.length]).find((move) => move.san !== lost.game.moves[lost.turn.ply])?.san,
+        done: lost.game.key in addressed,
+        onDone: (done) => mark(lost.game.key, done),
+        next: toWork.length ? { left: toWork.length, onClick: () => openMistake(toWork[0]) } : undefined,
+      }
+    : undefined;
+
   const accept = (moves: AddedMove[], lines: (readonly string[])[]) => {
     if (!building) return;
     const addition: Addition = { side: building.origin.side, addedAt: replay.day, moves };
@@ -131,10 +168,14 @@ export function TreePage() {
     const filled = task === 'gap' && gapTask.fills(building.origin.side, lines);
     if (filled) gapTask.prepare(moves.length, lines[0] ?? []);
     pin(lines.map((line) => line.join(' ')));
+    // Un autre coup préparé à l'erreur ou avant : elle est traitée, sa carte le dit et son point sur Home se coche.
+    const settled =
+      lost && mistake && !mistake.done && building.origin.side === lost.game.side && addressesMistake(lost.game.moves.slice(0, lost.turn.ply + 1), replayLine(lost.game.moves.slice(0, lost.turn.ply)).fens, lost.game.side, moves);
+    if (lost && settled) mark(lost.game.key, true);
     const text = `${moves.length} ${moves.length === 1 ? 'move' : 'moves'} added to your repertoire`;
     const step = building.stepKey ? check.live.get(building.stepKey) : undefined;
     if (step) {
-      check.settle(step, addition, text);
+      check.settle(step, addition, text, lost && settled ? () => mark(lost.game.key, false) : undefined);
       return;
     }
     add(addition);
@@ -150,6 +191,7 @@ export function TreePage() {
       undo: () => {
         remove(addition);
         if (worked) unwork(worked);
+        if (lost && settled) mark(lost.game.key, false);
         // Retour à la carte de la faiblesse ou du trou : la ligne retirée n'a plus rien à montrer.
         if (inTask && task === 'weak') weak.goTo(weak.rank);
         if (filled) gapTask.goTo(gapTask.rank);
@@ -174,6 +216,9 @@ export function TreePage() {
     />
   ) : null;
   const here = new URLSearchParams({ side, line: path.join(' ') });
+  // Au retour de l'entraînement, l'erreur d'où l'on vient est encore là.
+  const back = new URLSearchParams(here);
+  if (mistake) back.set('game', mistake.lost.game.key);
   const paneProps = {
     side,
     path,
@@ -186,6 +231,7 @@ export function TreePage() {
     priority,
     actions: check.actions,
     recall,
+    mistake,
     lead: session ? ('settle' as const) : walk.lead,
     onLead: (next: Lead) => {
       walk.setLead(next);
@@ -201,7 +247,7 @@ export function TreePage() {
     stopped: stoppedActions,
     onRemove,
     // Une tâche a son but : on n'en sort pas par l'entraînement.
-    practise: task || !canPractiseFrom(side, path.length) ? undefined : { href: `${pathOf('practice')}?${here}`, back: `${pathOf('tree')}?${here}` },
+    practise: task || !canPractiseFrom(side, path.length) ? undefined : { href: `${pathOf('practice')}?${here}`, back: `${pathOf('tree')}?${back}` },
     gap: gapTask.onLine ? { rank: gapTask.rank, reach: gapTask.gap!.reach, level: levelLabel(opponents), onNext: gapTask.next } : undefined,
     onPrepareFollows: priority
       ? (line: readonly string[]) => {

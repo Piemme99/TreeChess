@@ -36,7 +36,7 @@ section title. Code named in a section may since have moved or gone: the current
   stylised tactile objects. The variants were deleted on 2026-11-24 (git history before that date,
   `design-prototype/`). Everything on screen uses `workshop/theme.ts`.
 - **One colour per meaning on every board** (`ARROW` in `workshop/theme.ts`): repertoire green,
-  engine orange, a move that costs points red, other played moves grey. Screens ask for a
+  engine blue (orange until 2027-01-01: PMG could not tell it from the red), a move that costs points red, other played moves grey. Screens ask for a
   meaning, never a colour (PMG, 2026-10-18: the engine was green on Openings, orange on Games).
 - **Clicking a priority previews it** (side, zoom, board) and stays on the page: a click must give a
   preview first.
@@ -88,7 +88,7 @@ Built one brick at a time, each visible on its own:
    engine's evaluation after the move, their own games; a move the engine marks (?!, ?, ??)
    drops to the bottom of the table, faded, with no arrow on the board: not suggested, still
    one click away if the player wants it (PMG: never recommend a middling move); the engine's
-   move is tagged and drawn in orange at once. PMG asked for visuals over sentences: an eval
+   move is tagged and drawn in the engine's colour at once. PMG asked for visuals over sentences: an eval
    bar for the position, chips for the moves played so far (the last marked by the engine),
    a dot on each arrow's landing square, swatches under the board, no legend prose (a "Hint" button was tried and dropped the same
    day: every tool that helps the choice is on the table from the start). Every row is an arrow
@@ -206,7 +206,7 @@ three sizes (full, mini, hidden) under the moves, at the left edge, or in a dock
 height.
 Walking the tree shows what building did: the moves of the Lichess explorer (up to six), the engine, the player's own
 games and the evaluation bar, on every position, in or off the repertoire (`tree/useExploration.ts`); nothing of it while
-the player looks for a move in Check. The engine's move is a third arrow colour on the tree, orange as everywhere; at
+the player looks for a move in Check. The engine's move is a third arrow colour on the tree, blue as everywhere; at
 three arrows it replaces the least played repertoire move, never the costly one. In a task the decision comes above the
 moves, otherwise the moves come first, then "Extend from here" and "Practise from here", then the decision. → follows the line one stepped back from, then the most played move. The phone
 keeps its screen: board, line, repertoire moves.
@@ -232,8 +232,11 @@ Challenged once by a fresh reviewer before the POC: Today was four doors (the ro
 competed with Today on the first day, the review quizzed moves played 2 000 times, the games card counted
 games while the session counts positions. Fixed below.
 
-**Navigation: three places, three tasks** (Points lost since 2027-01-01, in place of the Roadmap; target path, `docs/flow/target.html`, PMG 2026-11-17). Three tabs on
-every screen: **Home** says what waits, **Points lost** where the points go, **Repertoire** is the tree, to browse and extend. Three tasks start from
+**Navigation: two places, and the tools Home leads to** (PMG 2027-01-01, rule changed: there was a third tab, Roadmap then
+Points lost; target path, `docs/flow/target.html`, PMG 2026-11-17). Two tabs on every screen: **Home** is the overall
+picture, it says what to work on and each line opens the right tool at the right place; **Repertoire** is the tree, to
+browse and extend. Only openings have tools so far; a new tool (tactics, mates, the clock) plugs into its box of "Where
+you lose points" and gets no tab. Three tasks start from
 Home and take the whole screen: **Check**, **Weak opening**, **Review**. A task shows a dark bar (✕ back to Home,
 its name, "2 of 5") and always ends on a summary with "Back to Home". Repertoire starts no task: a position with
 something to settle shows its card in place. The demo replay lives in the header's ⋯ menu. Games is dev-only;
@@ -268,11 +271,11 @@ board and the full list.
   34". The button counts what the Check will show, never the day's games (2026-12-09, `checkLabel` in `hero.ts`).
   While the engine still reads the day's serious games, the facts say so: the button counts only the errors found.
 - **Top card, "Where you lose points"** (`points/PointsLostCard.tsx`, PMG 2027-01-01, rule changed: it was the
-  weekly plan): the same boxes as Points lost (Screen 2b), smaller; a dot opens its game there. Nothing when no
-  serious game lost is analysed.
-- **Under it**, the weak opening that costs the most ("Weak opening", "Work on it"); none: "Review" → **"Start"** if
+  weekly plan): the boxes of Screen 2b; a dot opens its game under them. Nothing when no serious game lost
+  is analysed.
+- **"Your openings"** (PMG 2027-01-01) gathers the rest, under it or in the right column: first the weak opening that costs the most ("Weak opening", "Work on it"); none: "Review" → **"Start"** if
   due, else "Nothing to do now" → "Browse your repertoire".
-- **Rows** (on PC, under these cards when there are new games, two per row from 1280 px; otherwise the right column): "To settle", "No longer played", "Review · 15 positions", "Worked openings", "Gaps",
+- **Its rows** (on PC, under that card when there are new games, two per row from 1280 px; otherwise the right column): "To settle", "No longer played", "Review · 15 positions", "Worked openings", "Gaps",
   "Practice".
 
 The analysis window (`analysisWindow`) is the last 200 serious games of the last 12 months (older games were not
@@ -285,7 +288,7 @@ as a priority: 10 games, below average beyond noise). Meanwhile it leaves its pl
 weak opening, and the tree task lists the five to do first, then the worked ones. Each list is ranked by points to gain
 (2026-12-31, rule changed: it was worst score first, so the line first on Home opened as "Weak opening 4").
 
-### Screen 2b — Points lost (`points/`, `domain/lostGames.ts`, PMG 2027-01-01)
+### Screen 2b — Where you lose points (`points/`, `domain/lostGames.ts`, PMG 2027-01-01)
 
 **Why**: Convert your wins, the weekly plan and the Roadmap went too fast. Convert often stopped at the wrong moment
 (3 of 8 on PMG's games: he was still clearly better after the move), and nothing showed the whole of the points lost.
@@ -293,18 +296,30 @@ First a clear picture of where they go; helping to work on it comes after. All t
 saved (`convert`, `plan`, `plan-history`) stays on the server, unread.
 
 - **One box per reason, one dot per game** (PMG's idea, a "diagramme varicelle"), over the last 200 serious games not
-  won. The fullest box first, "No clear reason" last. Terracotta: the player had held a won position; apricot: not.
+  won. The fullest box first. "Other" names no weak
+  point to work on, so it is not a box: one quiet line under them, with small dots (PMG 2027-01-01). Terracotta: the player had held a won position; apricot: not.
   Counts, not rates: no minimum of games, no comparison.
 - **Where a game turned** (`domain/turningPoint.ts`): the player's last move from a position that still held, 45 % of
   winning chances (60 % for a draw: a draw never better costs nothing and has no dot). Not the costliest move, which
   often left a game still held.
-- **Its reason** (`domain/lossReason.ts`), one, in this order: **opening mistake** (in the first 12 moves, PMG asked
-  for it), **short on time** (under a tenth of the clock), **mate allowed**, **piece given away** (the engine's reply
-  takes it), **caught by a tactic** (two points of material or more down within three moves of the opponent),
-  **no clear reason**. A position that still held at the end was lost by no move: short on time if the clock ended it,
-  else no clear reason.
-- **A dot opens its game** (`?game=`): the date, the time control, the board where it turned, the move played and the
-  engine's, the chances through the game, Open in Lichess.
+- **Its reason** (`domain/lossReason.ts`), one, in this order: **short on time** (under a tenth of the clock), **mate
+  allowed**, **piece given away** (the engine's reply takes it), **missed their threat** (two points of material or more
+  down within three moves of the opponent, a piece not taken back included, or a blunder the game is lost on within them;
+  called "Caught by a tactic" until PMG asked what it meant: no fork nor pin is recognised), **opening mistake** (in the
+  first 12 moves, PMG asked for it, and under 15 points of winning chances), **other** (PMG 2027-01-01, first called "No
+  clear reason"). The opening came first until PMG saw blunders in it, such as a piece not taken back at move 11 (rule
+  changed 2027-01-01): a blunder is not a hole in the preparation. On his games, 25 opening mistakes became 7. A position
+  that still held at the end was lost by no move: short on time if the clock ended it, else other.
+- **A dot opens its game under the boxes** (PMG 2027-01-01: see where the click leads before going): the date, the time
+  control, the board where it turned, the move played and the engine's, the chances through the game, Open in Lichess.
+  `?game=` in Home's address, so that Back from the Repertoire finds it open. An **opening mistake** has a button, "Work
+  on it in Repertoire" (`points/links.ts`): the tree on the position where it was played, covered by the repertoire or
+  not, with a card beside it; there the player prepares a move as anywhere. The other boxes have no tool yet.
+- **A dot dealt with becomes a ticked ring** (PMG 2027-01-01, `domain/addressed.ts`, stored under `addressed`). By hand,
+  "Mark as done", from the game or the card in the tree; by itself when the repertoire receives another move of the
+  player's in that game, at the opening mistake or before it. It all ends in the tree (PMG: coming back to find the dot
+  is a chore): the card turns green, "✓ done", and leads to "Next opening mistake" or "Back to Home"; when the
+  repertoire already had a move there, it names it and "Got it, I play …" is enough. It stays in its box and its count: the game was lost all the same.
 - Rejected: bars by phase (opening, middlegame, endgame). They say when, not what to work on, and moved from 20/11 to
   15/16 with the definition of an endgame.
 - **The decisive error of Check is the same move** (PMG 2027-01-01, rule changed: it was the slip, else the biggest
@@ -328,7 +343,7 @@ Finding it changes nothing in Review: the game already counted the lapse.
 screen per new game (the last day played, as on Home) that is serious, not won, already analysed (`analysis/`) and
 whose decisive error has no cause yet, the latest game first; the bar says "1 of 2 · decisive error". The position
 before the error, the player to move, no arrow: "Move 34 · you had 1:21, you took 0:25 · Find a better move". The
-player plays a move on the board, or "Show me"; then the move played (terracotta arrow) and the engine's (kumquat),
+player plays a move on the board, or "Show me"; then the move played (terracotta arrow) and the engine's (blue),
 the winning chances before and after, what the opponent had after the move played (the engine's reply), the cause in
 one tap (Didn't look · Miscalculated · Misjudged · Didn't know · Clock, stored under `causes`, with Undo), and "Open
 in Lichess" (the whole game at that move: the Lichess game itself, a Chess.com game's moves on the analysis board).
@@ -511,7 +526,7 @@ given away), grey ✓ correct (under 5), then ?! ? ?? as on Lichess; "new" for a
 repertoire move gets a second badge only for a fault. No legend (PMG, same day: most badges need none; the move
 under the board names its own). The card counts the faults ("Your 9 moves: 1 mistake"), each one a chip that opens
 it, with the final evaluation; under the board, the move shown with its badges, the evaluation after it and the
-engine's move ("8.f3 ? Mistake −1.2 · 8.Qd2 was best"). On the board, an orange arrow (`engineArrow`): after a move
+engine's move ("8.f3 ? Mistake −1.2 · 8.Qd2 was best"). On the board, a blue arrow (`engineArrow`): after a move
 of the player's other than the engine's, the move the engine would have played (faded when the move was still good
 or correct); with the player to move, the engine's move now. On the phone (PMG, 2026-11-19: "hard to see the moves
 and the board at the same time") the moves are a strip under the board, the shown one centred, and the tree's bottom
@@ -586,7 +601,7 @@ that matters least to him. Research synthesis: `docs/road-to-2000.md`.
    ranked by **points to gain per 100 games**. Rejected: two lists (openings / the rest), which cannot be compared
    and keep the opening as the showcase. To verify on PMG's games while writing the PRD: the order of magnitude of
    a habit's points to gain against a weak opening's.
-4. *(Replaced on 2027-01-01 by Points lost, Screen 2b.)* **Three tabs: Home · Roadmap · Repertoire** (PMG, 2026-12-20, rule changed twice: the grill chose a third tab,
+4. *(Replaced on 2027-01-01: two tabs, Home and Repertoire, see Navigation and Screen 2b.)* **Three tabs: Home · Roadmap · Repertoire** (PMG, 2026-12-20, rule changed twice: the grill chose a third tab,
    Progress; then two tabs with the weak points on Home, because opening Home PMG did not know what to work on; then,
    once Home carried the weekly plan, "a Roadmap tab where we see ourselves move forward"). Home's top card is this
    week's plan on weak point #1; the Roadmap shows the steps done, the one in progress, the next ones and the curve.

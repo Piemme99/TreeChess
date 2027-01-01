@@ -27,7 +27,7 @@ export const isSerious = (game: Pick<FullGame, 'initial'>) => (game.initial ?? 0
 export const formatControl = ({ initial, increment }: Pick<FullGame, 'initial' | 'increment'>) => (initial ? `${initial / 60}+${increment ?? 0}` : null);
 
 // CONTEXT.md : une gaffe perd 15 points de chances.
-const BLUNDER = 0.15;
+export const BLUNDER = 0.15;
 
 export interface DecisiveError {
   /** Index du coup dans la partie, depuis 0. */
@@ -47,7 +47,7 @@ export interface DecisiveError {
 
 /**
  * Le coup qui a coûté la partie, dans une partie que le joueur n'a pas gagnée : celui où elle a basculé (`turningPoint`),
- * le même que Points lost. Rien s'il coûte moins qu'une gaffe, même si une gaffe suit dans une position déjà compromise,
+ * le même que sur Home (« Where you lose points »). Rien s'il coûte moins qu'une gaffe, même si une gaffe suit dans une position déjà compromise,
  * ou si la position tenait encore à la fin.
  */
 export function decisiveError(game: FullGame, positions: readonly Evaluation[]): DecisiveError | null {

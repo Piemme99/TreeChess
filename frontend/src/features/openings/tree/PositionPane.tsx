@@ -17,6 +17,7 @@ import type { RecallVerdict, SessionStep } from '../session/steps';
 import { betterScoringMove, MIN_GAMES_TO_COMPARE } from '../session/verdict';
 import type { Recall } from './useCheckSession';
 import type { StoppedMove } from '../domain/stopped';
+import { MistakeCard, type ShownMistake } from '../points/MistakeCard';
 import { cameFrom } from '../workshop/routes';
 import { COLOURS, raised, REPERTOIRE, SPRING, tile } from '../workshop/theme';
 import { LineStrip } from './LineStrip';
@@ -91,6 +92,8 @@ export interface PositionPaneProps {
   onPrepareFollows?: (line: readonly string[]) => void;
   /** Dans la tâche Gaps, le trou que montre la position. */
   gap?: GapShown;
+  /** L'erreur d'ouverture d'où l'on vient. */
+  mistake?: ShownMistake;
   onMove: (san: string) => void;
   /** Aller à une ligne entière : revenir au répertoire depuis un écart. */
   onJump: (path: readonly string[]) => void;
@@ -162,6 +165,7 @@ export function PositionPane(props: PositionPaneProps & { games: readonly Played
         <div hidden={!props.open} className={`min-h-0 flex-col gap-4 ${props.open ? 'flex' : ''} ${SPLIT_SIDE}`}>
           {/* Dans une tâche, la décision est le but ; en se promenant, ce sont les coups possibles. */}
           {props.task && cards}
+          {props.mistake && <MistakeCard {...props.mistake} />}
           {!asking && (
             <div className="rounded-2xl px-4 py-3" style={{ background: COLOURS.paper }}>
               <CandidateTable builder={position} candidates={candidates} onPoint={(san) => setPointedAt(san ? { fen: position.fen, san } : null)} compact planned={planned} />

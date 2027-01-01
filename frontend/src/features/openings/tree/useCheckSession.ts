@@ -114,7 +114,7 @@ export function useCheckSession({
     start();
   }, [active, judging, steps.length]);
 
-  const settle = (step: SessionStep, addition: Addition | null, text: string) => {
+  const settle = (step: SessionStep, addition: Addition | null, text: string, onUndo?: () => void) => {
     if (addition) add(addition);
     mark(step.key, 'settled');
     build(null);
@@ -122,6 +122,7 @@ export function useCheckSession({
     const undo = () => {
       if (addition) remove(addition);
       mark(step.key, null);
+      onUndo?.();
     };
     if (addition) watched.current = { ids: new Set(step.games.map((checked) => checked.id)), text, undo };
     show({ text, undo });

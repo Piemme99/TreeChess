@@ -1,52 +1,62 @@
-import { Link } from 'react-router';
+import type { Addressed } from '../domain/addressed';
 import { formatControl } from '../domain/fullGame';
 import { reasonBoxes, type LostGame } from '../domain/lostGames';
 import { formatShortDay } from '../replay/formatDay';
 import { COLOURS, tile } from '../workshop/theme';
-import { useV2Path } from '../workshop/routes';
 import { REASONS } from './reasons';
 
 const nameOf = ({ game, turn }: LostGame) => [formatShortDay(game.playedAt), formatControl(game), `move ${Math.floor(turn.ply / 2) + 1}`].filter(Boolean).join(' · ');
 
-/**
- * La varicelle (DECISIONS.md, « Points lost ») : une case par raison, un point par partie non gagnée, qui ouvre la partie où
- * elle a basculé. `shown` : la partie ouverte. `compact` : sur Home, sans l'explication des cases.
- */
-export function ReasonBoxes({ lost, shown, compact = false }: { lost: readonly LostGame[]; shown?: LostGame; compact?: boolean }) {
-  const page = useV2Path()('points');
+interface BoxesProps {
+  lost: readonly LostGame[];
+  /** Les cases tiennent la place, sans chiffre : 0 se lirait comme un résultat. */
+  loading: boolean;
+  addressed: Addressed;
+  shown?: LostGame;
+  onShow: (lost: LostGame) => void;
+}
+
+/** La varicelle (DECISIONS.md, « Where you lose points ») : une case par raison, un point par partie non gagnée, qui l'ouvre dessous. */
+export function ReasonBoxes({ lost, loading, addressed, shown, onShow }: BoxesProps) {
+  const boxes = reasonBoxes(lost);
+  const other = boxes.find(({ reason }) => reason === 'other')!.games;
+  const dot = (one: LostGame, small = false) => (
+    <Dot key={one.game.key} lost={one} small={small} done={one.game.key in addressed} shown={one === shown} onClick={() => onShow(one)} />
+  );
   return (
     <div className="flex flex-col gap-2.5">
-      <div className={`grid grid-cols-2 gap-2.5 md:grid-cols-3 ${compact ? '' : 'xl:grid-cols-6'}`}>
-        {reasonBoxes(lost).map(({ reason, games }) => (
-          <section key={reason} className="flex flex-col gap-3 rounded-2xl p-3.5" style={tile(reason === 'other' ? COLOURS.sand : COLOURS.paper)}>
-            <div>
-              <h3 className="flex items-baseline justify-between gap-2 text-[15px] font-extrabold leading-tight">
-                {REASONS[reason].title}
-                <span className="text-[22px] leading-none tabular-nums">{games.length}</span>
-              </h3>
-              {!compact && (
+      {/* Cinq cases sans trou : la dernière prend la rangée au téléphone ; sur PC, deux puis trois. */}
+      <div className="grid grid-cols-2 gap-2.5 max-lg:[&>*:last-child]:col-span-2 lg:grid-cols-6 lg:*:col-span-2 lg:[&>*:nth-child(-n+2)]:col-span-3">
+        {boxes
+          .filter(({ reason }) => reason !== 'other')
+          .map(({ reason, games }) => (
+            <section key={reason} className="flex flex-col gap-3 rounded-2xl p-3.5" style={tile(COLOURS.paper)}>
+              <div>
+                <h3 className="flex items-baseline justify-between gap-2 text-[15px] font-extrabold leading-tight">
+                  {REASONS[reason].title}
+                  <span className="text-[22px] leading-none tabular-nums">{loading ? '' : games.length}</span>
+                </h3>
                 <p className="mt-1 text-[13px] leading-snug" style={{ color: COLOURS.leafSoft }}>
                   {REASONS[reason].text}
                 </p>
-              )}
-            </div>
-            <div className="flex flex-wrap gap-1.5">
-              {games.map((one) => (
-                <Link
-                  key={one.game.key}
-                  to={`${page}?game=${encodeURIComponent(one.game.key)}`}
-                  replace={!compact}
-                  title={nameOf(one)}
-                  aria-label={nameOf(one)}
-                  aria-current={one === shown || undefined}
-                  className={`${compact ? 'size-5' : 'size-7'} rounded-full transition-transform hover:scale-110 focus-visible:outline-2`}
-                  style={{ background: one.wasWon ? COLOURS.terracotta : COLOURS.apricot, boxShadow: one === shown ? `0 0 0 2px ${COLOURS.paper}, 0 0 0 5px ${COLOURS.leaf}` : undefined }}
-                />
-              ))}
-            </div>
-          </section>
-        ))}
+              </div>
+              <div className="flex flex-wrap gap-1.5">
+                {games.map((one) => dot(one))}
+              </div>
+            </section>
+          ))}
       </div>
+      {/* Sans point faible à nommer, « Other » n'est pas une case : une ligne, pour que le compte y soit. */}
+      {other.length > 0 && (
+        <section aria-label={REASONS.other.title} className="flex flex-wrap items-center gap-x-2 px-1 text-[13px]" style={{ color: COLOURS.leafSoft }}>
+          <span>
+            {REASONS.other.title} · {other.length}
+          </span>
+          <span className="flex flex-wrap">
+            {other.map((one) => dot(one, true))}
+          </span>
+        </section>
+      )}
       <p className="flex flex-wrap gap-x-5 gap-y-1 px-1 text-[13px]" style={{ color: COLOURS.leafSoft }}>
         <span className="flex items-center gap-1.5">
           <span aria-hidden="true" className="size-3 rounded-full" style={{ background: COLOURS.terracotta }} /> you had a winning position
@@ -54,8 +64,36 @@ export function ReasonBoxes({ lost, shown, compact = false }: { lost: readonly L
         <span className="flex items-center gap-1.5">
           <span aria-hidden="true" className="size-3 rounded-full" style={{ background: COLOURS.apricot }} /> you did not
         </span>
-        <span>One dot is one game: open it to see where it turned.</span>
+        <span className="flex items-center gap-1.5">
+          <span aria-hidden="true" className="font-extrabold" style={{ color: COLOURS.leaf }}>
+            ✓
+          </span>
+          done
+        </span>
+        <span>One dot is one game: click it to see where it turned.</span>
       </p>
     </div>
+  );
+}
+
+/** Un point : plein tant que la partie reste à traiter, un cercle coché ensuite. */
+function Dot({ lost, small, done, shown, onClick }: { lost: LostGame; small: boolean; done: boolean; shown: boolean; onClick: () => void }) {
+  const colour = lost.wasWon ? COLOURS.terracotta : COLOURS.apricot;
+  const name = `${nameOf(lost)}${done ? ' · done' : ''}`;
+  return (
+    <button type="button" onClick={onClick} title={name} aria-label={name} aria-pressed={shown} className="grid size-6 place-items-center rounded-full transition-transform hover:scale-110 focus-visible:outline-2">
+      <span
+        aria-hidden="true"
+        className={`grid place-items-center rounded-full font-extrabold leading-none ${small ? 'size-3.5 text-[9px]' : 'size-6 text-[13px]'}`}
+        style={{
+          background: done ? 'transparent' : colour,
+          border: done ? `2px solid ${colour}` : undefined,
+          color: COLOURS.leaf,
+          boxShadow: shown ? `0 0 0 2px ${COLOURS.paper}, 0 0 0 4px ${COLOURS.leaf}` : undefined,
+        }}
+      >
+        {done && '✓'}
+      </span>
+    </button>
   );
 }
