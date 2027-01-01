@@ -307,7 +307,8 @@ saved (`convert`, `plan`, `plan-history`) stays on the server, unread.
   engine's, the chances through the game, Open in Lichess.
 - Rejected: bars by phase (opening, middlegame, endgame). They say when, not what to work on, and moved from 20/11 to
   15/16 with the definition of an endgame.
-- Known gap: the decisive error of Check keeps its own rule (the slip first), so a game can show two different moves.
+- **The decisive error of Check is the same move** (PMG 2027-01-01, rule changed: it was the slip, else the biggest
+  blunder), when it costs at least a blunder (15 points): under that there is no better move worth looking for.
 
 ### Screen 3 — Check (use 2)
 
@@ -615,8 +616,7 @@ Once the games are loaded and the new ones imported, the browser reads the serio
 played since the repertoire's birth (`GET /api/v2/games/full?since=`) and their stored analyses, then analyses the
 missing ones, the latest first, and stores each (`analysis/gameAnalyses.ts`). A game is analysed once: another device
 or a later visit reads it. A device whose engine does not start analyses nothing. `decisiveError` (`domain/fullGame.ts`)
-then names the decisive error of a game not won: the slip if the player held a won position, else the biggest blunder while still at 30 % (2026-12-20: the biggest blunder overall
-often fell after the win was already gone).
+then names the decisive error of a game not won: its turning point, if it is a blunder (Screen 2b).
 
 **Setting, measured on PMG's games** (25 serious games, 1 910 positions, against the study's native Stockfish at
 120 000 nodes): **120 000 nodes, 1 thread**, its own engine worker (`analysis/analyser.ts`), hash cleared per game.

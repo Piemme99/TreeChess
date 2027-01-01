@@ -9,7 +9,7 @@ export interface AnalysedGame {
 }
 
 // Une position gagnée : 75 % de chances ou plus (environ +3) deux demi-coups de suite.
-export const WON = 0.75;
+const WON = 0.75;
 
 /** Les chances de gain d'un camp dans une position, sur 0–1. */
 export const chancesOf = (position: Evaluation, side: Side) => (side === 'w' ? winChance(position.cp) : 1 - winChance(position.cp));

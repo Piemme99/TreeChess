@@ -1,7 +1,6 @@
 import type { Evaluation } from './diagnosis';
-import { chancesOf, WON } from './habits';
-import { lostChances } from './judgement';
 import type { GameScore, Side } from './playedGame';
+import { turningPoint } from './turningPoint';
 
 /** Une partie entière, telle que l'envoie GET /api/v2/games/full, lue pour le diagnostic. */
 export interface FullGame {
@@ -27,9 +26,8 @@ export const isSerious = (game: Pick<FullGame, 'initial'>) => (game.initial ?? 0
 /** La cadence telle qu'on la nomme : « 10+0 », « 15+10 » ; rien si la source ne la donne pas. */
 export const formatControl = ({ initial, increment }: Pick<FullGame, 'initial' | 'increment'>) => (initial ? `${initial / 60}+${increment ?? 0}` : null);
 
-// Seuils de CONTEXT.md : une gaffe perd 15 points de chances ; jouée sous 30 %, la partie était déjà perdue.
+// CONTEXT.md : une gaffe perd 15 points de chances.
 const BLUNDER = 0.15;
-const STILL_IN_GAME = 0.3;
 
 export interface DecisiveError {
   /** Index du coup dans la partie, depuis 0. */
@@ -48,43 +46,15 @@ export interface DecisiveError {
 }
 
 /**
- * Le coup qui a coûté la partie, dans une partie que le joueur n'a pas gagnée. S'il a tenu une position gagnée, c'est le
- * coup qui l'a lâchée (`slipPly`) : plus tard, une même erreur coûte plus de chances dans une position égale, et la plus
- * grosse perte tomberait après l'avantage déjà perdu. Sinon, la plus grosse gaffe jouée quand il avait encore 30 %.
- * `positions` : l'analyse, une position avant chaque coup plus la dernière.
+ * Le coup qui a coûté la partie, dans une partie que le joueur n'a pas gagnée : celui où elle a basculé (`turningPoint`),
+ * le même que Points lost. Rien s'il coûte moins qu'une gaffe, même si une gaffe suit dans une position déjà compromise,
+ * ou si la position tenait encore à la fin.
  */
 export function decisiveError(game: FullGame, positions: readonly Evaluation[]): DecisiveError | null {
-  if (game.score === 1 || positions.length !== game.moves.length + 1) return null;
-  const worst = slipPly(game, positions) ?? biggestBlunder(game, positions);
-  if (!worst) return null;
-  const { ply, lost } = worst;
-  const before = chancesOf(positions[ply], game.side);
-  return { ply, played: game.moves[ply], best: positions[ply].best, threat: positions[ply + 1].best, before, after: before - lost, ...clockOf(game, ply) };
-}
-
-/**
- * Le coup du joueur qui a coûté le plus de chances quand il tenait encore une position gagnée (deux demi-coups de suite,
- * comme pour l'habitude : avant le coup adverse et avant le sien), s'il coûte au moins une gaffe. Une position gagnée
- * perdue peu à peu, sans coup qui la lâche, n'en donne pas.
- */
-export function slipPly(game: FullGame, positions: readonly Evaluation[]): { ply: number; lost: number } | null {
-  let worst: { ply: number; lost: number } | null = null;
-  for (let ply = game.side === 'w' ? 0 : 1; ply < game.moves.length; ply += 2) {
-    if (ply === 0 || chancesOf(positions[ply - 1], game.side) < WON || chancesOf(positions[ply], game.side) < WON) continue;
-    const lost = lostChances(positions[ply].cp, positions[ply + 1].cp, game.side);
-    if (lost >= BLUNDER && (!worst || lost > worst.lost)) worst = { ply, lost };
-  }
-  return worst;
-}
-
-function biggestBlunder(game: FullGame, positions: readonly Evaluation[]): { ply: number; lost: number } | null {
-  let worst: { ply: number; lost: number } | null = null;
-  for (let ply = game.side === 'w' ? 0 : 1; ply < game.moves.length; ply += 2) {
-    if (chancesOf(positions[ply], game.side) < STILL_IN_GAME) continue;
-    const lost = lostChances(positions[ply].cp, positions[ply + 1].cp, game.side);
-    if (lost >= BLUNDER && (!worst || lost > worst.lost)) worst = { ply, lost };
-  }
-  return worst;
+  const turn = turningPoint(game, positions);
+  if (!turn || turn.stillHeld || turn.before - turn.after < BLUNDER) return null;
+  const { ply, before, after } = turn;
+  return { ply, played: game.moves[ply], best: positions[ply].best, threat: positions[ply + 1].best, before, after, ...clockOf(game, ply) };
 }
 
 function clockOf(game: FullGame, ply: number): Pick<DecisiveError, 'clockBefore' | 'timeTaken'> {
