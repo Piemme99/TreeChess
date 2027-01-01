@@ -5,6 +5,7 @@
 #   scripts/local-stack.sh up            start what is not running, print the addresses
 #   scripts/local-stack.sh down          stop everything (the database is kept)
 #   scripts/local-stack.sh save          keep the imported games: every new stack, in any worktree, starts with them
+#                                        (delete .git/kumquat-local.dump to start empty again)
 #   scripts/local-stack.sh reset         stop and forget the database (what `save` kept stays)
 #   scripts/local-stack.sh status
 #   scripts/local-stack.sh integration   the Go integration tests against this Postgres (extra args go to go test)
@@ -113,12 +114,14 @@ database() {
 save() {
     need pg_dump
     pg_running || { echo "local-stack: start the stack first (make local)" >&2; exit 1; }
-    local games
-    games="$(psql "$PG_URL/kumquat" -tAc "SELECT count(*) FROM played_games g JOIN users u ON u.id = g.user_id WHERE u.oauth_id NOT LIKE 'dev:%'")"
+    # The port this stack really runs on: without its PORT_OFFSET, another worktree's games would be saved.
+    local games url
+    url="postgres://kumquat@127.0.0.1:$(sed -n 4p "$STATE/pg/postmaster.pid")/kumquat"
+    games="$(psql "$url" -tAc "SELECT count(*) FROM played_games g JOIN users u ON u.id = g.user_id WHERE u.oauth_id NOT LIKE 'dev:%'")"
     # The dev accounts are made again from the seed: a stack with nothing else must not replace what was kept.
     [ "$games" -gt 0 ] || { echo "local-stack: no imported game here, nothing saved" >&2; exit 1; }
     # Sessions stay behind: a refresh token used in two stacks would sign both out. The file holds a sealed Lichess token.
-    (umask 077 && pg_dump "$PG_URL/kumquat" -Fc --exclude-table-data=refresh_tokens -f "$SAVED.new")
+    (umask 077 && pg_dump "$url" -Fc --exclude-table-data=refresh_tokens -f "$SAVED.new")
     mv "$SAVED.new" "$SAVED"
     echo "Saved $games games: a new stack starts with them, sign in with Lichess to find them."
 }
@@ -137,7 +140,8 @@ restore_saved() {
         psql "$PG_URL/postgres" -q -v ON_ERROR_STOP=1 -c "ALTER DATABASE kumquat_restoring RENAME TO kumquat"; then
         echo "Started from the saved games: sign in with Lichess to find them."
     else
-        echo "local-stack: $SAVED could not be read, starting empty" >&2
+        psql "$PG_URL/postgres" -qc "DROP DATABASE IF EXISTS kumquat_restoring"
+        echo "local-stack: $SAVED could not be read, starting empty. Save again from a stack that has the games, then reset this one." >&2
     fi
 }
 
@@ -250,5 +254,5 @@ case "${1:-}" in
     save) save ;;
     status) status ;;
     integration) shift; integration "$@" ;;
-    *) sed -n '2,13p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'; exit 1 ;;
+    *) sed -n '2,14p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'; exit 1 ;;
 esac
