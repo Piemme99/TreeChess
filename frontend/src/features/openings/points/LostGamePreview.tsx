@@ -1,4 +1,5 @@
-import { Navigate, useLocation, useSearchParams } from 'react-router';
+import { useEffect, useRef } from 'react';
+import { Link } from 'react-router';
 import { ArrowBoard } from '../board/ArrowBoard';
 import { uciToSan } from '../domain/diagnosis';
 import { formatControl } from '../domain/fullGame';
@@ -10,72 +11,58 @@ import { formatPercent } from '../flame/format';
 import { replayLine } from '../position/replay';
 import { formatDay } from '../replay/formatDay';
 import { LichessLink } from '../workshop/LichessLink';
-import { useWayBack } from '../workshop/routes';
-import { TaskBar } from '../workshop/Task';
-import { BOARD_BESIDE, BOARD_CELL, TASK_MAIN } from '../workshop/taskLayout';
-import { COLOURS, ENGINE, FONT_FAMILY, raised } from '../workshop/theme';
+import { useV2Path } from '../workshop/routes';
+import { COLOURS, ENGINE, raised } from '../workshop/theme';
+import { DoneButton } from './DoneButton';
+import { mistakeHref } from './links';
 import { REASONS } from './reasons';
-import { useLostGames } from './useLostGames';
 
-/**
- * Une partie non gagnée, ouverte d'un point de Home (`?game=`), là où elle a basculé ; puis les autres de sa case,
- * dans l'ordre de ses points. Sans partie à montrer, Home.
- */
-export function LostGamePage() {
-  const { loaded, lost } = useLostGames();
-  const [params, setParams] = useSearchParams();
-  const { state } = useLocation();
-  const back = useWayBack();
-  const shown = lost.find(({ game }) => game.key === params.get('game'));
-  if (loaded && !shown) return <Navigate to={back.to} replace />;
-  const box = shown ? lost.filter(({ reason }) => reason === shown.reason) : [];
-  const rank = shown ? box.indexOf(shown) + 1 : 0;
-  const next = box[rank % Math.max(1, box.length)];
-
-  return (
-    <div className="min-h-screen pb-16 lg:pb-8" style={{ fontFamily: FONT_FAMILY, background: COLOURS.cream, color: COLOURS.leaf }}>
-      <TaskBar title={shown ? REASONS[shown.reason].title : 'Where you lose points'} progress={shown && `${rank} of ${box.length} games`} />
-      <main className={TASK_MAIN}>
-        {shown ? (
-          <Turn key={shown.game.key} lost={shown} onNext={box.length > 1 ? () => setParams({ game: next.game.key }, { replace: true, state }) : undefined} />
-        ) : (
-          <p role="status" className="px-1 pt-4 text-[15px]" style={{ color: COLOURS.leafSoft }}>
-            Reading your games…
-          </p>
-        )}
-      </main>
-    </div>
-  );
+interface PreviewProps {
+  lost: LostGame;
+  done: boolean;
+  onDone: (done: boolean) => void;
+  onClose: () => void;
 }
 
-/** La partie au moment où elle a basculé, et la courbe de ses chances : de quoi juger si le moment est le bon. */
-function Turn({ lost: { game, positions, turn }, onNext }: { lost: LostGame; onNext?: () => void }) {
+/** La partie d'un point, sous les cases : où elle a basculé, la courbe de ses chances, et l'outil pour la travailler s'il existe. */
+export function LostGamePreview({ lost, done, onDone, onClose }: PreviewProps) {
+  const { game, positions, turn, reason } = lost;
+  const tree = useV2Path()('tree');
+  const section = useRef<HTMLElement>(null);
+  // Le point touché peut être loin au-dessus : la partie vient sous les yeux, sans bouger si elle y est déjà.
+  useEffect(() => {
+    // Une promesse sur les navigateurs récents : l'effet ne doit pas la rendre.
+    void section.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  }, []);
   const path = game.moves.slice(0, turn.ply);
   const played = game.moves[turn.ply];
   const best = uciToSan(replayLine(path).fens.at(-1)!, positions[turn.ply].best);
   const ply = turn.ply + 1;
   const control = formatControl(game);
   return (
-    <section className={BOARD_BESIDE}>
-      <div className={`-mx-2 lg:mx-0 ${BOARD_CELL}`}>
+    <section ref={section} aria-label="The game" className="grid scroll-my-4 gap-5 border-t pt-5 @2xl:grid-cols-[minmax(0,26rem)_minmax(0,1fr)]" style={{ borderColor: COLOURS.sand }}>
+      <div className="-mx-2 @2xl:mx-0">
         <ArrowBoard
           path={path}
           flipped={game.side === 'b'}
           arrows={[{ san: played, share: 1, kind: 'costly' }, ...(best && best !== played ? [{ san: best, share: 1, kind: 'engine' as const }] : [])]}
         />
       </div>
-      <div className="flex flex-col gap-4 rounded-2xl p-5 lg:col-start-2 lg:self-start" style={raised(false)}>
+      <div className="flex min-w-0 flex-col gap-4">
         <div className="flex flex-col gap-1">
-          <h1 className="flex flex-wrap items-center gap-2 text-[18px] font-bold">
+          <h3 className="flex flex-wrap items-center gap-2 text-[18px] font-bold">
             {formatDay(game.playedAt)}
             {control && (
               <span className="rounded-full px-2.5 py-0.5 text-[14px] tabular-nums" style={{ background: COLOURS.sand }}>
                 {control}
               </span>
             )}
-          </h1>
+            <button type="button" onClick={onClose} aria-label="Close the game" className="-my-2 ml-auto grid size-10 place-items-center rounded-full focus-visible:outline-2">
+              ✕
+            </button>
+          </h3>
           <p className="text-[14px]" style={{ color: COLOURS.leafSoft }}>
-            You were {game.side === 'w' ? 'White' : 'Black'} · {game.score === 0 ? 'lost' : 'drawn'}
+            {REASONS[reason].title} · you were {game.side === 'w' ? 'White' : 'Black'} · {game.score === 0 ? 'lost' : 'drawn'}
           </p>
         </div>
         <p className="text-[16px] leading-snug">
@@ -97,13 +84,14 @@ function Turn({ lost: { game, positions, turn }, onNext }: { lost: LostGame; onN
           )}
         </p>
         <Chances chances={positions.map((position) => chancesOf(position, game.side))} at={turn.ply} />
-        <span className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
-          <LichessLink href={lichessGameAt(game, turn.ply)} />
-          {onNext && (
-            <button type="button" onClick={onNext} className="rounded-full px-5 py-2.5 text-[15px] font-bold focus-visible:outline-2" style={raised(true)}>
-              Next game
-            </button>
+        <span className="flex flex-wrap items-center gap-x-3 gap-y-2">
+          {reason === 'opening' && (
+            <Link to={mistakeHref(lost, tree)} className="grid min-h-11 place-items-center rounded-full px-5 text-[15px] font-bold focus-visible:outline-2" style={raised(true)}>
+              Work on it in Repertoire
+            </Link>
           )}
+          <DoneButton done={done} onChange={onDone} />
+          <LichessLink href={lichessGameAt(game, turn.ply)} />
         </span>
       </div>
     </section>

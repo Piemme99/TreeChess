@@ -50,7 +50,9 @@ import { useWeakTask } from './useWeakTask';
 import { WeakWayBack } from './WeakWayBack';
 import { useAnalysedGames } from '../analysis/useAnalysedGames';
 import { lostGames } from '../domain/lostGames';
-import { lostGameHref } from '../points/links';
+import { addressesMistake } from '../domain/addressed';
+import { previewHref } from '../points/links';
+import { useAddressed } from '../points/useAddressed';
 import type { ShownMistake } from '../points/MistakeCard';
 
 /**
@@ -125,6 +127,23 @@ export function TreePage() {
   const priorityRank = weak.onLine ? weak.rank : node.priority;
   const perSide = { w: steps.filter((step) => step.side === 'w').length, b: steps.filter((step) => step.side === 'b').length };
 
+  // Ouvert d'un point « Opening mistake » de Home : l'erreur reste à côté de la position où elle a été jouée.
+  const mistakeKey = task ? null : params.get('game');
+  const { analysed } = useAnalysedGames();
+  const lost = useMemo(() => lostGames(analysed.filter(({ game }) => game.key === mistakeKey))[0], [analysed, mistakeKey]);
+  const { addressed, mark } = useAddressed();
+  const mistakeLine = lost?.game.moves.slice(0, lost.turn.ply);
+  const mistake: ShownMistake | undefined = lost && mistakeLine && side === lost.game.side
+    ? {
+        lost,
+        here: path.join(' ') === mistakeLine.join(' '),
+        onBack: () => walk.open(lost.game.side, mistakeLine),
+        gameHref: previewHref(lost, pathOf('home')),
+        done: lost.game.key in addressed,
+        onDone: (done) => mark(lost.game.key, done),
+      }
+    : undefined;
+
   const accept = (moves: AddedMove[], lines: (readonly string[])[]) => {
     if (!building) return;
     const addition: Addition = { side: building.origin.side, addedAt: replay.day, moves };
@@ -135,6 +154,9 @@ export function TreePage() {
     const filled = task === 'gap' && gapTask.fills(building.origin.side, lines);
     if (filled) gapTask.prepare(moves.length, lines[0] ?? []);
     pin(lines.map((line) => line.join(' ')));
+    // Un autre coup préparé à la place de l'erreur : elle est traitée, son point sur Home se coche.
+    const settled = mistake && !mistake.done && building.origin.side === lost.game.side && addressesMistake(lost.game.moves.slice(0, lost.turn.ply + 1), lines);
+    if (settled) mark(lost.game.key, true);
     const text = `${moves.length} ${moves.length === 1 ? 'move' : 'moves'} added to your repertoire`;
     const step = building.stepKey ? check.live.get(building.stepKey) : undefined;
     if (step) {
@@ -154,6 +176,7 @@ export function TreePage() {
       undo: () => {
         remove(addition);
         if (worked) unwork(worked);
+        if (settled) mark(lost.game.key, false);
         // Retour à la carte de la faiblesse ou du trou : la ligne retirée n'a plus rien à montrer.
         if (inTask && task === 'weak') weak.goTo(weak.rank);
         if (filled) gapTask.goTo(gapTask.rank);
@@ -163,21 +186,6 @@ export function TreePage() {
     const line = transposed ? transposed.path : lines[0];
     if (line) walk.reveal(building.origin.side, line);
   };
-
-  // Ouvert d'un point « Opening mistake » de Home : l'erreur reste à côté de la position où elle a été jouée.
-  const mistakeKey = task ? null : params.get('game');
-  const { analysed } = useAnalysedGames();
-  const lost = useMemo(() => lostGames(analysed.filter(({ game }) => game.key === mistakeKey))[0], [analysed, mistakeKey]);
-  const mistakeLine = lost?.game.moves.slice(0, lost.turn.ply);
-  const mistake: ShownMistake | undefined = lost && mistakeLine && side === lost.game.side
-    ? {
-        lost,
-        here: path.join(' ') === mistakeLine.join(' '),
-        onBack: () => walk.open(lost.game.side, mistakeLine),
-        gameHref: `${pathOf('points')}?game=${encodeURIComponent(lost.game.key)}`,
-        treeHref: lostGameHref(lost, { tree: pathOf('tree'), game: pathOf('points') }),
-      }
-    : undefined;
 
   const pane$ = building ? (
     <BuildSession

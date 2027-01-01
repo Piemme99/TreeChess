@@ -61,7 +61,7 @@ node scripts/shot.mjs /dev/tree --as dev --width 1280     # same account, PC wid
 node scripts/shot.mjs /dev/home --as demo                 # the sample player, browser only
 ```
 
-Pages: `/dev/home`, `/dev/tree`, `/dev/review`, `/dev/practice?side=w`, `/dev/points`,
+Pages: `/dev/home`, `/dev/tree`, `/dev/review`, `/dev/practice?side=w`,
 `/dev/flame-graph`. `--seed fixture` is 5,654 games cut at 80 plies, the 75 latest serious ones whole with their
 clocks and their engine analyses (`frontend/scripts/seeds/`, redone by `seed-analyses.mjs` when `ANALYSIS_ENGINE`
 changes). `--seed FILE.json` starts the account from a scenario of your own, `--imported-on` sets the day its

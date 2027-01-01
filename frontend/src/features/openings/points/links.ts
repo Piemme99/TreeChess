@@ -1,11 +1,8 @@
 import type { LostGame } from '../domain/lostGames';
 
-/**
- * Où mène un point de la varicelle : l'outil de sa case, s'il existe. Une erreur d'ouverture s'ouvre dans le Repertoire, sur la
- * position où elle a été jouée, qu'il la couvre ou non ; les autres, dans la partie, là où elle a basculé.
- */
-export function lostGameHref({ game, turn, reason }: LostGame, pages: { tree: string; game: string }): string {
-  const key = encodeURIComponent(game.key);
-  if (reason !== 'opening') return `${pages.game}?game=${key}`;
-  return `${pages.tree}?side=${game.side}&line=${encodeURIComponent(game.moves.slice(0, turn.ply).join(' '))}&game=${key}`;
-}
+/** Une erreur d'ouverture, dans le Repertoire, sur la position où elle a été jouée, qu'il la couvre ou non. */
+export const mistakeHref = ({ game, turn }: LostGame, tree: string): string =>
+  `${tree}?side=${game.side}&line=${encodeURIComponent(game.moves.slice(0, turn.ply).join(' '))}&game=${encodeURIComponent(game.key)}`;
+
+/** La partie, ouverte sous les cases de Home. */
+export const previewHref = ({ game }: LostGame, home: string): string => `${home}?game=${encodeURIComponent(game.key)}`;

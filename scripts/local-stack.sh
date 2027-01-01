@@ -191,7 +191,7 @@ up() {
     wait_for "$FRONT_URL/" "$STATE/frontend.log"
 
     cat <<MSG
-App       $FRONT_URL/dev/home   (/dev/tree, /dev/review, /dev/practice?side=w, /dev/points, /dev/flame-graph)
+App       $FRONT_URL/dev/home   (/dev/tree, /dev/review, /dev/practice?side=w, /dev/flame-graph)
 API       $API_URL/api          (also under $FRONT_URL/api)
 Postgres  $PG_URL/kumquat
 Logs      $STATE/{backend,frontend,postgres}.log

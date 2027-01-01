@@ -3,7 +3,7 @@ import { PageHeader } from './PageHeader';
 import { TaskBar } from './Task';
 import { COLOURS, FONT_FAMILY } from './theme';
 
-const TASKS: Record<string, string> = { review: 'Review', practice: 'Practice', check: 'Check', weak: 'Weak opening', gap: 'Gaps', points: 'Where you lose points' };
+const TASKS: Record<string, string> = { review: 'Review', practice: 'Practice', check: 'Check', weak: 'Weak opening', gap: 'Gaps' };
 
 /** Ce qui s'affiche pendant que la page et les parties du joueur se chargent : l'en-tête (ou la barre de la tâche) déjà là, la forme de l'écran. */
 export function PageSkeleton() {

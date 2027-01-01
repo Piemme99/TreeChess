@@ -8,7 +8,6 @@ const TreePage = lazy(() => import('./features/openings').then(m => ({ default: 
 const HomePage = lazy(() => import('./features/openings').then(m => ({ default: m.HomePage })));
 const ReviewPage = lazy(() => import('./features/openings').then(m => ({ default: m.ReviewPage })));
 const PracticePage = lazy(() => import('./features/openings').then(m => ({ default: m.PracticePage })));
-const LostGamePage = lazy(() => import('./features/openings').then(m => ({ default: m.LostGamePage })));
 
 // La v2 est l'application : publiée sous /v2, et sous /dev pendant le développement (workshop/routes.ts).
 const HOME = import.meta.env.DEV ? '/dev/home' : '/v2/home';
@@ -56,7 +55,6 @@ function App() {
         <Route path="/v2/tree" element={page(TreePage)} />
         <Route path="/v2/review" element={page(ReviewPage)} />
         <Route path="/v2/practice" element={page(PracticePage)} />
-        <Route path="/v2/points" element={page(LostGamePage)} />
         <Route path="/v2/openings" element={page(OpeningsPage)} />
         {import.meta.env.DEV && (
           <>
@@ -64,7 +62,6 @@ function App() {
             <Route path="/dev/tree" element={page(TreePage)} />
             <Route path="/dev/review" element={page(ReviewPage)} />
             <Route path="/dev/practice" element={page(PracticePage)} />
-            <Route path="/dev/points" element={page(LostGamePage)} />
             <Route path="/dev/flame-graph" element={page(OpeningsPage)} />
           </>
         )}

@@ -6,8 +6,8 @@ import { figurineMove } from '../domain/notation';
 import { formatPercent } from '../flame/format';
 import { replayLine } from '../position/replay';
 import { formatDay } from '../replay/formatDay';
-import { cameFrom } from '../workshop/routes';
 import { COLOURS, ENGINE } from '../workshop/theme';
+import { DoneButton } from './DoneButton';
 
 /** L'erreur d'ouverture d'où l'on vient (Home), posée sur la position du Repertoire où elle a été jouée. */
 export interface ShownMistake {
@@ -16,10 +16,11 @@ export interface ShownMistake {
   here: boolean;
   onBack: () => void;
   gameHref: string;
-  treeHref: string;
+  done: boolean;
+  onDone: (done: boolean) => void;
 }
 
-export function MistakeCard({ lost: { game, turn, positions }, here, onBack, gameHref, treeHref }: ShownMistake) {
+export function MistakeCard({ lost: { game, turn, positions }, here, onBack, gameHref, done, onDone }: ShownMistake) {
   const ply = turn.ply + 1;
   const played = figurineMove(game.moves[turn.ply], ply);
   const best = uciToSan(replayLine(game.moves.slice(0, turn.ply)).fens.at(-1)!, positions[turn.ply].best);
@@ -40,13 +41,14 @@ export function MistakeCard({ lost: { game, turn, positions }, here, onBack, gam
           </>
         )}
       </p>
-      <span className="flex flex-wrap gap-x-4 gap-y-1 font-semibold">
+      <span className="flex flex-wrap items-center gap-x-4 gap-y-1 font-semibold">
+        <DoneButton done={done} onChange={onDone} />
         {!here && (
           <button type="button" onClick={onBack} className="rounded underline underline-offset-4 focus-visible:outline-2">
             ← Back to the mistake
           </button>
         )}
-        <Link to={gameHref} state={cameFrom(treeHref, 'Back to Repertoire')} className="rounded underline underline-offset-4 focus-visible:outline-2">
+        <Link to={gameHref} className="rounded underline underline-offset-4 focus-visible:outline-2">
           See the game →
         </Link>
       </span>

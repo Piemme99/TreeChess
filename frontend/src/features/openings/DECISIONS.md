@@ -271,7 +271,7 @@ board and the full list.
   34". The button counts what the Check will show, never the day's games (2026-12-09, `checkLabel` in `hero.ts`).
   While the engine still reads the day's serious games, the facts say so: the button counts only the errors found.
 - **Top card, "Where you lose points"** (`points/PointsLostCard.tsx`, PMG 2027-01-01, rule changed: it was the
-  weekly plan): the boxes of Screen 2b; a dot leads to where its game is worked on. Nothing when no serious game lost
+  weekly plan): the boxes of Screen 2b; a dot opens its game under them. Nothing when no serious game lost
   is analysed.
 - **"Your openings"** (PMG 2027-01-01) gathers the rest, under it or in the right column: first the weak opening that costs the most ("Weak opening", "Work on it"); none: "Review" → **"Start"** if
   due, else "Nothing to do now" → "Browse your repertoire".
@@ -307,12 +307,14 @@ saved (`convert`, `plan`, `plan-history`) stays on the server, unread.
   takes it), **caught by a tactic** (two points of material or more down within three moves of the opponent),
   **other** (PMG 2027-01-01, first called "No clear reason"). A position that still held at the end was lost by no move: short on time if the clock ended it,
   else other.
-- **A dot leads to the tool of its box** (`points/links.ts`, PMG 2027-01-01). An **opening mistake** opens the Repertoire on
-  the position where it was played, covered by the repertoire or not, with a card beside it (the date, the move played,
-  the engine's, "See the game"); from there the player prepares a move as anywhere in the tree. The other boxes have no
-  tool yet: the dot opens the **game where it turned** (`/v2/points?game=`, a screen with ✕, no tab), with the date, the
-  time control, the move played and the engine's, the chances through the game, Open in Lichess, and "Next game" in the
-  same box.
+- **A dot opens its game under the boxes** (PMG 2027-01-01: see where the click leads before going): the date, the time
+  control, the board where it turned, the move played and the engine's, the chances through the game, Open in Lichess.
+  `?game=` in Home's address, so that Back from the Repertoire finds it open. An **opening mistake** has a button, "Work
+  on it in Repertoire" (`points/links.ts`): the tree on the position where it was played, covered by the repertoire or
+  not, with a card beside it; there the player prepares a move as anywhere. The other boxes have no tool yet.
+- **A dot dealt with becomes a ticked ring** (PMG 2027-01-01, `domain/addressed.ts`, stored under `addressed`). By hand,
+  "Mark as done", from the game or the card in the tree; by itself when the repertoire receives another move on the
+  position of an opening mistake. It stays in its box and its count: the game was lost all the same.
 - Rejected: bars by phase (opening, middlegame, endgame). They say when, not what to work on, and moved from 20/11 to
   15/16 with the definition of an endgame.
 - **The decisive error of Check is the same move** (PMG 2027-01-01, rule changed: it was the slip, else the biggest
