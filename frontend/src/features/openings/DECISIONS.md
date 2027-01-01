@@ -313,8 +313,10 @@ saved (`convert`, `plan`, `plan-history`) stays on the server, unread.
   on it in Repertoire" (`points/links.ts`): the tree on the position where it was played, covered by the repertoire or
   not, with a card beside it; there the player prepares a move as anywhere. The other boxes have no tool yet.
 - **A dot dealt with becomes a ticked ring** (PMG 2027-01-01, `domain/addressed.ts`, stored under `addressed`). By hand,
-  "Mark as done", from the game or the card in the tree; by itself when the repertoire receives another move on the
-  position of an opening mistake. It stays in its box and its count: the game was lost all the same.
+  "Mark as done", from the game or the card in the tree; by itself when the repertoire receives another move of the
+  player's in that game, at the opening mistake or before it. It all ends in the tree (PMG: coming back to find the dot
+  is a chore): the card turns green, "✓ done", and leads to "Next opening mistake" or "Back to Home"; when the
+  repertoire already had a move there, it names it and "Got it, I play …" is enough. It stays in its box and its count: the game was lost all the same.
 - Rejected: bars by phase (opening, middlegame, endgame). They say when, not what to work on, and moved from 20/11 to
   15/16 with the definition of an endgame.
 - **The decisive error of Check is the same move** (PMG 2027-01-01, rule changed: it was the slip, else the biggest

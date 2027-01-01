@@ -2,10 +2,13 @@
 export type Addressed = Readonly<Record<string, string>>;
 
 /**
- * Une erreur d'ouverture est traitée dès que le répertoire reçoit une ligne qui passe par sa position (`mistake` sans son
- * dernier coup) et y joue autre chose que l'erreur.
+ * Une erreur d'ouverture (`mistake`, les coups de la partie, l'erreur comprise) est traitée dès que le répertoire reçoit une
+ * ligne où le joueur joue autre chose que dans la partie, à l'erreur ou avant : il n'y arrivera plus par ce chemin.
  */
 export const addressesMistake = (mistake: readonly string[], lines: readonly (readonly string[])[]): boolean => {
   const at = mistake.length - 1;
-  return lines.some((line) => line.length > at && line[at] !== mistake[at] && mistake.slice(0, at).every((san, ply) => line[ply] === san));
+  return lines.some((line) => {
+    const left = mistake.findIndex((san, ply) => line[ply] !== san);
+    return left !== -1 && left < line.length && (at - left) % 2 === 0;
+  });
 };

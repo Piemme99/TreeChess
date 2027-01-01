@@ -13,7 +13,7 @@ import { figurineLine, figurineMove } from '../domain/notation';
 import { isPlayerMove } from '../domain/openingTree';
 import type { Side } from '../domain/playedGame';
 import { canPractiseFrom } from '../domain/practice';
-import { positionKey } from '../domain/repertoire';
+import { positionKey, repertoireMovesAt } from '../domain/repertoire';
 import { useGaps } from '../gaps/useGaps';
 import { lineThrough, replayLine } from '../position/replay';
 import { useWorkedLines } from '../replay/useWorkedLines';
@@ -49,7 +49,7 @@ import { useTreeWalk, type Lead } from './useTreeWalk';
 import { useWeakTask } from './useWeakTask';
 import { WeakWayBack } from './WeakWayBack';
 import { useAnalysedGames } from '../analysis/useAnalysedGames';
-import { lostGames } from '../domain/lostGames';
+import { lostGames, type LostGame } from '../domain/lostGames';
 import { addressesMistake } from '../domain/addressed';
 import { previewHref } from '../points/links';
 import { useAddressed } from '../points/useAddressed';
@@ -130,17 +130,31 @@ export function TreePage() {
   // Ouvert d'un point « Opening mistake » de Home : l'erreur reste à côté de la position où elle a été jouée.
   const mistakeKey = task ? null : params.get('game');
   const { analysed } = useAnalysedGames();
-  const lost = useMemo(() => lostGames(analysed.filter(({ game }) => game.key === mistakeKey))[0], [analysed, mistakeKey]);
+  const mistakes = useMemo(() => (mistakeKey ? lostGames(analysed) : []), [analysed, mistakeKey]);
+  const lost = mistakes.find(({ game }) => game.key === mistakeKey);
   const { addressed, mark } = useAddressed();
   const mistakeLine = lost?.game.moves.slice(0, lost.turn.ply);
+  const toWork = mistakes.filter(({ game, reason }) => reason === 'opening' && game.key !== mistakeKey && !(game.key in addressed));
+  const openMistake = (next: LostGame) => {
+    const line = next.game.moves.slice(0, next.turn.ply);
+    setParams({ side: next.game.side, line: line.join(' '), game: next.game.key }, { replace: true });
+    walk.open(next.game.side, line);
+    toTop();
+  };
   const mistake: ShownMistake | undefined = lost && mistakeLine && side === lost.game.side
     ? {
         lost,
         here: path.join(' ') === mistakeLine.join(' '),
-        onBack: () => walk.open(lost.game.side, mistakeLine),
+        onBack: () => {
+          walk.open(lost.game.side, mistakeLine);
+          toTop();
+        },
         gameHref: previewHref(lost, pathOf('home')),
+        homeHref: pathOf('home'),
+        planned: repertoireMovesAt(repertoires[side], replayLine(mistakeLine).fens[mistakeLine.length]).find((move) => move.san !== lost.game.moves[lost.turn.ply])?.san,
         done: lost.game.key in addressed,
         onDone: (done) => mark(lost.game.key, done),
+        next: toWork.length ? { left: toWork.length, onClick: () => openMistake(toWork[0]) } : undefined,
       }
     : undefined;
 
@@ -154,9 +168,9 @@ export function TreePage() {
     const filled = task === 'gap' && gapTask.fills(building.origin.side, lines);
     if (filled) gapTask.prepare(moves.length, lines[0] ?? []);
     pin(lines.map((line) => line.join(' ')));
-    // Un autre coup préparé à la place de l'erreur : elle est traitée, son point sur Home se coche.
-    const settled = mistake && !mistake.done && building.origin.side === lost.game.side && addressesMistake(lost.game.moves.slice(0, lost.turn.ply + 1), lines);
-    if (settled) mark(lost.game.key, true);
+    // Un autre coup préparé à l'erreur ou avant : elle est traitée, sa carte le dit et son point sur Home se coche.
+    const settled = lost && mistake && !mistake.done && building.origin.side === lost.game.side && addressesMistake(lost.game.moves.slice(0, lost.turn.ply + 1), lines);
+    if (lost && settled) mark(lost.game.key, true);
     const text = `${moves.length} ${moves.length === 1 ? 'move' : 'moves'} added to your repertoire`;
     const step = building.stepKey ? check.live.get(building.stepKey) : undefined;
     if (step) {
@@ -176,7 +190,7 @@ export function TreePage() {
       undo: () => {
         remove(addition);
         if (worked) unwork(worked);
-        if (settled) mark(lost.game.key, false);
+        if (lost && settled) mark(lost.game.key, false);
         // Retour à la carte de la faiblesse ou du trou : la ligne retirée n'a plus rien à montrer.
         if (inTask && task === 'weak') weak.goTo(weak.rank);
         if (filled) gapTask.goTo(gapTask.rank);
