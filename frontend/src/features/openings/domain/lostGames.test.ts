@@ -58,7 +58,7 @@ describe('lossReason, in the first 12 moves', () => {
   };
   const quiet = 'd4 d5 Nf3 Bf5 c4 c6 cxd5 cxd5 Qb3 Qc7 Nc3 e6 Bf4 Qb6 Qxb6 axb6';
 
-  it('calls a piece the player forgets to take back missed their threat, not an opening mistake', () => {
+  it('calls a piece the player forgets to take back a missed threat, not an opening mistake', () => {
     // La partie de PMG du 30 mai : 10…♗xf3 11.♗xc6+ ♗xc6, au lieu de 11.gxf3.
     const line = 'e4 c5 d4 cxd4 c3 d5 exd5 Qxd5 cxd4 Nc6 Nf3 Bg4 Nc3 Qd8 Bb5 e6 O-O Be7 Qa4 Bxf3 Bxc6+ Bxc6 Qc2 Nf6 Rd1 O-O Bg5 h6';
     expect(reasonOf('w', line, 20, -445, 'g2f3', 'f3c6')).toBe('tactic');
@@ -72,9 +72,16 @@ describe('lossReason, in the first 12 moves', () => {
     expect(reasonOf('b', quiet, 5, -300, 'e7e6', 'c4d5')).toBe('other');
   });
 
-  it('calls a blunder the player resigns on missed their threat', () => {
+  it('calls a blunder the player resigns on a missed threat', () => {
     // La partie de PMG du 2 septembre : 5…d6 6.♕a4+ prend le fou b4.
     expect(reasonOf('b', 'c4 e5 e3 Nf6 Nc3 Bb4 Nd5 Nxd5 cxd5 d6 Qa4+', 9, -282, 'c7c6', 'd1a4')).toBe('tactic');
+  });
+
+  it('does not call a win let go into a draw a missed threat when no material fell', () => {
+    // Gain à +9, puis pat ou répétition : la partie s'arrête là, mais rien n'a été pris.
+    const game: FullGame = { key: 'g', side: 'w', moves: 'd4 d5 Nf3 Nf6 Ng1 Ng8'.split(' '), score: 0.5, playedAt: '2026-05-30', initial: 600 };
+    const positions = evals(900, 900, 900, 900, 900, 0, 0);
+    expect(lossReason(game, positions, turningPoint(game, positions)!)).toBe('other');
   });
 });
 

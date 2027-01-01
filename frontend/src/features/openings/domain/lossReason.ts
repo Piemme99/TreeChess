@@ -20,7 +20,7 @@ const balance = (chess: Chess, side: 'w' | 'b') =>
 
 /** Une pièce que l'adversaire vient de prendre et que le moteur reprend : ne pas la reprendre, c'est la perdre. */
 function recapture(chess: Chess, before: Move | undefined, best: string | undefined): number {
-  return before?.captured && best?.slice(2, 4) === before.to && chess.get(before.to) ? VALUE[before.piece] : 0;
+  return before?.captured && best?.slice(2, 4) === before.to && chess.get(before.to) ? VALUE[before.promotion ?? before.piece] : 0;
 }
 
 /**
@@ -65,6 +65,6 @@ export function lossReason(game: FullGame, positions: readonly Evaluation[], { p
   }
   const blunder = before - left >= BLUNDER;
   // Parti ou maté dans les trois coups d'une gaffe : la perte était là, même si la partie s'arrête avant qu'on la voie.
-  if (blunder && game.moves.length <= ply + 1 + TACTIC_PLIES) return 'tactic';
+  if (blunder && game.score === 0 && game.moves.length <= ply + 1 + TACTIC_PLIES) return 'tactic';
   return ply < OPENING_PLIES && !blunder ? 'opening' : 'other';
 }

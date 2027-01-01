@@ -303,13 +303,13 @@ saved (`convert`, `plan`, `plan-history`) stays on the server, unread.
   winning chances (60 % for a draw: a draw never better costs nothing and has no dot). Not the costliest move, which
   often left a game still held.
 - **Its reason** (`domain/lossReason.ts`), one, in this order: **short on time** (under a tenth of the clock), **mate
-  allowed**, **piece given away** (the engine's reply takes it), **missed their threat** (called "Caught by a tactic" until PMG asked what it meant: no fork nor pin is recognised; two points of material or more
-  down within three moves of the opponent, a piece not taken back included, or a blunder the game ends on within them),
-  **opening mistake** (in the first 12 moves, PMG asked for it, and under 15 points of winning chances), **other** (PMG
-  2027-01-01, first called "No clear reason"). The opening came first until PMG saw blunders in it, such as a piece not
-  taken back at move 11 (rule changed 2027-01-01): a blunder is not a hole in the preparation. On his games, 25 opening
-  mistakes became 7. A position that still held at the end was lost by no move: short on time if the clock ended it,
-  else other.
+  allowed**, **piece given away** (the engine's reply takes it), **missed their threat** (two points of material or more
+  down within three moves of the opponent, a piece not taken back included, or a blunder the game is lost on within them;
+  called "Caught by a tactic" until PMG asked what it meant: no fork nor pin is recognised), **opening mistake** (in the
+  first 12 moves, PMG asked for it, and under 15 points of winning chances), **other** (PMG 2027-01-01, first called "No
+  clear reason"). The opening came first until PMG saw blunders in it, such as a piece not taken back at move 11 (rule
+  changed 2027-01-01): a blunder is not a hole in the preparation. On his games, 25 opening mistakes became 7. A position
+  that still held at the end was lost by no move: short on time if the clock ended it, else other.
 - **A dot opens its game under the boxes** (PMG 2027-01-01: see where the click leads before going): the date, the time
   control, the board where it turned, the move played and the engine's, the chances through the game, Open in Lichess.
   `?game=` in Home's address, so that Back from the Repertoire finds it open. An **opening mistake** has a button, "Work
