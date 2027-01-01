@@ -18,6 +18,10 @@ interface MotionBoardProps {
 
 const CROSSFADE: Transition = { duration: 0.25, ease: 'easeInOut' };
 
+// Un fondu confié au navigateur revient une image à son état de départ quand il finit, avant que React retire l'élément :
+// l'ancienne position, ou la pièce prise, clignotait. Avec `onUpdate`, framer-motion l'anime lui-même et rien ne revient.
+const keepInJs = () => {};
+
 const inked = (svg: string, inks?: { dark: string; light: string }) =>
   inks ? svg.replaceAll('#000000', inks.dark).replaceAll('#ffffff', inks.light) : svg;
 
@@ -68,6 +72,7 @@ export function MotionBoard({ path, flipped, transition, squareStyle, pieceStyle
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
           transition={CROSSFADE}
+          onUpdate={keepInJs}
         >
           <AnimatePresence initial={false}>
             {pieces.map((piece) => (
@@ -80,6 +85,7 @@ export function MotionBoard({ path, flipped, transition, squareStyle, pieceStyle
                 animate={{ opacity: 1, left: `${column(piece.file) * 12.5}%`, top: `${row(piece.rank) * 12.5}%` }}
                 exit={{ opacity: 0 }}
                 transition={transition}
+                onUpdate={keepInJs}
                 dangerouslySetInnerHTML={{ __html: inked(PIECE_SVG[piece.code], pieceInks) }}
               />
             ))}
