@@ -1,4 +1,4 @@
-import { BOARD, PIECE } from '../workshop/theme';
+import { BOARD } from '../workshop/theme';
 import { MotionBoard } from './MotionBoard';
 
 export function WorkshopBoard({ path, flipped }: { path: readonly string[]; flipped: boolean }) {
@@ -10,7 +10,6 @@ export function WorkshopBoard({ path, flipped }: { path: readonly string[]; flip
       <MotionBoard
         path={path}
         flipped={flipped}
-        transition={PIECE}
         className="overflow-hidden rounded-[10px]"
         pieceStyle={{ filter: 'drop-shadow(0 2px 1.5px oklch(0.2 0.05 50 / 0.35))' }}
         squareStyle={(light, mark) => ({

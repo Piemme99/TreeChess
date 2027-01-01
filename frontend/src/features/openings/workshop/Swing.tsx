@@ -12,10 +12,12 @@ interface SwingProps {
   best?: string | null;
   /** Ce que l'adversaire avait après le coup joué. */
   threat?: string | null;
+  /** Montrer la menace sur l'échiquier, là où il sait avancer d'un coup. */
+  onThreat?: () => void;
 }
 
 /** Une erreur d'un coup d'œil : le coup joué, les chances de gain avant → après, et ce que le moteur jouait. */
-export function Swing({ ply, played, before, after, best, threat }: SwingProps) {
+export function Swing({ ply, played, before, after, best, threat, onThreat }: SwingProps) {
   return (
     <p className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-[17px] font-bold">
       <span style={{ color: COLOURS.terracotta }}>
@@ -29,14 +31,7 @@ export function Swing({ ply, played, before, after, best, threat }: SwingProps) 
         <span className="sr-only"> to </span> <span style={{ color: COLOURS.terracotta }}>{formatPercent(after)}</span>
       </span>
       {best && best !== played && <EngineMove san={best} ply={ply} />}
-      {threat && (
-        <span className="flex items-center gap-1.5">
-          <span className="text-[13px] font-semibold" style={{ color: COLOURS.leafSoft }}>
-            threat
-          </span>
-          {figurineMove(threat, ply + 1)}
-        </span>
-      )}
+      {threat && <ThreatMove san={threat} ply={ply + 1} onShow={onThreat} />}
     </p>
   );
 }
@@ -49,6 +44,25 @@ export function EngineMove({ san, ply }: { san: string; ply: number }) {
         engine
       </span>
       {figurineMove(san, ply)}
+    </span>
+  );
+}
+
+/** Ce que l'adversaire avait après le coup : un bouton quand l'échiquier peut le montrer. */
+export function ThreatMove({ san, ply, onShow }: { san: string; ply: number; onShow?: () => void }) {
+  const move = figurineMove(san, ply);
+  return (
+    <span className="flex items-center gap-1.5">
+      <span className="text-[13px] font-semibold" style={{ color: COLOURS.leafSoft }}>
+        threat
+      </span>
+      {onShow ? (
+        <button type="button" onClick={onShow} className="rounded font-bold underline underline-offset-4 focus-visible:outline-2">
+          {move}
+        </button>
+      ) : (
+        move
+      )}
     </span>
   );
 }

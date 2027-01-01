@@ -315,6 +315,9 @@ saved (`convert`, `plan`, `plan-history`) stays on the server, unread.
   `?game=` in Home's address, so that Back from the Repertoire finds it open. An **opening mistake** has a button, "Work
   on it in Repertoire" (`points/links.ts`): the tree on the position where it was played, covered by the repertoire or
   not, with a card beside it; there the player prepares a move as anywhere. The other boxes have no tool yet.
+- **The game can be browsed there** (PMG 2027-01-01: to see what came before and what was missed): buttons under the board,
+  ← →, or the curve itself. It starts where the game turned; one move later a blue arrow shows the opponent's best answer
+  (`points/browse.ts`), which the text names too. No arrow elsewhere.
 - **A dot dealt with becomes a ticked ring** (PMG 2027-01-01, `domain/addressed.ts`, stored under `addressed`). By hand,
   "Mark as done", from the game or the card in the tree; by itself when the repertoire receives another move of the
   player's in that game, at the opening mistake or before it. It all ends in the tree (PMG: coming back to find the dot
