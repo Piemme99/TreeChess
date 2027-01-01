@@ -169,7 +169,7 @@ their costliest move.
 ### Loss reason
 
 Why a game turned, read by Kumquat at the [turning point](#turning-point), one per game:
-*short on time*, *mate allowed*, *piece given away*, *caught by a tactic*, *opening
+*short on time*, *mate allowed*, *piece given away*, *missed their threat*, *opening
 mistake* (a weak move in the first 12, never a blunder), or *other*. Not the [cause](#cause), which is the
 player's own word.
 

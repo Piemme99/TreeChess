@@ -58,7 +58,7 @@ describe('lossReason, in the first 12 moves', () => {
   };
   const quiet = 'd4 d5 Nf3 Bf5 c4 c6 cxd5 cxd5 Qb3 Qc7 Nc3 e6 Bf4 Qb6 Qxb6 axb6';
 
-  it('calls a piece the player forgets to take back caught by a tactic, not an opening mistake', () => {
+  it('calls a piece the player forgets to take back missed their threat, not an opening mistake', () => {
     // La partie de PMG du 30 mai : 10…♗xf3 11.♗xc6+ ♗xc6, au lieu de 11.gxf3.
     const line = 'e4 c5 d4 cxd4 c3 d5 exd5 Qxd5 cxd4 Nc6 Nf3 Bg4 Nc3 Qd8 Bb5 e6 O-O Be7 Qa4 Bxf3 Bxc6+ Bxc6 Qc2 Nf6 Rd1 O-O Bg5 h6';
     expect(reasonOf('w', line, 20, -445, 'g2f3', 'f3c6')).toBe('tactic');
@@ -72,7 +72,7 @@ describe('lossReason, in the first 12 moves', () => {
     expect(reasonOf('b', quiet, 5, -300, 'e7e6', 'c4d5')).toBe('other');
   });
 
-  it('calls a blunder the player resigns on caught by a tactic', () => {
+  it('calls a blunder the player resigns on missed their threat', () => {
     // La partie de PMG du 2 septembre : 5…d6 6.♕a4+ prend le fou b4.
     expect(reasonOf('b', 'c4 e5 e3 Nf6 Nc3 Bb4 Nd5 Nxd5 cxd5 d6 Qa4+', 9, -282, 'c7c6', 'd1a4')).toBe('tactic');
   });
@@ -108,7 +108,7 @@ describe("lostGames, on PMG's 75 serious games", () => {
     expect(reasonOf('5da236a7')).toBe('hanging'); // 25…♕xa3 26.♕xa3
   });
 
-  it('calls material lost a few moves later a tactic, even when the player resigns on it', () => {
+  it('calls material lost a few moves later a missed threat, even when the player resigns on it', () => {
     expect(reasonOf('30f5a96e')).toBe('tactic'); // 26.♘h4 ♘d4+ 27.♔e3 ♘xb3
   });
 

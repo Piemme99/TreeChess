@@ -303,7 +303,7 @@ saved (`convert`, `plan`, `plan-history`) stays on the server, unread.
   winning chances (60 % for a draw: a draw never better costs nothing and has no dot). Not the costliest move, which
   often left a game still held.
 - **Its reason** (`domain/lossReason.ts`), one, in this order: **short on time** (under a tenth of the clock), **mate
-  allowed**, **piece given away** (the engine's reply takes it), **caught by a tactic** (two points of material or more
+  allowed**, **piece given away** (the engine's reply takes it), **missed their threat** (called "Caught by a tactic" until PMG asked what it meant: no fork nor pin is recognised; two points of material or more
   down within three moves of the opponent, a piece not taken back included, or a blunder the game ends on within them),
   **opening mistake** (in the first 12 moves, PMG asked for it, and under 15 points of winning chances), **other** (PMG
   2027-01-01, first called "No clear reason"). The opening came first until PMG saw blunders in it, such as a piece not
