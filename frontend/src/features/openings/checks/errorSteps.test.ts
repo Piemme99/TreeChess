@@ -12,8 +12,8 @@ const game = (id: string, score: 0 | 0.5 | 1): FullGame => ({
   score,
   playedAt: '2026-12-01',
 });
-// Les Blancs donnent leur dame au troisième demi-coup.
-const blundered: Evaluation[] = [{ cp: 30 }, { cp: 30 }, { cp: 30 }, { cp: -900 }, { cp: -900 }];
+// Les Blancs, mieux, donnent leur dame au troisième demi-coup.
+const blundered: Evaluation[] = [{ cp: 30 }, { cp: 30 }, { cp: 200 }, { cp: -900 }, { cp: -900 }];
 
 describe('errorSteps', () => {
   const games = new Map(['lost', 'won', 'drawn', 'pending', 'named'].map((id) => [`lichess:${id}`, game(id, id === 'won' ? 1 : id === 'drawn' ? 0.5 : 0)]));
