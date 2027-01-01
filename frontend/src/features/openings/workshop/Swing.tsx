@@ -28,14 +28,7 @@ export function Swing({ ply, played, before, after, best, threat }: SwingProps) 
         {formatPercent(before)} <span aria-hidden="true">→</span>
         <span className="sr-only"> to </span> <span style={{ color: COLOURS.terracotta }}>{formatPercent(after)}</span>
       </span>
-      {best && best !== played && (
-        <span className="flex items-center gap-1.5" style={{ color: ENGINE }}>
-          <span className="rounded-full px-1.5 text-[11px] font-extrabold text-white" style={{ background: ENGINE }}>
-            engine
-          </span>
-          {figurineMove(best, ply)}
-        </span>
-      )}
+      {best && best !== played && <EngineMove san={best} ply={ply} />}
       {threat && (
         <span className="flex items-center gap-1.5">
           <span className="text-[13px] font-semibold" style={{ color: COLOURS.leafSoft }}>
@@ -45,5 +38,17 @@ export function Swing({ ply, played, before, after, best, threat }: SwingProps) 
         </span>
       )}
     </p>
+  );
+}
+
+/** Le coup du moteur, sous son étiquette bleue. */
+export function EngineMove({ san, ply }: { san: string; ply: number }) {
+  return (
+    <span className="flex items-center gap-1.5" style={{ color: ENGINE }}>
+      <span className="rounded-full px-1.5 text-[11px] font-extrabold text-white" style={{ background: ENGINE }}>
+        engine
+      </span>
+      {figurineMove(san, ply)}
+    </span>
   );
 }

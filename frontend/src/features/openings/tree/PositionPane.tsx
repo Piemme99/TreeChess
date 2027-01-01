@@ -298,7 +298,7 @@ export function OffRepertoire({ path, node, facts, onExtend, onJump }: { path: r
       <p className="leading-snug">
         <strong style={{ color: COLOURS.terracotta }}>Off repertoire</strong> since {left} ·{' '}
         <span style={{ color: COLOURS.leafSoft }}>
-          {here ? `${here.games} ${here.games === 1 ? 'game' : 'games'} · ${Math.round(scoreRate(here) * 100)}%` : 'never reached'}
+          {here ? `${here.games} ${here.games === 1 ? 'game' : 'games'} · ${Math.round(scoreRate(here) * 100)}%` : 'not in 12 months'}
         </span>
       </p>
       {leftByPlayer && usual ? (
@@ -392,7 +392,7 @@ function Repertoire({ side, node, inRepertoire, ply, counted, onMove }: { side: 
     <div className="flex flex-col gap-1 px-1 text-[14px]">
       <span className="text-[12px] font-semibold" style={{ color: COLOURS.leafSoft }}>
         {mine ? 'Your move' : 'Prepared replies'}
-        {node.games > 0 && !counted && ` · ${node.games} ${node.games === 1 ? 'game' : 'games'}`}
+        {node.games > 0 && !counted && ` · ${node.games} ${node.games === 1 ? 'game' : 'games'} in 12 months`}
       </span>
       {moves.length ? (
         <span className="flex flex-wrap gap-x-3 gap-y-0.5 font-bold" style={{ color: mine ? REPERTOIRE : COLOURS.leaf }}>
@@ -542,7 +542,9 @@ function RecallResult({ san, verdict, ply }: { san: string; verdict: RecallVerdi
   const move = figurineMove(san, ply);
   return (
     <p role="status" className="text-[15px] font-semibold leading-snug" style={{ color: verdict === 'right' ? REPERTOIRE : COLOURS.terracotta }}>
-      {verdict === 'right' ? '✓' : '✗'} {move}
+      <span aria-hidden="true">{verdict === 'right' ? '✓' : '✗'} </span>
+      <span className="sr-only">{verdict === 'right' ? 'Right: ' : 'Wrong: '}</span>
+      {move}
       {verdict === 'again' && ' again'}
     </p>
   );

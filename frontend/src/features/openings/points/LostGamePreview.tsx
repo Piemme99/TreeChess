@@ -12,7 +12,7 @@ import { replayLine } from '../position/replay';
 import { formatDay } from '../replay/formatDay';
 import { LichessLink } from '../workshop/LichessLink';
 import { useV2Path } from '../workshop/routes';
-import { Swing } from '../workshop/Swing';
+import { EngineMove, Swing } from '../workshop/Swing';
 import { COLOURS, raised } from '../workshop/theme';
 import { DoneButton } from './DoneButton';
 import { mistakeHref } from './links';
@@ -67,8 +67,11 @@ export function LostGamePreview({ lost, done, onDone, onClose }: PreviewProps) {
           </p>
         </div>
         {turn.stillHeld ? (
-          <p className="text-[17px] font-bold">
-            {figurineMove(played, ply)} · still {formatPercent(turn.after)} at the end
+          <p className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-[17px] font-bold">
+            <span>
+              {figurineMove(played, ply)} · still {formatPercent(turn.after)} at the end
+            </span>
+            {best && best !== played && <EngineMove san={best} ply={ply} />}
           </p>
         ) : (
           <Swing ply={ply} played={played} before={turn.before} after={turn.after} best={best} />

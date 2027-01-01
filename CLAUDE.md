@@ -103,10 +103,10 @@ order: **nothing** (the board, a colour or a figure beside it already says it) �
   `frontend/eslint/short-copy.js`), in CI and before every push.
 - **No sentence that explains the screen**: what a card is for, how a rule works, what comes next. If a screen needs
   one, redesign the screen. Product rules go in `DECISIONS.md`, never in the app.
-- **Don't get round it**: no sentence cut into several blocks, moved to a tooltip or `sr-only`, no `eslint-disable`
-  without PMG's OK, no raised limit.
+- **Don't get round it**: no sentence cut into several blocks or moved to `sr-only`; a tooltip only makes
+  a clear label more precise (six words too), never holds what the player must know; no `eslint-disable` without PMG's OK, no raised limit.
 - An error is what failed and what to do: "Sign-in failed. Try again."
-- A mistake is always shown by `workshop/Swing.tsx` (✗ move, chances before → after, the engine's move).
+- A mistake from a played game is always shown by `workshop/Swing.tsx` (✗ move, chances before → after, the engine's move).
 - `aria-label` may be longer: a picto or a colour alone must still be named for a screen reader.
 
 ## What to test (v2, `frontend/src/features/openings`)

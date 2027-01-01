@@ -62,8 +62,15 @@ export function DecisiveErrorStep({ step, wide, onCause, onSkip }: { step: Error
         {error.clockBefore !== undefined && (
           <span className="flex items-center gap-1.5" title="Your clock">
             <Icon name="clock" />
+            <span className="sr-only">Your clock</span>
             <strong>{clock(error.clockBefore)}</strong>
-            {error.timeTaken !== undefined && ` −${clock(error.timeTaken)}`}
+            {error.timeTaken !== undefined && (
+              <span>
+                <span aria-hidden="true">−</span>
+                <span className="sr-only">, time taken </span>
+                {clock(error.timeTaken)}
+              </span>
+            )}
           </span>
         )}
       </p>
@@ -81,7 +88,15 @@ export function DecisiveErrorStep({ step, wide, onCause, onSkip }: { step: Error
         <>
           {tried !== null && (
             <p role="status" className="text-[15px] font-semibold leading-snug" style={{ color: found ? ENGINE : COLOURS.terracotta }}>
-              {found ? '✓' : best || tried === error.played ? '✗' : 'You tried'} {figurineMove(tried, ply)}
+              {best || tried === error.played ? (
+                <>
+                  <span aria-hidden="true">{found ? '✓' : '✗'} </span>
+                  <span className="sr-only">{found ? 'Right: ' : 'Wrong: '}</span>
+                </>
+              ) : (
+                'You tried '
+              )}
+              {figurineMove(tried, ply)}
               {tried === error.played && ' again'}
             </p>
           )}

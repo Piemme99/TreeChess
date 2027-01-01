@@ -188,9 +188,9 @@ export function BuildPanel({ builder, candidates, fresh, onPoint, onAccept, onCa
       {compact && notes}
 
       <Help entries={[
-        [compact ? poolLabel : `${origin.side === 'w' ? 'White' : 'Black'} %`, 'score on Lichess · red = poor'],
+        [compact ? poolLabel : `${origin.side === 'w' ? 'White' : 'Black'} %`, 'Lichess score · red: well below best'],
         ['Engine', '+ is good for you'],
-        ['You', 'your games · score, 12 months'],
+        ['You', 'games · score, 12 months · red: worst'],
       ]} />
     </section>
   );

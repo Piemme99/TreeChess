@@ -216,7 +216,7 @@ export function ReviewPage() {
           )}
           {sessionOver && line?.status === 'done' && (
             <TaskDone title={`${results.seen.size - results.missed.size} of ${results.seen.size} positions right`}>
-              <p>{results.missed.size ? `↻ ${results.missed.size} tomorrow` : 'Nothing missed'}</p>
+              <p>{results.missed.size ? `${results.missed.size} again tomorrow` : 'Nothing missed'}</p>
               <p>
                 Repertoire known: {precisePercent(knownBefore)} → <strong>{precisePercent(review.known)}</strong>
               </p>
@@ -249,7 +249,7 @@ function Prompt({ line, onNext, onChangePrep, onShowMe }: { line: Line; onNext?:
     return (
       <div className="flex items-center gap-3 rounded-2xl px-4 py-3" style={raised(false)}>
         <span role="status" className="flex-1 text-[16px] font-bold" style={{ color: line.missed ? COLOURS.terracotta : REPERTOIRE }}>
-          {line.missed ? `↻ ${line.missed} tomorrow` : 'Line clean ✓'}
+          {line.missed ? `${line.missed} again tomorrow` : 'Line clean ✓'}
         </span>
         {onNext && <Primary onClick={onNext}>Next line</Primary>}
       </div>

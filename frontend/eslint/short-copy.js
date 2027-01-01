@@ -5,8 +5,14 @@
 // Lus par l'écran vocal ou par le code, jamais affichés.
 const SILENT = /^(aria-.*|class(Name)?|style|d|key|id|role|to|href|src|type|viewBox|transform|transition|points|fill|stroke.*)$/;
 // Écrits à l'écran depuis un composant ou un objet : facts="…", show({ text: '…' }), { label: '…' }.
-const WRITTEN = /^(text|label|title|detail|facts|summary|heading|headline|action|progress|name|placeholder)$/;
-const SENTENCE_START = /^[^a-z]*[A-Z][a-z’']*[,:]? [a-zA-Z]/;
+const WRITTEN = /^(text|label|title|detail|facts|summary|message|description|tooltip|error|heading|headline|action|progress|name|placeholder)$/;
+// Une chaîne dont presque tout est un mot ordinaire : ni des classes CSS, ni une requête, ni un chemin.
+const PLAIN = /^[("“]?(\p{Lu}?\p{Ll}+([-'’.]\p{L}+)*|I|A|X|\d+)[.,:;!?…)"”]*$/u;
+const isSentence = (text) => {
+  const tokens = text.match(/[^\s·→←…/]+/g) ?? [];
+  const hyphened = tokens.filter((token) => token.includes('-')).length;
+  return tokens.filter((token) => PLAIN.test(token)).length >= tokens.length * 0.8 && hyphened <= tokens.length / 4;
+};
 
 const words = (text) => (text.match(/[^\s·→←…/]+/g) ?? []).filter((token) => /\p{L}/u.test(token)).length;
 const longest = (counts) => Math.max(0, ...counts);
@@ -33,6 +39,8 @@ function count(node) {
       return longest([count(node.consequent), count(node.alternate)]);
     case 'LogicalExpression':
       return node.operator === '&&' ? count(node.right) : longest([count(node.left), count(node.right)]);
+    case 'TSAsExpression':
+      return count(node.expression);
     case 'BinaryExpression':
       return node.operator === '+' ? count(node.left) + count(node.right) : 0;
     case 'JSXFragment':
@@ -76,16 +84,20 @@ export const shortCopy = {
       reported.add(node);
       context.report({ node, messageId: 'long', data: { count: total, max } });
     };
-    const inSilentAttribute = (node) => {
-      for (let parent = node.parent; parent; parent = parent.parent) {
+    // Un attribut muet, un type, une erreur levée ou une ligne de console : rien de cela n'arrive à l'écran.
+    const isUnseen = (node) => {
+      for (let child = node, parent = node.parent; parent; child = parent, parent = parent.parent) {
+        if (parent.type === 'TSLiteralType' || parent.type === 'ThrowStatement') return true;
+        if (parent.type === 'CallExpression' && parent.callee.object?.name === 'console') return true;
+        if (parent.type === 'Property' && child === parent.value && SILENT.test(parent.key.name ?? parent.key.value ?? '')) return true;
         if (parent.type === 'JSXAttribute') return SILENT.test(parent.name.name);
         if (parent.type === 'JSXElement' || parent.type === 'ImportDeclaration') return false;
       }
       return false;
     };
-    /** Une chaîne hors du JSX (un message, une constante) : une phrase se reconnaît à sa majuscule. */
+    /** Une chaîne hors du JSX (un message, une constante) : seule une phrase compte. */
     const loose = (node, text) => {
-      if (inSilentAttribute(node) || !SENTENCE_START.test(text)) return;
+      if (isUnseen(node) || !isSentence(text)) return;
       check(node);
     };
     return {
@@ -99,7 +111,7 @@ export const shortCopy = {
         if (WRITTEN.test(node.name.name) && node.value) check(node.value);
       },
       Property(node) {
-        if (WRITTEN.test(node.key.name ?? '')) check(node.value);
+        if (WRITTEN.test(node.key.name ?? '') && !isUnseen(node.value)) check(node.value);
       },
       Literal(node) {
         if (typeof node.value === 'string') loose(node, node.value);

@@ -72,7 +72,8 @@ export function ChesscomAccount() {
     return (
       <div className="flex flex-col gap-3 px-4 py-3" style={{ color: COLOURS.leafSoft }}>
         <strong className="text-[16px]" style={{ color: COLOURS.leaf }}>Remove your Chess.com games?</strong>
-        <p>{linked} · its repertoire moves go too</p>
+        <p>{linked}</p>
+        <p>Lichess games and their moves stay</p>
         {alert}
         <span className="flex items-center gap-3">
           <button type="button" disabled={sending} onClick={() => void send(() => api.delete('/v2/games/chesscom'))} className="rounded-full px-4 py-2 font-bold disabled:opacity-40 focus-visible:outline-2" style={{ background: COLOURS.terracotta, color: COLOURS.cream }}>
