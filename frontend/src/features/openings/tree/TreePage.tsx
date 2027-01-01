@@ -57,7 +57,7 @@ import { WeakWayBack } from './WeakWayBack';
 export function TreePage() {
   const replayed = useReplayedSession();
   const { source, replay, known, repertoires, steps, add, remove, forgetIgnored, forgetAdditions } = replayed;
-  const { worked, work, unwork } = useWorkedLines();
+  const { worked, work } = useWorkedLines();
   const pathOf = useV2Path();
   // Openings envoie une ligne à travailler par l'adresse : /dev/tree?side=b&line=d4 Nf6.
   const [params, setSearch] = useSearchParams();
@@ -126,7 +126,7 @@ export function TreePage() {
     const addition: Addition = { side: building.origin.side, addedAt: replay.day, moves };
     const target = building.worked ?? weak.workedBy(building.origin.side, lines);
     const worked = target && { ...target, since: replay.day };
-    if (worked) work(worked);
+    const unwork = worked && work(worked, replay.today);
     if (worked && task === 'weak') weak.setPrepared({ moves: moves.length, line: lines[0] ?? [] });
     const filled = task === 'gap' && gapTask.fills(building.origin.side, lines);
     if (filled) gapTask.prepare(moves.length, lines[0] ?? []);
@@ -149,7 +149,7 @@ export function TreePage() {
       text: transposed && !inTask ? `${text} · same position as ${figurineLine(transposed.path)}: shown there, linked from here` : text,
       undo: () => {
         remove(addition);
-        if (worked) unwork(worked);
+        unwork?.();
         // Retour à la carte de la faiblesse ou du trou : la ligne retirée n'a plus rien à montrer.
         if (inTask && task === 'weak') weak.goTo(weak.rank);
         if (filled) gapTask.goTo(gapTask.rank);

@@ -275,7 +275,7 @@ board and the full list.
   →", "Today: review N positions →" if due, else "✓ Done for today". Then the week, ticked from what Kumquat sees
   itself, Monday to Sunday (UTC): **3 serious games** played, **each checked** (a cause named, or no decisive error),
   **9 wins converted** (no more than the slips there are: each comes back once a week at most; or the focus line
-  worked, again if it was worked long ago), **one review session**, ticked once it is finished (rule changed 2026-12-31: one position used to be enough; a due position played in a game does not tick it). Phone: a list with ticks; PC: 4 tiles. A habit adds
+  worked, again if it was worked long ago, on the day it is worked, games played since or not), **one review session**, ticked once it is finished (rule changed 2026-12-31: one position used to be enough; a due position played in a game does not tick it). Phone: a list with ticks; PC: 4 tiles. A habit adds
   its rule at the board ("At the board: once winning, …"), beside the title on PC, under the items on the phone.
   **Checkpoint**, counted in games, not weeks: "Checkpoint · 6 of 15 serious games", "Goal: lose ≤ 36 % of won
   positions · start 41 %" (the baseline minus 5 points, never under the 2000 level); measured only once the 15

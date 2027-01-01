@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { GameCheck } from './gameCheck';
 import type { GameScore, PlayedGame } from './playedGame';
-import { adherence, splitWorked, worksOn } from './worked';
+import { addWork, adherence, splitWorked, undoWork, worksOn } from './worked';
 
 const game = (moves: string, playedAt: string, check: GameCheck) => ({ game: { side: 'b', moves: moves.split(' '), score: 1, playedAt } satisfies PlayedGame, check });
 const left: GameCheck = { kind: 'left', ply: 3, played: 'Nf6', planned: ['d5'], position: '' };
@@ -18,6 +18,25 @@ describe('adherence', () => {
     ];
 
     expect(adherence(checked, { side: 'b', path: ['d4', 'd5'], since: '2026-01-05' })).toEqual({ games: 3, followed: 2 });
+  });
+});
+
+describe('the day a line was worked', () => {
+  const morra = { side: 'w' as const, path: ['e4', 'c5', 'd4'], since: '2026-08-09' };
+
+  it("a line worked today counts as today's work, even when the last game is months old", () => {
+    expect(addWork([], morra, '2027-01-01')).toEqual([{ ...morra, last: '2027-01-01' }]);
+  });
+
+  it('a line worked again keeps counting its games from the first work', () => {
+    const [again] = addWork(addWork([], morra, '2026-08-10'), { ...morra, since: '2026-12-30' }, '2027-01-01');
+    expect(again).toEqual({ ...morra, last: '2027-01-01' });
+  });
+
+  it('undoing the work of a line gives back its earlier work, or forgets it if there was none', () => {
+    const before = addWork([], morra, '2026-08-10');
+    expect(undoWork(addWork(before, morra, '2027-01-01'), morra, before)).toEqual(before);
+    expect(undoWork(addWork([], morra, '2027-01-01'), morra, [])).toEqual([]);
   });
 });
 

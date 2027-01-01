@@ -13,6 +13,32 @@ interface WorkedOn {
   since: string;
 }
 
+/** Une priorité sur laquelle le joueur a accepté un ajout. */
+export interface WorkedLine extends WorkedOn {
+  /** Le dernier jour joué au moment du premier travail : l'adhérence compte les parties d'après. */
+  since: string;
+  /** Le jour du dernier travail, quand il diffère : le plan de la semaine le compte. */
+  last?: string;
+}
+
+const sameLine = (a: WorkedOn, b: WorkedOn) => a.side === b.side && a.path.join(' ') === b.path.join(' ');
+
+/**
+ * Les lignes travaillées, une de plus ou une retravaillée `today`. Retravaillée, elle garde son premier `since`.
+ */
+export function addWork(lines: readonly WorkedLine[], { side, path, since }: WorkedOn, today: string): WorkedLine[] {
+  const known = lines.find((line) => sameLine(line, { side, path, since }));
+  const work: WorkedLine = known ?? { side, path, since };
+  const dated = today > (work.last ?? work.since) ? { ...work, last: today } : work;
+  return known ? lines.map((line) => (line === known ? dated : line)) : [...lines, dated];
+}
+
+/** Annuler un travail rend la ligne comme elle était `before`, ou l'oublie si elle n'avait jamais été travaillée. */
+export function undoWork(lines: readonly WorkedLine[], worked: WorkedOn, before: readonly WorkedLine[]): WorkedLine[] {
+  const known = before.find((line) => sameLine(line, worked));
+  return lines.flatMap((line) => (sameLine(line, worked) ? (known ? [known] : []) : [line]));
+}
+
 export const isThrough = (game: PlayedGame, path: readonly string[]) => path.every((san, index) => game.moves[index] === san);
 
 /**
