@@ -74,7 +74,7 @@ describe('lossReason, in the first 12 moves', () => {
 
   it('calls a blunder the player resigns on caught by a tactic', () => {
     // La partie de PMG du 2 septembre : 5…d6 6.♕a4+ prend le fou b4.
-    expect(reasonOf('b', 'd4 Nf6 c4 e5 Nc3 Bb4 Nd5 Nxd5 cxd5 d6 Qa4+', 9, -282, 'c7c6', 'd1a4')).toBe('tactic');
+    expect(reasonOf('b', 'c4 e5 e3 Nf6 Nc3 Bb4 Nd5 Nxd5 cxd5 d6 Qa4+', 9, -282, 'c7c6', 'd1a4')).toBe('tactic');
   });
 });
 

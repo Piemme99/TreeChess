@@ -16,7 +16,7 @@ import type { Side } from '../domain/playedGame';
 import { lineThrough, replayLine } from '../position/replay';
 import { formatShortDay } from '../replay/formatDay';
 import { LichessLink } from '../workshop/LichessLink';
-import { COLOURS, raised, REPERTOIRE, SPRING, tile } from '../workshop/theme';
+import { COLOURS, ENGINE, raised, REPERTOIRE, SPRING, tile } from '../workshop/theme';
 import type { Builder, Explored } from './useBuilder';
 import { ENGINE_DEPTH, type Candidate, type Candidates } from './useCandidates';
 
@@ -434,7 +434,7 @@ function CandidateRow({ row, ply, faded, stats, compact, side, worst, best, your
         {(row.engine || yours || planned) && (
           <span className={compact ? 'mt-0.5 flex flex-wrap gap-1' : 'inline'}>
             {row.engine && (
-              <span className={`${compact ? '' : 'ml-1.5 '}rounded-full px-1.5 text-[11px] font-extrabold align-[1px]`} style={{ background: COLOURS.kumquatDeep, color: 'white' }}>
+              <span className={`${compact ? '' : 'ml-1.5 '}rounded-full px-1.5 text-[11px] font-extrabold align-[1px]`} style={{ background: ENGINE, color: 'white' }}>
                 engine
               </span>
             )}
