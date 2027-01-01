@@ -22,5 +22,8 @@ export function weakRedirect(priorities: readonly Priority[], asked: AskedLine):
   return shownLine(priorities[index]).join(' ') === asked.line.join(' ') ? null : index + 1;
 }
 
+/** Le rang d'après, `null` sur le dernier : la tâche se finit au lieu de repartir au premier. */
+export const nextRank = (rank: number, total: number): number | null => (rank < total ? rank + 1 : null);
+
 // Une ouverture faible se montre après la réponse qui coûte, mais reste la sienne sur son propre coup.
 export const showsOn = (priority: Priority, line: readonly string[]) => [priority.path, shownLine(priority)].some((shown) => shown.join(' ') === line.join(' '));

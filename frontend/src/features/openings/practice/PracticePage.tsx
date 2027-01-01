@@ -101,7 +101,7 @@ export function PracticePage() {
 
   return (
     <MotionConfig reducedMotion="user">
-      <div className="min-h-screen pb-24" style={{ fontFamily: FONT_FAMILY, background: COLOURS.cream, color: COLOURS.leaf }}>
+      <div className="min-h-screen pb-24 lg:pb-8" style={{ fontFamily: FONT_FAMILY, background: COLOURS.cream, color: COLOURS.leaf }}>
         <TaskBar title="Practice" progress={`game ${round} · as ${sideName(side)}`} />
         <main className={TASK_MAIN}>
           {game.end ? (

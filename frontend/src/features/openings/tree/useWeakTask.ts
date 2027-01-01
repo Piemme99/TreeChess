@@ -4,7 +4,7 @@ import type { Side } from '../domain/playedGame';
 import { shownLine, type Priority } from '../domain/priorities';
 import { worksOn } from '../domain/worked';
 import type { TreeWalk } from './useTreeWalk';
-import { showsOn, weakIndexOf, weakRedirect, type AskedLine } from './weakTask';
+import { nextRank, showsOn, weakIndexOf, weakRedirect, type AskedLine } from './weakTask';
 
 /** La tâche Weak opening (`?task=weak&side=…&line=…`) : la faiblesse à son rang, les suivantes, et le bilan d'une préparation. */
 export function useWeakTask({
@@ -49,11 +49,13 @@ export function useWeakTask({
     const target = weakRedirect(priorities, asked);
     if (target !== null) redirect(target);
   }, [active, priorities, asked]);
-  const next = active && priorities.length > 1 ? () => goTo((rank % priorities.length) + 1) : undefined;
+  const following = nextRank(rank, priorities.length);
+  const next = active && following !== null ? () => goTo(following) : undefined;
+  const last = priority !== undefined && following === null;
 
   /** La faiblesse de la tâche qu'une ligne ajoutée travaille, quel que soit le bouton qui a lancé la construction. */
   const workedBy = (side: Side, lines: readonly (readonly string[])[]) =>
     active && priority && worksOn(priority, side, lines) ? { side: priority.side, path: priority.path } : undefined;
 
-  return { rank, priority, onLine, prepared, setPrepared, goTo, next, workedBy };
+  return { rank, priority, onLine, prepared, setPrepared, goTo, next, last, workedBy };
 }

@@ -4,8 +4,6 @@ import { useConvert } from '../convert/useConvert';
 import type { AnalysedGame, WeakPoint } from '../domain/habits';
 import { checkpoint, currentPlan, weekCounts, weekItems, weekStart, type PlanStart } from '../domain/plan';
 import { closePlan, EMPTY_HISTORY, holdWeek, type PlanHistory } from '../domain/roadmap';
-import type { Side } from '../domain/playedGame';
-import type { ReviewState } from '../domain/review';
 import type { WorkedLine } from '../replay/useWorkedLines';
 import { readStored, writeStored } from '../workshop/storage';
 import { useAnalysedGames } from './useDiagnosis';
@@ -17,7 +15,7 @@ const readHistory = (): PlanHistory => ({ ...EMPTY_HISTORY, ...(JSON.parse(readS
  * Le plan du joueur (DECISIONS.md, « Screen 2 — Home ») : gardé avec ses décisions, repris au point faible n°1 quand son point
  * d'étape est franchi ; la semaine se compte sur ce que Kumquat a vu depuis lundi.
  */
-export function usePlan({ weakPoints, loaded, slips }: { weakPoints: readonly WeakPoint[]; loaded: boolean; slips: readonly unknown[] }, review: Record<Side, ReviewState>, worked: readonly WorkedLine[], today: string) {
+export function usePlan({ weakPoints, loaded, slips }: { weakPoints: readonly WeakPoint[]; loaded: boolean; slips: readonly unknown[] }, reviewFinished: string | undefined, worked: readonly WorkedLine[], today: string) {
   const { window, analysed } = useAnalysedGames();
   const { state: convert } = useConvert(today);
   const [causes] = useState(readCauses);
@@ -34,7 +32,7 @@ export function usePlan({ weakPoints, loaded, slips }: { weakPoints: readonly We
   const plan = loaded ? currentPlan(stored, weakPoints, reached, today) : stored;
   const changed = JSON.stringify(plan) !== JSON.stringify(stored);
   const week = weekStart(today);
-  const counts = plan && weekCounts(plan.focus, week, { games: played, causes, convert, review: [review.w, review.b], worked });
+  const counts = plan && weekCounts(plan.focus, week, { games: played, causes, convert, reviewFinished, worked });
   const items = plan && counts ? weekItems(plan.focus, counts, slips.length) : null;
   // Le plan qui s'arrête rejoint le chemin fait (Roadmap) ; le premier plan n'en remplace aucun. Une semaine tenue s'y
   // ajoute aussi.

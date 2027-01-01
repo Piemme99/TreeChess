@@ -208,7 +208,7 @@ Walking the tree shows what building did: the moves of the Lichess explorer (up 
 games and the evaluation bar, on every position, in or off the repertoire (`tree/useExploration.ts`); nothing of it while
 the player looks for a move in Check. The engine's move is a third arrow colour on the tree, orange as everywhere; at
 three arrows it replaces the least played repertoire move, never the costly one. In a task the decision comes above the
-moves, otherwise the moves come first. → follows the line one stepped back from, then the most played move. The phone
+moves, otherwise the moves come first, then "Extend from here" and "Practise from here", then the decision. → follows the line one stepped back from, then the most played move. The phone
 keeps its screen: board, line, repertoire moves.
 
 ## Path by use (PMG, 2026-11-16)
@@ -275,7 +275,7 @@ board and the full list.
   →", "Today: review N positions →" if due, else "✓ Done for today". Then the week, ticked from what Kumquat sees
   itself, Monday to Sunday (UTC): **3 serious games** played, **each checked** (a cause named, or no decisive error),
   **9 wins converted** (no more than the slips there are: each comes back once a week at most; or the focus line
-  worked, again if it was worked long ago), **one review session** (a due position played in a game does not tick it). Phone: a list with ticks; PC: 4 tiles. A habit adds
+  worked, again if it was worked long ago), **one review session**, ticked once it is finished (rule changed 2026-12-31: one position used to be enough; a due position played in a game does not tick it). Phone: a list with ticks; PC: 4 tiles. A habit adds
   its rule at the board ("At the board: once winning, …"), beside the title on PC, under the items on the phone.
   **Checkpoint**, counted in games, not weeks: "Checkpoint · 6 of 15 serious games", "Goal: lose ≤ 36 % of won
   positions · start 41 %" (the baseline minus 5 points, never under the 2000 level); measured only once the 15
@@ -373,7 +373,7 @@ game still being analysed makes no step; the summary says it ("1 game is still b
 ### Screen 4 — Weak opening (use 1)
 
 The tree with `?task=weak&side=…&line=…`: the card (the score in large, the average and the games in small, "Prepare
-after…", "Next →"; trimmed on 2026-11-29, PMG found it too wordy).
+after…", "Next →", and "Done" on the last one, back to where the task was opened; trimmed on 2026-11-29, PMG found it too wordy).
 When one opponent reply loses clearly more than the line (`leakOf`), the task opens after it, the player to move, with
 that reply as a terracotta arrow; the weak opening is named after that position, on Home too (`shownLine`).
 Accepting the preparation ends on "2 moves added · Next weak opening / Back to Home" and marks the line

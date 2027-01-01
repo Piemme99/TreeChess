@@ -1,6 +1,6 @@
 import { MotionConfig } from 'framer-motion';
 import { useCallback, useMemo, useState } from 'react';
-import { useLocation, useSearchParams, type SetURLSearchParams } from 'react-router';
+import { useLocation, useNavigate, useSearchParams, type SetURLSearchParams } from 'react-router';
 import { BuildSession } from '../checks/BuildSession';
 import { DecisiveErrorStep } from '../checks/DecisiveErrorStep';
 import { CAUSES } from '../checks/errorSteps';
@@ -21,7 +21,7 @@ import { useReplayedSession } from '../session/useReplayedSession';
 import { useExplorerLevel } from '../source/useExplorerLevel';
 import { BottomBar } from '../workshop/BottomBar';
 import { PageHeader } from '../workshop/PageHeader';
-import { useV2Path } from '../workshop/routes';
+import { useV2Path, useWayBack } from '../workshop/routes';
 import { SideSwitch } from '../workshop/SideSwitch';
 import { storedSide } from '../workshop/storedSide';
 import { TaskBar } from '../workshop/Task';
@@ -63,6 +63,8 @@ export function TreePage() {
   const [params, setSearch] = useSearchParams();
   // Passer à la faiblesse ou au trou suivant change l'adresse, pas l'endroit où ✕ ramène.
   const { state: origin } = useLocation();
+  const navigate = useNavigate();
+  const wayBack = useWayBack();
   const setParams: SetURLSearchParams = (next, options) => setSearch(next, { ...options, state: origin });
   const asked = useMemo(
     () => ({ side: params.get('side') === 'b' ? 'b' : params.get('side') === 'w' ? 'w' : storedSide(), line: params.get('line')?.split(' ').filter(Boolean) ?? [] }) as { side: Side; line: string[] },
@@ -194,6 +196,7 @@ export function TreePage() {
     // Dans la tâche, la barre dit déjà « 2 of 5 ».
     priorityCount: task === 'weak' ? undefined : priorities.length,
     onNextPriority: weak.onLine ? weak.next : undefined,
+    onDonePriority: weak.onLine && weak.last ? () => void navigate(wayBack.to) : undefined,
     onExtend: () => build({ origin: originAt(side, node.path, path) }),
     stopped: stoppedActions,
     onRemove,
