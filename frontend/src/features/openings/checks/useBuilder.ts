@@ -4,6 +4,7 @@ import { draftAlongGame } from '../domain/gameAlong';
 import type { GameCheck } from '../domain/gameCheck';
 import { isPlayerMove } from '../domain/openingTree';
 import type { GameScore, PlayedGame, Side } from '../domain/playedGame';
+import { positionKey } from '../domain/repertoire';
 import { replayLine } from '../position/replay';
 
 export type Deviation = Extract<GameCheck, { kind: 'left' | 'uncovered' }>;
@@ -54,16 +55,31 @@ export interface Builder {
 /** Une position qu'on regarde avec ses coups possibles : en construction, ou en se promenant sur l'arbre. */
 export type Explored = Pick<Builder, 'start' | 'path' | 'fen' | 'playerToMove' | 'mine' | 'minePoints' | 'play'> & { origin: Pick<BuildOrigin, 'side' | 'reply'> };
 
-/** Ce que le joueur a joué au bout de cette ligne, et ses points, par coup. */
+/** Les coups de chaque camp, sans leur ordre : deux lignes qui transposent ont joué les mêmes. */
+const movesPlayed = (line: readonly string[]) => [0, 1].map((turn) => line.filter((_, ply) => ply % 2 === turn).sort().join(' ')).join('/');
+
+/**
+ * Ce que le joueur a joué dans la position au bout de cette ligne, et ses points, par coup, quel que soit l'ordre des coups qui
+ * l'y a mené. Rejouer chaque partie coûterait des secondes : seules le sont celles qui ont joué les mêmes coups autrement.
+ */
 export function habitsAt(games: readonly PlayedGame[], path: readonly string[]) {
   const mine = new Map<string, number>();
   const minePoints = new Map<string, number>();
-  for (const played of games) {
-    if (!path.every((san, index) => played.moves[index] === san)) continue;
-    const next = played.moves[path.length];
-    if (!next) continue;
+  const length = path.length;
+  const played = movesPlayed(path);
+  const position = positionKey(replayLine(path).fens[length]);
+  const reached = new Map<string, boolean>();
+  const transposes = (line: readonly string[]) => {
+    if (movesPlayed(line) !== played) return false;
+    const key = line.join(' ');
+    if (!reached.has(key)) reached.set(key, positionKey(replayLine(line).fens[length]) === position);
+    return reached.get(key)!;
+  };
+  for (const { moves, score } of games) {
+    const next = moves[length];
+    if (!next || !(path.every((san, index) => moves[index] === san) || transposes(moves.slice(0, length)))) continue;
     mine.set(next, (mine.get(next) ?? 0) + 1);
-    minePoints.set(next, (minePoints.get(next) ?? 0) + played.score);
+    minePoints.set(next, (minePoints.get(next) ?? 0) + score);
   }
   return { mine, minePoints };
 }
