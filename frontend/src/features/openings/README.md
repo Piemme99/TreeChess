@@ -64,7 +64,8 @@ read the section a code comment names (« Screen 2 — Home »), not the whole f
 - `position/` — the board panel; positions are replayed on demand (`replay.ts`).
 - `board/` — the board whose pieces slide from one position to the next (`pieces.ts`
   gives each piece a stable identity along a line), the playable board, and the board with arrows
-  (`ArrowBoard.tsx`, arrow ink in `arrowTone.ts`).
+  (`ArrowBoard.tsx`, arrow ink in `arrowTone.ts`). `MarkableBoard.tsx` wraps both: what the player draws with the
+  right button (rules in `marks.ts`).
 - `workshop/` — the Workshop art direction: colours, tones, springs, small shared objects.
 - `fixtures/` — Piemme78's real games (chess.com, blitz + rapid, first 80 plies), regenerated
   by `node scripts/generate-played-games-fixture.mjs Piemme78 2026-08-09` (the end date keeps

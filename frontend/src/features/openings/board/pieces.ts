@@ -64,6 +64,12 @@ export const squareCoords = (square: string) => ({
   rank: Number(square[1]) - 1,
 });
 
+/** Le centre d'une case, sur un plateau de 8 × 8 vu du camp du bas. */
+export function squareCentre(square: string, flipped: boolean) {
+  const { file, rank } = squareCoords(square);
+  return { x: (flipped ? 7 - file : file) + 0.5, y: (flipped ? rank : 7 - rank) + 0.5 };
+}
+
 // Seul un coup joué ou repris glisse : un saut plus grand ferait bouger tout l'échiquier d'un coup.
 export function isSingleMove(from: readonly string[], to: readonly string[]): boolean {
   const [short, long] = from.length < to.length ? [from, to] : [to, from];

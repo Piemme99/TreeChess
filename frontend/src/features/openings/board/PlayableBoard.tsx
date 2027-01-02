@@ -3,6 +3,7 @@ import { memo, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSPr
 import { Chessboard, type PieceRenderObject } from 'react-chessboard';
 import { PIECE_SVG } from '../../../shared/components/Board/pieceSvg';
 import { ArrowLayer, type BoardArrow } from './ArrowBoard';
+import { MarkableBoard } from './MarkableBoard';
 import { BOARD } from '../workshop/theme';
 
 interface PlayableBoardProps {
@@ -132,7 +133,7 @@ export function PlayableBoard({ path, flipped, arrows = [], suggestions = [], on
           </span>
         ))}
       </span>
-      <div className="relative overflow-hidden rounded-[6px]">
+      <MarkableBoard path={path} flipped={flipped} squares="inset-0" className="overflow-hidden rounded-[6px]">
         <Chessboard
           key={board}
           options={{
@@ -165,7 +166,7 @@ export function PlayableBoard({ path, flipped, arrows = [], suggestions = [], on
           }}
         />
         <ArrowLayer path={path} flipped={flipped} arrows={arrows} className="absolute inset-0 z-[1]" />
-      </div>
+      </MarkableBoard>
       <span aria-hidden="true" className="col-start-2 grid grid-cols-8 select-none text-center text-[9px] font-semibold" style={{ color: COORDINATES }}>
         {files.map((file) => (
           <span key={file} className="grid place-items-center">
