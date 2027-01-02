@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import type { GapScan } from '../gaps/useGaps';
 import { GapsLooking } from '../tree/TaskSummaries';
 import { Icon, type IconName } from '../workshop/Icon';
@@ -13,12 +14,12 @@ const KIND: Record<BacklogKind, { icon: IconName; label: string }> = {
   stopped: { icon: 'clock', label: 'No longer played' },
 };
 
-/** Le point en cours, combien il en reste, ce que « Next » garde ; loin de sa position, de quoi y revenir. */
-export function BacklogBar({ kind, left, looking, gapsOff, kept, chosen, onBack, onNext }: { kind: BacklogKind; left: number; looking: boolean; /** L'explorateur ne répond pas : les trous manquent à la liste. */ gapsOff: boolean; /** Ce que le joueur a préparé : « +3 moves », ou le coup qu'il garde. */ kept?: string; chosen: boolean; onBack?: () => void; onNext: () => void }) {
+/** Le point en cours, ce qu'il reste par ouverture, ce que « Next » garde ; loin de sa position, de quoi y revenir. */
+export function BacklogBar({ kind, openings, gapsOff, kept, chosen, onBack, onNext }: { kind: BacklogKind; /** Ce qu'il reste ; au téléphone, sur sa propre ligne. */ openings: ReactNode; /** L'explorateur ne répond pas : les trous manquent à la liste. */ gapsOff: boolean; /** Ce que le joueur a préparé : « +3 moves », ou le coup qu'il garde. */ kept?: string; chosen: boolean; onBack?: () => void; onNext: () => void }) {
   const { icon, label } = KIND[kind];
   return (
-    <div className="flex min-h-11 items-center gap-3 text-[15px] font-bold">
-      <span className="flex min-w-0 items-center gap-2">
+    <div className="flex min-h-11 flex-wrap items-center gap-x-3 gap-y-1 text-[15px] font-bold lg:flex-nowrap">
+      <span className="flex min-w-0 items-center gap-2 lg:shrink-0">
         <Icon name={icon} colour={COLOURS.kumquatDeep} />
         <span className="truncate">{label}</span>
       </span>
@@ -27,11 +28,13 @@ export function BacklogBar({ kind, left, looking, gapsOff, kept, chosen, onBack,
           ← Back
         </button>
       )}
-      <span className="ml-auto shrink-0 text-[14px] font-semibold tabular-nums" style={{ color: COLOURS.leafSoft }}>
-        {left}
-        {looking && '+'}
-        <span className="max-sm:sr-only"> to do{gapsOff && ' · gaps offline'}</span>
-      </span>
+      <div className="flex min-w-0 max-lg:order-last max-lg:basis-full lg:flex-1">{openings}</div>
+      {gapsOff && (
+        <span className="shrink-0 text-[13px] font-semibold max-sm:sr-only" style={{ color: COLOURS.leafSoft }}>
+          gaps offline
+        </span>
+      )}
+      <span className="ml-auto lg:hidden" />
       {kept && (
         <span role="status" className="shrink-0 tabular-nums" style={{ color: REPERTOIRE }}>
           {kept}

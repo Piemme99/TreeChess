@@ -226,7 +226,7 @@ list, given to the player one at a time: [opening mistakes](#loss-reason) not
 dealt with, positions their games left and nothing settled since (whatever the
 day, unlike the [Session](#session)), weak openings to do, [gaps](#game-check)
 and moves no longer played. Ranked by what each costs, in points over the last 12
-months; one point per position. A skipped point waits behind the others, until a
+months; one point per position; or taken one opening at a time. A skipped point waits behind the others, until a
 later game raises it again. Reviewing is not in it: it does not change the repertoire.
 
 ### Spaced repetition

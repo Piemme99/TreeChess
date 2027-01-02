@@ -42,6 +42,7 @@ import { useToast } from '../workshop/useToast';
 import { useWide } from '../workshop/useWide';
 import { BacklogBar, BacklogEmpty } from './BacklogBar';
 import { answeredOtherwise, choiceOn, lineTo } from './flow';
+import { OpeningChips } from './OpeningChips';
 import { PointFacts } from './PointFacts';
 import type { BacklogItem } from './queue';
 import { useBacklog } from './useBacklog';
@@ -153,6 +154,7 @@ export function BacklogPage() {
   /** Quitte le point : ce qui a été fait se défait d'un coup, et le point revient avec sa ligne. */
   const leave = (item: BacklogItem, settled: boolean, text: string, undos: (() => void)[] = []) => {
     const from = path;
+    lines.current.delete(item.id);
     const unpass = backlog.pass(item, settled);
     show({
       text,
@@ -253,8 +255,20 @@ export function BacklogPage() {
   const bar = point && (
     <BacklogBar
       kind={point.kind}
-      left={backlog.left}
-      looking={backlog.looking}
+      openings={
+        <OpeningChips
+          openings={backlog.openings}
+          total={`${backlog.left}${backlog.looking ? '+' : ''}`}
+          chosen={backlog.chosen}
+          here={backlog.here}
+          onChoose={(opening) => {
+            // La ligne en cours attend le joueur s'il revient à ce point.
+            if (unsaved.current) lines.current.set(unsaved.current.id, unsaved.current.path);
+            else if (point) lines.current.delete(point.id);
+            backlog.choose(opening);
+          }}
+        />
+      }
       gapsOff={scan.unavailable}
       kept={kept}
       chosen={kept !== undefined}

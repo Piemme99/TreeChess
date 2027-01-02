@@ -1,4 +1,5 @@
 import { useEffect, useEffectEvent, useMemo, useState } from 'react';
+import { useOpeningTable } from '../../../shared/hooks/useOpeningName';
 import { ENGINE_DEPTH } from '../checks/useCandidates';
 import type { Addressed } from '../domain/addressed';
 import type { LostGame } from '../domain/lostGames';
@@ -11,6 +12,7 @@ import type { useReplayedSession } from '../session/useReplayedSession';
 import { judgeStep, verdictFens } from '../session/verdict';
 import { findByPosition, type MapNode } from '../tree/repertoireMap';
 import { readStored, writeStored } from '../workshop/storage';
+import { openingOf, openingsOf, pointsOf } from './openings';
 import { answeredPlaces, backlogOf, currentOf, isSkipped, openSteps, stillAsked, type BacklogItem, type Skipped } from './queue';
 
 type Replayed = ReturnType<typeof useReplayedSession>;
@@ -75,6 +77,9 @@ export function useBacklog({
   const [opened, setOpened] = useState<readonly string[]>([]);
   // Le répertoire met un instant à suivre (les trous se recomptent) : un point quitté ne revient pas entre-temps.
   const [passed, setPassed] = useState<ReadonlySet<string>>(new Set());
+  /** L'ouverture que le joueur a choisi de traiter ; sans elle, le plus coûteux d'abord. */
+  const [chosen, setChosen] = useState<string | null>(null);
+  const table = useOpeningTable();
   const steps = useMemo(
     () => stillAsked([...deviations, ...older.steps], repertoires, (side, position) => findByPosition(maps[side], position) !== undefined),
     [deviations, older.steps, repertoires, maps],
@@ -88,10 +93,17 @@ export function useBacklog({
   const waiting = useMemo(() => all.filter((item) => isSkipped(item, skipped)).length, [all, skipped]);
   const items = useMemo(() => all.filter((item) => !isSkipped(item, skipped) && !passed.has(item.id)), [all, skipped, passed]);
 
-  const current: BacklogItem | undefined = read ? currentOf(items, opened) : undefined;
+  const openings = useMemo(() => (table ? openingsOf(items, table) : []), [items, table]);
+  const points = useMemo(() => pointsOf(items, chosen, table), [items, chosen, table]);
+
+  const current: BacklogItem | undefined = read ? currentOf(points, opened) : undefined;
+  const here = current && table ? openingOf(current, table).key : undefined;
+  const first = (id: string) => setOpened((known) => [id, ...known.filter((other) => other !== id)]);
   const follow = useEffectEvent(() => {
     if (!current) return;
     setOpened((known) => (known.includes(current.id) ? known : [...known, current.id]));
+    // L'ouverture choisie est finie : celle qui suit la remplace, pour ne pas y revenir si un point y arrive encore.
+    if (chosen && here) setChosen(here);
     onOpen(current);
   });
   const currentId = current?.id;
@@ -102,6 +114,15 @@ export function useBacklog({
   return {
     current,
     left: items.length,
+    openings,
+    chosen,
+    /** L'ouverture du point sous les yeux. */
+    here,
+    choose: (opening: string | null) => {
+      // Le point ouvert reste tant qu'il est de l'ouverture choisie.
+      if (current) first(current.id);
+      setChosen(opening);
+    },
     skipped: waiting,
     /** D'autres points peuvent encore arriver : le moteur juge, l'explorateur répond. */
     looking: !read || judging || older.judging || (!scan.done && !scan.unavailable),
@@ -113,6 +134,9 @@ export function useBacklog({
       return () => {
         setPassed((known) => new Set([...known].filter((id) => id !== item.id)));
         if (!settled) mark(item.place, null);
+        // Il revient sous les yeux, même si le joueur est passé à une autre ouverture.
+        first(item.id);
+        if (table) setChosen((opening) => opening && openingOf(item, table).key);
       };
     },
     seeSkipped: () => {
