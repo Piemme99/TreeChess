@@ -15,6 +15,13 @@ interface MarkableBoardProps {
 
 const NO_MARKS: readonly Mark[] = [];
 
+// Windows ouvre le menu du navigateur au relâchement, parfois hors de l'échiquier : il reste fermé jusqu'à l'appui suivant.
+function keepMenuShut() {
+  const next = new AbortController();
+  window.addEventListener('contextmenu', (event) => event.preventDefault(), { signal: next.signal });
+  window.addEventListener('pointerdown', () => next.abort(), { capture: true, signal: next.signal });
+}
+
 /**
  * Les dessins du joueur, comme sur Lichess : clic droit pour entourer une case, clic droit glissé pour une flèche, le
  * même geste pour effacer. Un clic gauche ou un changement de position efface tout.
@@ -41,6 +48,7 @@ export function MarkableBoard({ path, flipped, squares, className = '', children
     if (!from) return;
     // La flèche suit le pointeur même sorti de l'échiquier : relâchée dehors, elle est abandonnée.
     event.currentTarget.setPointerCapture(event.pointerId);
+    keepMenuShut();
     setDrawing({ from, to: from });
   };
   const move = (event: PointerEvent) => {
