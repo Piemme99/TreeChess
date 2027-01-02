@@ -362,6 +362,10 @@ and the tasks are unchanged.
   no longer played is added, and the old one waits with the skipped: removing it is the player's call.
 - **No "Your move here?" here**: Check asks to find the move first; the Backlog shows the evaluation at once, which would give it away.
 - Its own page (`BacklogPage.tsx`), without the tree: the board takes its place.
+- **What is left, by opening** (PMG 2027-01-02): a strip in the bar, "All 66" then one chip per opening and colour, variations
+  together (`openings.ts`), the one that costs the most in all first. "All" is the automatic mode, the heaviest point first;
+  a chip gives only the points of its opening, in the same order, and the heaviest opening left follows once it is done. In "All" the
+  point's opening is outlined. The choice lasts the visit.
 - **What is in it**: opening mistakes not done, positions the games left, weak openings to do, gaps, moves no longer
   played. The review is not (it changes nothing in the repertoire): it is what comes next once all is done.
 - **One unit, points over 12 months** (`queue.ts`): a weak opening, its points to gain; a mistake, the chances held before
