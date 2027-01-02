@@ -249,10 +249,12 @@ export function PriorityCard({ priority, rank, total, facts, waiting, onLead, on
         )}
       </span>
       <PriorityVerdict priority={priority} average={average} leak={leak} />
-      {onGoToWeak && (
+      {onGoToWeak ? (
         <Action onClick={onGoToWeak} tone="light">
           Prepare after {leak ? figurineMove(leak.san!, priority.path.length + 1) : figurineMove(priority.path[priority.path.length - 1], priority.path.length)}
         </Action>
+      ) : (
+        <span className="font-semibold">Play your line</span>
       )}
       {waiting > 0 && (
         <button type="button" onClick={() => onLead('settle')} className="self-start rounded-lg py-1 text-[14px] font-semibold underline-offset-4 hover:underline focus-visible:outline-2" style={{ color: COLOURS.apricot }}>
@@ -300,12 +302,14 @@ export function OffRepertoire({ path, node, facts, addable, onAdd, onJump }: { p
         </span>
       </p>
       {leftByPlayer && usual ? (
-        // Le joueur a quitté son propre répertoire : on propose d'abord d'y revenir, l'ajout reste possible.
+        // Le joueur a quitté son propre répertoire : il ajoute ce qu'il vient de jouer, ou revient à son coup.
         <span className="flex flex-col gap-1.5">
-          <Action onClick={() => onJump([...node.path, usual.san!])} tone="primary">
-            Back to {figurineMove(usual.san!, node.path.length + 1)}
-          </Action>
-          {addable.complete && <Action onClick={onAdd}>{add}</Action>}
+          {addable.complete && (
+            <Action onClick={onAdd} tone="primary">
+              {add}
+            </Action>
+          )}
+          <Action onClick={() => onJump([...node.path, usual.san!])}>Back to {figurineMove(usual.san!, node.path.length + 1)}</Action>
         </span>
       ) : addable.complete ? (
         <Action onClick={onAdd} tone="primary">

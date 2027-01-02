@@ -32,7 +32,7 @@ interface RepertoireMapProps {
   onSelect: (key: string) => void;
   /** Clé d'un nœud à rendre visible, centré ou non ; change à chaque demande. */
   focus: { key: string; stamp: number; centre: boolean } | null;
-  /** Les lignes de la construction en cours, dessinées en fantômes. */
+  /** La ligne jouée hors du répertoire, dessinée en fantôme. */
   preview?: readonly (readonly string[])[];
   /** Les lignes ajoutées depuis l'ouverture de la page : la preuve du travail fait reste dépliée. */
   pinned?: readonly string[];
@@ -62,7 +62,7 @@ export function RepertoireMap({ root: drawn, side, selected, onSelect, focus, pr
   const hoverTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const pills = useRef(new Map<string, SVGGElement>());
 
-  // La sélection et la construction en cours restent dépliées, quoi qu'il arrive à la carte autour.
+  // La sélection et la ligne jouée restent dépliées, quoi qu'il arrive à la carte autour.
   const kept = useMemo(
     () => ({
       ...folding,
@@ -182,7 +182,7 @@ export function RepertoireMap({ root: drawn, side, selected, onSelect, focus, pr
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [focus, layout.nodes, reveal, size]);
 
-  // La carte rétrécit quand le volet s'élargit (construction) : le nœud choisi doit rester dans le cadre.
+  // La carte rétrécit quand le volet s'élargit : le nœud choisi doit rester dans le cadre.
   useEffect(() => {
     const placed = layout.nodes.find((node) => node.node.key === selected);
     if (!placed || !size.width) return;
@@ -398,7 +398,7 @@ function MapButton({ label, onClick, children }: { label: string; onClick: () =>
   );
 }
 
-/** Seuls les codes qui ne se devinent pas : l'épaisseur, le chemin et la construction se lisent sans légende. */
+/** Seuls les codes qui ne se devinent pas : l'épaisseur, le chemin et la ligne jouée se lisent sans légende. */
 function Legend() {
   return (
     <ul aria-label="Legend" className="flex flex-wrap items-center gap-x-4 gap-y-1 px-2 text-[12px] font-semibold" style={{ color: COLOURS.leafSoft }}>

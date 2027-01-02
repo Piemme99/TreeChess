@@ -8,12 +8,12 @@ import { replayLine } from '../position/replay';
 
 export type Deviation = Extract<GameCheck, { kind: 'left' | 'uncovered' }>;
 
-/** D'où part une construction : un contrôle de partie, une priorité, ou n'importe quelle position de l'arbre. */
+/** D'où part une construction : l'écart d'une partie d'entraînement (Practice), ou un coup à changer (Review). */
 export interface BuildOrigin {
   side: Side;
   /** La position d'où le joueur construit. */
   start: readonly string[];
-  /** Les coups déjà dans l'ajout avant qu'il ne joue : le coup adverse imprévu, ou une ligne jouée hors répertoire. */
+  /** Les coups déjà dans l'ajout avant qu'il ne joue : le coup adverse imprévu. */
   given: readonly (readonly string[])[];
   /** Le coup du joueur jugé depuis `start`, là où il a quitté le répertoire. */
   played?: string;

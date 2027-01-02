@@ -45,7 +45,7 @@ interface BuildSessionProps {
   /** Les coups acceptés, et les lignes du brouillon jusqu'à leur dernier coup. */
   onAccept: (moves: AddedMove[], lines: (readonly string[])[]) => void;
   onCancel: () => void;
-  /** Dans le volet du Repertoire : l'échiquier à côté du panneau (../tree/split.ts), au-dessus au téléphone. */
+  /** Au téléphone : l'échiquier au-dessus du panneau. */
   stacked?: boolean;
   /** Dans une page qui a déjà son <main> et ses marges. */
   nested?: boolean;

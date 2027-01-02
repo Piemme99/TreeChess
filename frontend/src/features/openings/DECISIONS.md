@@ -218,7 +218,8 @@ from here" and the phone's "+ Add a move" went with it; "Prepare a reply", "Play
 the position, where one plays and adds. An addition works a weak opening only when it leaves the repertoire there
 and answers its worst reply (`weakWorkedBy`).
 **Same in the tasks** (PMG, 2027-01-02): Check, Weak opening, Gaps and Backlog have no builder either. A position to settle is
-settled when the line added holds the move that left the repertoire (`settledBy`). Lost with it: the game's moves listed
+settled when the line added holds the move that left the repertoire (`settledBy`). Away from its position, a strip
+offers "← Back to position", as for a weak opening. Lost with the builder: the game's moves listed
 beside the board while building. Only Practice and Review still open `BuildSession`, in place.
 
 ## Path by use (PMG, 2026-11-16)
@@ -393,8 +394,8 @@ When one opponent reply loses clearly more than the line (`leakOf`), the task op
 that reply as a terracotta arrow; the weak opening is named after that position, on Home too (`shownLine`).
 Accepting the preparation ends on "2 moves added · Next weak opening / Back to Home" and marks the line
 **worked** from that day: new games through it report adherence (prep followed N of M).
-Any addition made during the task that extends the weak line counts the same, whatever button started it ("+ Add a
-move" deep in the line too, `worksOn`). Away from the weak line, a strip under the bar offers "← Back to weak
+Any addition made during the task that extends the weak line counts the same (deep in the line
+too, `worksOn`). Away from the weak line, a strip under the bar offers "← Back to weak
 opening N" and "Next weak opening →": the card only shows on the line itself.
 
 ### Screen 4b — Gaps (2026-11-26, idea 6 of `docs/competitors.md`)

@@ -101,7 +101,6 @@ export function TreePage({ backlog: inBacklog = false }: { backlog?: boolean }) 
   const habits = useMemo(() => recentGames(known, replay.day).filter((game) => game.side === side), [known, replay.day, side]);
   // Une ligne jouée hors du répertoire se voit aussi sur la carte, en fantôme, là où elle quitte le répertoire.
   const preview = useMemo(() => (path.length > node.path.length ? [path] : []), [path, node.path.length]);
-  const browsing = !task && !inBacklog;
   const played = useMemo(() => playedLine(repertoires[side], path, habits), [repertoires, side, path, habits]);
   const scan = useGaps(repertoires, task === 'gap' || inBacklog);
 
@@ -188,11 +187,13 @@ export function TreePage({ backlog: inBacklog = false }: { backlog?: boolean }) 
     const { moves } = played;
     const lines = [path];
     const addition: Addition = { side, addedAt: replay.day, moves };
-    const weakHere = browsing ? weakWorkedBy(priorities, side, node.path, path) : point?.kind === 'weak' && worksOn(point.priority, side, lines) ? point.priority : undefined;
-    const target = weakHere ? { side, path: weakHere.path } : weak.workedBy(side, lines);
+    // L'ouverture faible de la tâche, sinon celle dont on est parti ; dans le Backlog, son point.
+    const ofTask = weak.workedBy(side, lines);
+    const weakHere = !inBacklog ? weakWorkedBy(priorities, side, node.path, path) : point?.kind === 'weak' && worksOn(point.priority, side, lines) ? point.priority : undefined;
+    const target = ofTask ?? (weakHere && { side, path: weakHere.path });
     const worked = target && { ...target, since: replay.day };
     if (worked) work(worked);
-    if (worked && task === 'weak') weak.setPrepared({ moves: moves.length, line: path });
+    if (ofTask) weak.setPrepared({ moves: moves.length, line: path });
     const filled = task === 'gap' && gapTask.fills(side, lines);
     if (filled) gapTask.prepare(moves.length, path);
     pin([path.join(' ')]);
@@ -203,7 +204,10 @@ export function TreePage({ backlog: inBacklog = false }: { backlog?: boolean }) 
     const text = `${moves.length} ${moves.length === 1 ? 'move' : 'moves'} added`;
     const step = current ?? pointSteps[0];
     if (step && settledBy(step, side, moves)) {
-      check.settle(step, addition, text, lost && settled ? () => mark(lost.game.key, false) : undefined);
+      check.settle(step, addition, text, () => {
+        if (worked) unwork(worked);
+        if (lost && settled) mark(lost.game.key, false);
+      });
       return;
     }
     add(addition);
@@ -212,7 +216,7 @@ export function TreePage({ backlog: inBacklog = false }: { backlog?: boolean }) 
     const landing = findByPosition(maps[side], positionKey(replayLine(path).fens[path.length]));
     const transposed = landing && landing.key !== path.join(' ') ? landing : undefined;
     // Dans la tâche, le bilan remplace la carte : annuler y revient.
-    const inTask = (worked !== undefined && task === 'weak') || filled;
+    const inTask = ofTask !== undefined || filled;
     show({
       text: transposed && !inTask ? `${text} · linked to ${figurineLine(transposed.path)}` : text,
       undo: () => {
@@ -220,7 +224,7 @@ export function TreePage({ backlog: inBacklog = false }: { backlog?: boolean }) 
         if (worked) unwork(worked);
         if (lost && settled) mark(lost.game.key, false);
         // Retour à la carte de la faiblesse ou du trou : la ligne retirée n'a plus rien à montrer.
-        if (inTask && task === 'weak') weak.goTo(weak.rank);
+        if (ofTask) weak.goTo(weak.rank);
         if (filled) gapTask.goTo(gapTask.rank);
       },
     });
@@ -317,6 +321,7 @@ export function TreePage({ backlog: inBacklog = false }: { backlog?: boolean }) 
   // Une tâche se tranche et une ligne s'ajoute dans le volet de droite : il ne se replie qu'en se promenant.
   const foldable = !task && !inBacklog;
   const offWeak = task === 'weak' && weak.priority && !weak.onLine && !done;
+  const offCheck = session && current && !(stepsHere.includes(current) && path.length === node.path.length) && !done;
   const offGap = task === 'gap' && gapTask.gap && !gapTask.onLine && !done;
 
   const backlogBar = point && (
@@ -335,6 +340,7 @@ export function TreePage({ backlog: inBacklog = false }: { backlog?: boolean }) 
       <div className={`min-h-screen pb-24 lg:pb-2`} style={{ fontFamily: FONT_FAMILY, background: COLOURS.cream, color: COLOURS.leaf }}>
         {header}
         {offWeak && <WeakWayBack rank={weak.rank} onBack={() => weak.goTo(weak.rank)} onNext={weak.next} />}
+        {offCheck && <WeakWayBack what="position" onBack={check.backToStep} />}
         {offGap && <WeakWayBack what="gap" rank={gapTask.rank} onBack={() => gapTask.goTo(gapTask.rank)} onNext={gapTask.next} />}
         {errorStep ? (
           <main>
@@ -364,7 +370,7 @@ export function TreePage({ backlog: inBacklog = false }: { backlog?: boolean }) 
               </div>
             )}
             {/* L'arbre, l'échiquier, les coups : les mêmes largeurs dans le volet (./split.ts). */}
-            <div className="grid grid-cols-[var(--tree)_minmax(0,1fr)] gap-5" style={paneSizes({ ...panels, moves: panels.moves || !foldable }, task !== null && !offWeak && !offGap)}>
+            <div className="grid grid-cols-[var(--tree)_minmax(0,1fr)] gap-5" style={paneSizes({ ...panels, moves: panels.moves || !foldable }, task !== null && !offWeak && !offGap && !offCheck)}>
               <TreePanel open={panels.tree} onToggle={() => arrange({ tree: !panels.tree })} onWidth={(treeWidth) => arrange({ treeWidth })}>
                 <RepertoireMap
                   root={root}

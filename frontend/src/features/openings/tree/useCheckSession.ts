@@ -69,11 +69,11 @@ export function useCheckSession({
   const live = useMemo(() => new Map(steps.map((step) => [step.key, step])), [steps]);
   const currentKey = session?.queue.find((key) => !session.done.has(key) && live.has(key));
   const current = currentKey ? live.get(currentKey) : undefined;
-  const follow = useEffectEvent((key: string) => {
-    const step = live.get(key)!;
+  const goToStep = (step: SessionStep) => {
     const target = findByPosition(maps[step.side], step.games[0].check.position);
     if (target) walk.goTo(step.side, target.key, true);
-  });
+  };
+  const follow = useEffectEvent((key: string) => goToStep(live.get(key)!));
   useEffect(() => {
     if (currentKey) follow(currentKey);
   }, [currentKey]);
@@ -181,7 +181,11 @@ export function useCheckSession({
   return {
     session,
     current,
-    live,
+    /** Revenir à la position de l'étape, d'où qu'on soit. */
+    backToStep: () => {
+      if (current) goToStep(current);
+      toTop();
+    },
     actions,
     recall,
     settle,
