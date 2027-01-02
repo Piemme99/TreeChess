@@ -16,10 +16,11 @@ import type { Side } from '../domain/playedGame';
 import { lineThrough, replayLine } from '../position/replay';
 import { formatShortDay } from '../replay/formatDay';
 import { Badge } from '../practice/Badge';
+import { Info } from '../workshop/Info';
 import { LichessLink } from '../workshop/LichessLink';
 import { COLOURS, ENGINE, raised, RECOMMENDED, REPERTOIRE, SPRING, tile } from '../workshop/theme';
 import type { Builder, Explored } from './useBuilder';
-import { recommendedMove } from './recommended';
+import { recommendedMove, type Recommendation } from './recommended';
 import { ENGINE_DEPTH, type Candidate, type Candidates } from './useCandidates';
 
 interface BuildPanelProps {
@@ -367,7 +368,7 @@ export function CandidateTable({ builder, candidates, onPoint, compact, planned,
                 best={best}
                 yours={(row.san === builder.origin.reply && builder.path.length === builder.start.length) || row.san === habit}
                 planned={planned.has(row.san)}
-                recommended={row.san === recommended}
+                recommended={row.san === recommended?.san ? whyWords(recommended.why, row, poolLabel) : undefined}
                 engineFailed={engineFailed}
                 mine={builder.playerToMove}
                 onPlay={() => {
@@ -386,6 +387,19 @@ export function CandidateTable({ builder, candidates, onPoint, compact, planned,
   );
 }
 
+function whyWords(why: Recommendation['why'], row: Candidate, pool: string): string {
+  switch (why) {
+    case 'repertoire':
+      return 'In your repertoire';
+    case 'habit':
+      return `Your usual move · ${formatPercent(row.mineScore!)}`;
+    case 'strong':
+      return `Most played at ${pool} · ${formatPercent(row.share!)}`;
+    case 'engine':
+      return 'Best for the engine';
+  }
+}
+
 function CandidateRow({ row, ply, faded, stats, compact, side, worst, best, yours, planned, recommended, engineFailed, mine, onPlay, onPoint }: {
   row: Candidate;
   ply: number;
@@ -397,7 +411,8 @@ function CandidateRow({ row, ply, faded, stats, compact, side, worst, best, your
   best: number | undefined;
   yours: boolean;
   planned: boolean;
-  recommended: boolean;
+  /** Pourquoi ce coup est le recommandé, s'il l'est. */
+  recommended: string | undefined;
   engineFailed: boolean;
   /** Un coup du joueur : lui seul se juge ; ceux de l'adversaire, il les subit. */
   mine: boolean;
@@ -430,7 +445,7 @@ function CandidateRow({ row, ply, faded, stats, compact, side, worst, best, your
           {figurineMove(row.san, ply)}
         </button>
         {row.judgement && mine && <Mark judgement={row.judgement} />}
-        {(row.engine || yours || planned) && (
+        {(row.engine || yours || planned || recommended) && (
           <span className={compact ? 'mt-0.5 flex flex-wrap gap-1' : 'inline'}>
             {row.engine && (
               <span className={`${compact ? '' : 'ml-1.5 '}rounded-full px-1.5 text-[11px] font-extrabold align-[1px]`} style={{ background: ENGINE, color: 'white' }}>
@@ -445,6 +460,11 @@ function CandidateRow({ row, ply, faded, stats, compact, side, worst, best, your
             {yours && !planned && (
               <span className={`${compact ? '' : 'ml-1.5 '}rounded-full px-1.5 text-[11px] font-extrabold align-[1px]`} style={{ background: COLOURS.leaf, color: COLOURS.cream }}>
                 you
+              </span>
+            )}
+            {recommended && (
+              <span className={`inline-flex align-[-4px] ${compact ? '' : 'ml-1.5'}`}>
+                <Info label={`Why ${row.san}`} text={recommended} />
               </span>
             )}
           </span>

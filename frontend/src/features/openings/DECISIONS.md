@@ -357,6 +357,7 @@ and the tasks are unchanged.
   their repertoire move unless the engine marks it; else, among the moves within 3 points of chances of the best, the one
   they played most (3 games at least, half the points or more); else the one strong players play most; else the engine's. Never the game's move that
   raised the point. It waits for every evaluation, so that it does not jump.
+  A small (i) on the row says why on hover, or a tap (PMG 2027-01-02): "In your repertoire", "Your usual move · 63%"…
 - **One button, "Next →"** (or Enter), is the only thing to confirm: it keeps the line on the board up to the player's last move
   ("+3 moves" beside it says what) and goes on. The reply that played itself after that move is not prepared. Nothing prepared, it
   reads "Skip →". One line per point: a second variation is for the Repertoire.
