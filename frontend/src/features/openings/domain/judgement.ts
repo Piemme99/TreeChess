@@ -21,3 +21,12 @@ export function judgeMove(before: number, after: number, mover: Side): Judgement
   const lost = lostChances(before, after, mover);
   return THRESHOLDS.find(([, threshold]) => lost >= threshold)?.[0] ?? null;
 }
+
+/**
+ * Ce que vaut un coup face aux autres coups possibles : une position vaut son meilleur coup. L'évaluation de la position
+ * elle-même, calculée à part, peut dépasser celle de tous ses coups, et même le meilleur passerait pour une faute.
+ */
+export function judgeAmong(after: number, others: readonly number[], mover: Side): Judgement | null {
+  const best = mover === 'w' ? Math.max(after, ...others) : Math.min(after, ...others);
+  return judgeMove(best, after, mover);
+}

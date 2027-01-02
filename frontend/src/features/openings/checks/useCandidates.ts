@@ -1,7 +1,7 @@
 import { Chess } from 'chess.js';
 import { useMemo } from 'react';
 import { uciToSan, type Evaluation } from '../domain/diagnosis';
-import { judgeMove, type Judgement } from '../domain/judgement';
+import { judgeAmong, judgeMove, type Judgement } from '../domain/judgement';
 import type { Side } from '../domain/playedGame';
 import { repertoireMovesAt, type Repertoire } from '../domain/repertoire';
 import { useEvaluations } from '../services/engine';
@@ -109,9 +109,17 @@ export function useCandidates(builder: Explored, repertoire: Repertoire, { enabl
   const evaluations = useEvaluations(fens, ENGINE_DEPTH, enabled);
   const mover: Side = playerToMove ? side : side === 'w' ? 'b' : 'w';
 
+  const known = base.flatMap((row) => evaluations.get(row.fen)?.cp ?? []);
+  // Sans le coup du moteur, le meilleur du tableau ne dit pas encore ce que vaut la position : on ne marque rien.
+  const engineKnown = base.some((row) => row.engine && evaluations.has(row.fen));
+  const judge = (cp: number) => {
+    // Le tableau des réponses adverses n'a pas le coup du moteur : elles se jugent sur la position.
+    if (!playerToMove) return here ? judgeMove(here.cp, cp, mover) : null;
+    return engineKnown ? judgeAmong(cp, known, mover) : null;
+  };
   const evaluated = base.map(({ fen: after, ...row }): Candidate => {
     const cp = evaluations.get(after)?.cp;
-    return { ...row, cp, judgement: here && cp !== undefined ? judgeMove(here.cp, cp, mover) : null };
+    return { ...row, cp, judgement: cp === undefined ? null : judge(cp) };
   });
   // Le badge « engine » suit la colonne : le meilleur coup du tableau, ex aequo compris. Le coup proposé par
   // l'analyse de la position seule pouvait contredire les évaluations affichées, calculées coup par coup.

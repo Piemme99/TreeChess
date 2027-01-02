@@ -356,6 +356,9 @@ and the tasks are unchanged.
   there at once; the opponent answers by itself with the move most played at the player's level, else the one met most in their
   games, else the engine's (`likelyReply`). One goes on as long as one likes. Stepping back stops it until the player's next
   move; there, another move can be chosen for either side. Reduced motion: the line is set down at once.
+- **The best move of the table is never marked** (2027-01-02, rule changed: moves were graded against the evaluation of the position,
+  computed apart, which could be higher than every move's: all marked, none recommended). The player's moves are graded against the
+  best one of the table (`judgeAmong`), the engine's always being in it.
 - **One recommended move, its row in orange** (PMG 2027-01-02: when every move looks good, he does not know which to choose, and
   wants no figure more to compare). On the player's moves, everywhere the candidate table shows (`checks/recommended.ts`):
   their repertoire move unless the engine marks it; else, among the moves within 3 points of chances of the best, the one
