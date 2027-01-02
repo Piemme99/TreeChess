@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { COLOURS } from '../workshop/theme';
 import type { BacklogOpening } from './openings';
 
@@ -8,29 +8,21 @@ export function OpeningChips({ openings, total, chosen, here, onChoose }: { open
   const shown = chosen ?? here;
   const box = useRef<HTMLDivElement>(null);
   const [open, setOpen] = useState(false);
-  const [cut, setCut] = useState(false);
-  useEffect(() => {
-    strip.current?.querySelector('[data-here]')?.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'center' });
-  }, [shown]);
-  useEffect(() => {
+  const [hidden, setHidden] = useState(0);
+  // Les pastilles passent à la ligne, et seule la première se voit : aucun nom n'est coupé. Les autres sortent aussi du clavier.
+  useLayoutEffect(() => {
     const element = strip.current!;
-    // Une souris n'a qu'une molette verticale : sur la barre, elle fait défiler les ouvertures. React l'écoute sans pouvoir retenir la page.
-    const turn = (event: WheelEvent) => {
-      if (event.deltaX || element.scrollWidth <= element.clientWidth) return;
-      event.preventDefault();
-      element.scrollLeft += event.deltaY;
+    const measure = () => {
+      const all = [...element.children] as HTMLElement[];
+      const under = all.filter((chip) => chip.offsetTop > all[0].offsetTop);
+      for (const chip of all) chip.inert = under.includes(chip);
+      setHidden(under.length);
     };
-    element.addEventListener('wheel', turn, { passive: false });
-    return () => element.removeEventListener('wheel', turn);
-  }, []);
-  useEffect(() => {
-    const element = strip.current!;
-    const measure = () => setCut(element.scrollWidth > element.clientWidth + 1);
     measure();
     const watch = new ResizeObserver(measure);
     watch.observe(element);
     return () => watch.disconnect();
-  }, [openings]);
+  }, [openings, shown]);
   useEffect(() => {
     if (!open) return;
     const away = (event: PointerEvent) => !box.current!.contains(event.target as Node) && setOpen(false);
@@ -46,12 +38,14 @@ export function OpeningChips({ openings, total, chosen, here, onChoose }: { open
     setOpen(false);
     onChoose(key);
   };
-  const chips = openings.map(({ key, side, name, left }) => (
+  const chipOf = ({ key, side, name, left }: BacklogOpening) => (
     <Chip key={key} selected={key === chosen} here={key === shown} onClick={() => choose(key)} count={left}>
       <span role="img" aria-label={side === 'w' ? 'White' : 'Black'} title={side === 'w' ? 'White' : 'Black'} className="size-2.5 rounded-full" style={{ background: side === 'w' ? 'white' : 'black', boxShadow: `0 0 0 1px ${COLOURS.leafSoft}` }} />
       {name.replace(/ Defense$/, '')}
     </Chip>
-  ));
+  );
+  // Celle du point d'abord : elle se voit toujours, où qu'elle soit dans la liste.
+  const ordered = [...openings.filter(({ key }) => key === shown), ...openings.filter(({ key }) => key !== shown)];
   return (
     <div ref={box} className="relative flex min-w-0 flex-1 items-center gap-1.5">
       <Chip selected={!chosen} onClick={() => choose(null)} count={total}>
@@ -61,21 +55,21 @@ export function OpeningChips({ openings, total, chosen, here, onChoose }: { open
         ref={strip}
         role="group"
         aria-label="Openings left"
-        className="flex min-w-0 flex-1 gap-1.5 overflow-x-auto px-2 py-1 [scrollbar-width:none]"
-        style={{ maskImage: 'linear-gradient(to right, transparent, black 0.5rem, black calc(100% - 1.5rem), transparent)' }}
+        className="flex h-9 min-w-0 flex-1 flex-wrap gap-x-1.5 gap-y-3 overflow-hidden"
       >
-        {chips}
+        {ordered.map(chipOf)}
       </div>
-      {(cut || open) && (
+      {(hidden > 0 || open) && (
         <button
           type="button"
           aria-expanded={open}
           aria-label="All openings"
           title="All openings"
           onClick={() => setOpen(!open)}
-          className="grid size-9 shrink-0 place-items-center rounded-full focus-visible:outline-2"
+          className="flex h-9 shrink-0 items-center gap-0.5 rounded-full px-2.5 text-[13px] font-bold tabular-nums focus-visible:outline-2"
           style={open ? { background: COLOURS.leaf, color: COLOURS.cream } : { background: COLOURS.sand, color: COLOURS.leaf }}
         >
+          {hidden > 0 && `+${hidden}`}
           <svg viewBox="0 0 24 24" className="size-5" fill="none" stroke="currentColor" strokeWidth={2.5} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
             <path d={open ? 'M6 15l6-6 6 6' : 'M6 9l6 6 6-6'} />
           </svg>
@@ -84,7 +78,7 @@ export function OpeningChips({ openings, total, chosen, here, onChoose }: { open
       {/* Toutes d'un coup d'œil, par-dessus l'échiquier : rien ne bouge dessous. */}
       {open && (
         <div role="group" aria-label="All openings" className="absolute inset-x-0 top-full z-20 mt-2 flex max-h-[60vh] flex-wrap gap-2 overflow-y-auto rounded-2xl p-3" style={{ background: COLOURS.paper, boxShadow: '0 18px 40px -12px oklch(0.3 0.06 150 / 0.45)' }}>
-          {chips}
+          {openings.map(chipOf)}
         </div>
       )}
     </div>
@@ -96,13 +90,12 @@ function Chip({ selected, here = false, count, onClick, children }: { selected: 
     <button
       type="button"
       aria-pressed={selected}
-      data-here={here || undefined}
       onClick={(event) => {
         onClick();
         // Cliquée à la souris, elle ne garde pas le clavier : Entrée passe au point suivant.
         if (event.detail) event.currentTarget.blur();
       }}
-      className="flex min-h-9 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full px-3 text-[13px] font-bold focus-visible:outline-2"
+      className="flex h-9 max-w-full shrink-0 items-center gap-1.5 rounded-full px-3 text-left text-[13px] font-bold leading-none focus-visible:outline-2 focus-visible:-outline-offset-2"
       style={selected ? { background: COLOURS.leaf, color: COLOURS.cream } : { background: COLOURS.sand, color: COLOURS.leaf, boxShadow: here ? `inset 0 0 0 1.5px ${COLOURS.leaf}` : undefined }}
     >
       {children}
