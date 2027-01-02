@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { relevantArrows, withExplored } from './arrows';
+import { costlyOf, relevantArrows, withExplored } from './arrows';
 
 const planned = [
   { san: 'e4', games: 60 },
@@ -29,16 +29,26 @@ describe('relevantArrows', () => {
 describe('withExplored', () => {
   const sans = (arrows: ReturnType<typeof withExplored>) => arrows.map((arrow) => arrow.san);
 
-  it("the engine's move takes the place of the least played repertoire move", () => {
+  it("the recommended move takes the place of the least played repertoire move", () => {
     expect(sans(withExplored(relevantArrows(planned, 100), 'g3', null))).toEqual(['e4', 'd4', 'g3']);
   });
 
-  it('the move that costs points stays on the board next to the engine', () => {
+  it('the move that costs points stays on the board next to the recommended one', () => {
     const arrows = withExplored([...relevantArrows(planned.slice(0, 2), 100), { san: 'f3', kind: 'costly', share: 0.5 }], 'g3', null);
     expect(sans(arrows)).toEqual(['e4', 'f3', 'g3']);
   });
 
-  it('a move of the repertoire that is also the best one keeps its single green arrow', () => {
-    expect(withExplored(relevantArrows(planned.slice(0, 1), 60), 'e4', 'e4')).toEqual(relevantArrows(planned.slice(0, 1), 60));
+  it('a repertoire move that is recommended has one arrow, the orange one', () => {
+    const arrows = withExplored(relevantArrows(planned.slice(0, 2), 100), 'e4', 'e4');
+    expect(arrows.map((arrow) => [arrow.san, 'kind' in arrow && arrow.kind])).toEqual([
+      ['d4', 'repertoire'],
+      ['e4', 'recommended'],
+    ]);
+  });
+});
+
+describe('costlyOf', () => {
+  it("an opponent's capture that cost points does not rule out taking back on the same square", () => {
+    expect(costlyOf([{ san: 'exd5', kind: 'costly', share: 0.5, played: true }, { san: 'Qxd5', kind: 'costly', share: 0.5 }])).toEqual(['Qxd5']);
   });
 });

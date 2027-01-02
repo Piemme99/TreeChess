@@ -18,7 +18,7 @@ import { weakWorkedBy } from '../domain/worked';
 import { useGaps } from '../gaps/useGaps';
 import { previewHref } from '../points/links';
 import { useAddressed } from '../points/useAddressed';
-import { MAX_ARROWS, relevantArrows, withExplored } from '../position/arrows';
+import { MAX_ARROWS, playable, relevantArrows, withExplored } from '../position/arrows';
 import { lineThrough } from '../position/replay';
 import { useWorkedLines } from '../replay/useWorkedLines';
 import { useEngineBlind } from '../session/useJudgedSteps';
@@ -124,7 +124,9 @@ export function BacklogPage() {
     play(san);
     toTop();
   };
-  const { position, candidates } = useExploration({ side, path, games: habits, repertoire: repertoires[side], play: playHere, enabled: point !== undefined && !playing });
+  // Le coup joué en partie, là où il l'a été.
+  const costly = path.join(' ') !== target.join(' ') ? undefined : point?.kind === 'mistake' ? point.lost.game.moves[point.lost.turn.ply] : point?.kind === 'settle' && point.step.kind === 'left' ? point.step.played : undefined;
+  const { position, candidates } = useExploration({ side, path, games: habits, repertoire: repertoires[side], play: playHere, enabled: point !== undefined && !playing, avoid: costly ? [costly] : undefined });
   useReply(awaiting, position.fen, candidates, playHere);
   useTreeKeyboard(hand, point !== undefined);
 
@@ -132,18 +134,16 @@ export function BacklogPage() {
   const plannedHere = useMemo(() => new Set(planned), [planned]);
   const [pointedAt, setPointedAt] = useState<{ fen: string; san: string } | null>(null);
   const pointed = pointedAt?.fen === position.fen ? pointedAt.san : null;
-  const engine = position.playerToMove ? (candidates.here?.san ?? null) : null;
-  // Le coup joué en partie, là où il l'a été.
-  const costly = path.join(' ') !== target.join(' ') ? undefined : point?.kind === 'mistake' ? point.lost.game.moves[point.lost.turn.ply] : point?.kind === 'settle' && point.step.kind === 'left' ? point.step.played : undefined;
+  const recommended = candidates.recommended?.san;
   const { mine } = position;
   const arrows = useMemo(() => {
     if (playing) return [];
     const games = [...mine.values()].reduce((sum, count) => sum + count, 0);
     const shown = relevantArrows(planned.map((san) => ({ san, games: mine.get(san) ?? 0 })), games);
     const marked: BoardArrow[] = costly ? [...shown.filter(({ san }) => san !== costly).slice(0, MAX_ARROWS - 1), { san: costly, kind: 'costly', share: 0.5, emphasis: true }] : shown;
-    return withExplored(marked, engine, pointed);
-  }, [playing, planned, mine, costly, engine, pointed]);
-  const suggestions = useMemo(() => arrows.flatMap((arrow) => ('kind' in arrow && (arrow.kind === 'repertoire' || arrow.kind === 'engine') ? [arrow.san] : [])), [arrows]);
+    return withExplored(marked, recommended, pointed);
+  }, [playing, planned, mine, costly, recommended, pointed]);
+  const suggestions = useMemo(() => playable(arrows), [arrows]);
 
   // Ce que le joueur préparait sur le point qu'« Undo » lui fait quitter.
   const unsaved = useRef<{ id: string; path: readonly string[] } | null>(null);
@@ -249,7 +249,7 @@ export function BacklogPage() {
   );
   const table = (
     <div className="rounded-2xl px-4 py-3" style={{ background: COLOURS.paper }}>
-      <CandidateTable builder={position} candidates={candidates} onPoint={(san) => setPointedAt(san ? { fen: position.fen, san } : null)} compact planned={plannedHere} avoid={costly} />
+      <CandidateTable builder={position} candidates={candidates} onPoint={(san) => setPointedAt(san ? { fen: position.fen, san } : null)} compact planned={plannedHere} />
     </div>
   );
   const bar = point && (

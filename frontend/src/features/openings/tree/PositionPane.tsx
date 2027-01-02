@@ -11,7 +11,7 @@ import { isPlayerMove, type OpeningNode, type OpeningTree } from '../domain/open
 import { scoreRate } from '../domain/performance';
 import type { PlayedGame, Side } from '../domain/playedGame';
 import type { Priority } from '../domain/priorities';
-import { withExplored } from '../position/arrows';
+import { costlyOf, playable, withExplored } from '../position/arrows';
 import { repertoireMovesAt, type Repertoire as RepertoireMoves } from '../domain/repertoire';
 import { useEngineBlind } from '../session/useJudgedSteps';
 import type { RecallVerdict, SessionStep } from '../session/steps';
@@ -124,16 +124,16 @@ export function PositionPane(props: PositionPaneProps & { task: boolean; /** Le 
   const facts = usePositionFacts(props);
   const { inRepertoire, ply, prioritised, settling } = facts;
   const asking = props.recall?.asking ?? false;
-  const { position, candidates } = useExploration({ side, path, games: props.games, repertoire: props.repertoire, play: onMove, enabled: !asking });
+  const { position, candidates } = useExploration({ side, path, games: props.games, repertoire: props.repertoire, play: onMove, enabled: !asking, avoid: costlyOf(facts.arrows) });
   const blind = useEngineBlind();
   const planned = useMemo(() => new Set(repertoireMovesAt(props.repertoire, position.fen).map((move) => move.san)), [props.repertoire, position.fen]);
   // Un coup pointé n'a de sens que dans sa position.
   const [pointedAt, setPointedAt] = useState<{ fen: string; san: string } | null>(null);
   const pointed = pointedAt?.fen === position.fen ? pointedAt.san : null;
-  const engine = position.playerToMove ? (candidates.here?.san ?? null) : null;
-  const arrows = useMemo(() => (asking ? facts.arrows : withExplored(facts.arrows, engine, pointed)), [asking, facts.arrows, engine, pointed]);
+  const recommended = candidates.recommended?.san;
+  const arrows = useMemo(() => (asking ? facts.arrows : withExplored(facts.arrows, recommended, pointed)), [asking, facts.arrows, recommended, pointed]);
   // Un point d'atterrissage par flèche à jouer, pas plus.
-  const suggestions = useMemo(() => arrows.filter((arrow) => 'kind' in arrow && (arrow.kind === 'repertoire' || arrow.kind === 'engine')).map((arrow) => arrow.san), [arrows]);
+  const suggestions = useMemo(() => playable(arrows), [arrows]);
 
   const cards = (
     <>

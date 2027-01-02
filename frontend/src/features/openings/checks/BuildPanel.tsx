@@ -20,7 +20,7 @@ import { Info } from '../workshop/Info';
 import { LichessLink } from '../workshop/LichessLink';
 import { COLOURS, ENGINE, raised, RECOMMENDED, REPERTOIRE, SPRING, tile } from '../workshop/theme';
 import type { Builder, Explored } from './useBuilder';
-import { recommendedMove, type Recommendation } from './recommended';
+import type { Recommendation } from './recommended';
 import { ENGINE_DEPTH, type Candidate, type Candidates } from './useCandidates';
 
 interface BuildPanelProps {
@@ -273,16 +273,14 @@ function useLastJudgement(builder: Builder): Judgement | null {
 }
 
 /** Les coups possibles ici, en construction comme en se promenant sur l'arbre. */
-export function CandidateTable({ builder, candidates, onPoint, compact, planned, avoid }: {
+export function CandidateTable({ builder, candidates, onPoint, compact, planned }: {
   builder: Explored;
   candidates: Candidates;
   onPoint: (san: string | null) => void;
   compact: boolean;
   planned: ReadonlySet<string>;
-  /** Le coup joué en partie qui a posé la question : jamais recommandé. */
-  avoid?: string;
 }) {
-  const { rows, costly, explorer, pool } = candidates;
+  const { rows, costly, recommended, explorer, pool } = candidates;
   const poolLabel = usePoolLabel(pool);
   const engineFailed = useEngineFailed();
   const ply = builder.path.length + 1;
@@ -300,9 +298,6 @@ export function CandidateTable({ builder, candidates, onPoint, compact, planned,
   const habit = builder.playerToMove ? [...all].filter((row) => row.mine >= 2).sort((a, b) => b.mine - a.mine)[0]?.san : undefined;
   const ordered = habit ? [...all.filter((row) => row.san === habit), ...all.filter((row) => row.san !== habit)] : all;
   const worst = scored.length > 1 ? scored.reduce((low, row) => (row.mineScore! < low.mineScore! ? row : low)).san : undefined;
-  // Une fois tout arrivé seulement : un surlignage qui saute d'un coup à l'autre ne recommande rien.
-  const settled = explorer !== 'asking' && candidates.here !== undefined && all.every((row) => row.cp !== undefined);
-  const recommended = builder.playerToMove && settled ? recommendedMove(rows, builder.origin.side, planned, avoid) : undefined;
   return (
     <div className="flex flex-col gap-1.5">
       <span className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[12px] font-semibold" style={{ color: COLOURS.leafSoft }}>
@@ -445,7 +440,12 @@ function CandidateRow({ row, ply, faded, stats, compact, side, worst, best, your
           {figurineMove(row.san, ply)}
         </button>
         {row.judgement && mine && <Mark judgement={row.judgement} />}
-        {(row.engine || yours || planned || recommended) && (
+        {recommended && (
+          <span className="ml-0.5 inline-flex align-[1px]">
+            <Info label={`Why ${row.san}`} text={recommended} />
+          </span>
+        )}
+        {(row.engine || yours || planned) && (
           <span className={compact ? 'mt-0.5 flex flex-wrap gap-1' : 'inline'}>
             {row.engine && (
               <span className={`${compact ? '' : 'ml-1.5 '}rounded-full px-1.5 text-[11px] font-extrabold align-[1px]`} style={{ background: ENGINE, color: 'white' }}>
@@ -460,11 +460,6 @@ function CandidateRow({ row, ply, faded, stats, compact, side, worst, best, your
             {yours && !planned && (
               <span className={`${compact ? '' : 'ml-1.5 '}rounded-full px-1.5 text-[11px] font-extrabold align-[1px]`} style={{ background: COLOURS.leaf, color: COLOURS.cream }}>
                 you
-              </span>
-            )}
-            {recommended && (
-              <span className={`inline-flex align-[-4px] ${compact ? '' : 'ml-1.5'}`}>
-                <Info label={`Why ${row.san}`} text={recommended} />
               </span>
             )}
           </span>

@@ -40,6 +40,7 @@ export const RECOMMENDED = 'oklch(0.91 0.08 70)';
 // Un sens, une couleur, sur tous les échiquiers : les écrans demandent un sens, jamais une couleur.
 export const ARROW = {
   repertoire: { colour: REPERTOIRE, label: 'repertoire' },
+  recommended: { colour: COLOURS.kumquat, label: 'recommended' },
   engine: { colour: ENGINE, label: 'engine' },
   costly: { colour: COLOURS.terracotta, label: 'costs points' },
   neutral: { colour: 'oklch(0.26 0.03 60)', label: 'played' },

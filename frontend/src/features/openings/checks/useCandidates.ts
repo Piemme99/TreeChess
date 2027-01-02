@@ -5,6 +5,7 @@ import { judgeMove, type Judgement } from '../domain/judgement';
 import type { Side } from '../domain/playedGame';
 import { repertoireMovesAt, type Repertoire } from '../domain/repertoire';
 import { useEvaluations } from '../services/engine';
+import { recommendedMove, type Recommendation } from './recommended';
 import type { Explored } from './useBuilder';
 import { useExplorerAt } from './useExplorerAt';
 
@@ -43,6 +44,8 @@ export interface Candidates {
   here?: Evaluation & { san: string | null };
   /** Ce que vaut la position : au trait du joueur, avec le meilleur coup du tableau, le même chiffre que sa ligne. */
   value?: Evaluation;
+  /** Le coup à jouer, le même pour la ligne orange du tableau et la flèche orange ; absent tant que tout n'est pas arrivé. */
+  recommended?: Recommendation;
   explorer: 'missing' | 'asking' | 'failed' | 'sign-in' | 'ready';
   /** D'où viennent les statistiques : les forts joueurs (coups du joueur) ou son niveau (réponses adverses). */
   pool: 'strong' | 'level';
@@ -55,7 +58,7 @@ const afterMove = (fen: string, san: string) => {
 };
 
 /** Les coups entre lesquels choisir depuis la position courante, avec tout ce qui aide à choisir. */
-export function useCandidates(builder: Explored, repertoire: Repertoire, { enabled = true, exploring = false }: { enabled?: boolean; exploring?: boolean } = {}): Candidates {
+export function useCandidates(builder: Explored, repertoire: Repertoire, { enabled = true, exploring = false, avoid }: { enabled?: boolean; exploring?: boolean; /** Les coups joués en partie qui ont posé la question. */ avoid?: readonly string[] } = {}): Candidates {
   const { fen, playerToMove, mine } = builder;
   const side = builder.origin.side;
   // Ses propres coups se choisissent sur ce que jouent les forts joueurs ; les réponses adverses à préparer
@@ -120,8 +123,13 @@ export function useCandidates(builder: Explored, repertoire: Repertoire, { enabl
   const costly = playerToMove ? all.filter((row) => row.judgement) : [];
   const engineRow = playerToMove ? all.findIndex((row) => row.engine && row.cp !== undefined && !costly.includes(row)) : -1;
   const engineAfter = engineRow >= 0 ? evaluations.get(base[engineRow].fen) : undefined;
+  const rows = all.filter((row) => !costly.includes(row));
+  // Une fois tout arrivé seulement : un orange qui saute d'un coup à l'autre ne recommande rien.
+  const settled = explorer !== undefined && here !== undefined && all.every((row) => row.cp !== undefined);
+  const planned = new Set(repertoireMovesAt(repertoire, fen).map((move) => move.san));
   return {
-    rows: all.filter((row) => !costly.includes(row)),
+    rows,
+    recommended: playerToMove && settled ? recommendedMove(rows, side, planned, avoid) : undefined,
     costly,
     here: here && { ...here, san: engineSan },
     // Un mat se compte depuis la position elle-même : après le meilleur coup, il aurait un coup de moins.

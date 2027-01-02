@@ -11,7 +11,6 @@ export interface PositionFacts {
   inRepertoire: boolean;
   ply: number;
   arrows: BoardArrow[];
-  suggestions: string[];
   here: OpeningNode | undefined;
   average: number;
   leak: OpeningNode | undefined;
@@ -38,7 +37,7 @@ export function usePositionFacts({ side, path, node, recent, steps, priority, le
     // Le joueur cherche son coup : aucune flèche ne doit le lui souffler.
     if (asking) return [];
     const deviation = [...steps].sort((a, b) => b.games.length - a.games.length)[0];
-    // Deux couleurs ici (le PC ajoute le bleu du moteur, `withExplored`) : le vert du répertoire, le terracotta de ce qui demande à être regardé.
+    // Deux couleurs ici (le volet ajoute l'orange du coup recommandé, `withExplored`) : le vert du répertoire, le terracotta de ce qui demande à être regardé.
     const shown = !inRepertoire
       ? []
       : relevantArrows(node.children.map((child) => ({ san: child.san!, games: child.games })), node.games, deviation?.played).map(
@@ -51,14 +50,11 @@ export function usePositionFacts({ side, path, node, recent, steps, priority, le
     const costly: BoardArrow = { san: leak.san!, kind: 'costly', share: 0.5, emphasis: true, played: afterLeak };
     return [...shown.filter((arrow) => afterLeak || arrow.san !== leak.san).slice(0, MAX_ARROWS - 1), costly];
   }, [asking, inRepertoire, node, steps, leak, settling, afterLeak, mistaken]);
-  // Un point d'atterrissage par flèche, pas par coup du répertoire : dix points sur l'échiquier, c'est dix flèches de plus.
-  const suggestions = useMemo(() => arrows.filter((arrow) => 'kind' in arrow && arrow.kind === 'repertoire').map((arrow) => arrow.san), [arrows]);
   const average = useMemo(() => playerAverage(recent), [recent]);
   return {
     inRepertoire,
     ply: path.length + 1,
     arrows,
-    suggestions,
     here,
     average,
     leak,
