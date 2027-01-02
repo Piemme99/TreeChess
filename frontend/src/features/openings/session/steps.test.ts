@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { CheckedGame } from '../checks/checkedGame';
 import type { Judgement } from '../domain/judgement';
 import type { PlayedGame } from '../domain/playedGame';
-import { checkQueue, recallOf, SETTLE_AT_ONCE, sessionSteps, settleFirst, type SessionStep } from './steps';
+import { checkQueue, recallOf, SETTLE_AT_ONCE, sessionSteps, settledBy, settleFirst, type SessionStep } from './steps';
 
 const deviation = (id: number, moves: string[], playedAt: string, kind: 'left' | 'uncovered' = 'left'): CheckedGame => ({
   id,
@@ -99,5 +99,20 @@ describe('recallOf', () => {
     const step = { played: 'Bc4', planned: ['Bb5', 'd4'] };
 
     expect(['Bb5', 'd4', 'Bc4', 'Nc3'].map((san) => recallOf(step, san))).toEqual(['right', 'right', 'again', 'other']);
+  });
+});
+
+describe('settledBy', () => {
+  const [step] = sessionSteps([deviation(1, ['e4', 'c5', 'Bb5'], '2026-04-10', 'uncovered')]);
+  const answer = { position: 'e4 c5 Bb5', san: 'Nc6', source: 'level' as const };
+  const unexpected = { position: 'e4 c5', san: 'Bb5', source: 'habit' as const };
+
+  it("a line added with the opponent's unexpected move and an answer settles it", () => {
+    expect(settledBy(step, 'b', [unexpected, answer])).toBe(true);
+  });
+
+  it('another line added from the same position leaves it to settle', () => {
+    expect(settledBy(step, 'b', [{ ...unexpected, san: 'Nc3' }])).toBe(false);
+    expect(settledBy(step, 'w', [unexpected, answer])).toBe(false);
   });
 });

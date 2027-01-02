@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { MapNode } from '../tree/repertoireMap';
 import { positionKey, type Repertoire } from '../domain/repertoire';
 import { replayLine } from '../position/replay';
-import { choiceOn, likelyReply, lineTo } from './flow';
+import { answeredOtherwise, choiceOn, likelyReply, lineTo } from './flow';
 import type { BacklogItem } from './queue';
 
 const moves = (line: string) => line.split(' ').filter(Boolean);
@@ -18,6 +18,8 @@ const repertoire = (...lines: string[]): Repertoire => {
   return { side: 'w', moves: known };
 };
 const point = (kind: BacklogItem['kind'], line: string, more: object = {}) => ({ kind, side: 'w', line: moves(line), shown: positionKey(replayLine(moves(line)).fens.at(-1)!), ...more }) as unknown as BacklogItem;
+/** L'erreur est le dernier coup de la ligne. */
+const mistake = (line: string) => point('mistake', line.split(' ').slice(0, -1).join(' '), { lost: { game: { side: 'w', moves: moves(line) }, turn: { ply: moves(line).length - 1 } } });
 const choose = (item: BacklogItem, path: string, known = repertoire('e4 e5 Nf3'), target = item.line) => choiceOn(item, target, moves(path), known, []);
 
 describe('backlog flow', () => {
@@ -35,15 +37,30 @@ describe('backlog flow', () => {
   });
 
   it('a point where nothing was played is passed, not prepared, even when its line is not in the repertoire', () => {
-    const item = point('mistake', 'e4 c5 Nf3 d6');
+    const item = mistake('e4 c5 Nf3 d6 h3');
 
     for (const path of ['e4 c5 Nf3 d6', 'e4 c5 Nf3', '']) expect(choose(item, path)).toMatchObject({ moves: [], settles: false });
   });
 
   it('playing the repertoire move again is enough to settle a mistake or a lapse', () => {
-    for (const kind of ['mistake', 'settle'] as const) {
-      expect(choose(point(kind, 'e4 e5', { step: { kind: 'left' } }), 'e4 e5 Nf3 Nc6')).toMatchObject({ moves: [], own: 'Nf3', settles: true });
+    for (const item of [mistake('e4 e5 h3'), point('settle', 'e4 e5', { step: { kind: 'left' } })]) {
+      expect(choose(item, 'e4 e5 Nf3 Nc6')).toMatchObject({ moves: [], own: { san: 'Nf3' }, settles: true });
     }
+  });
+
+  it('a mistake is settled by another move there or earlier in the game, never by playing it again', () => {
+    const item = mistake('e4 e5 Nf3 Nc6 h3');
+
+    expect(choose(item, 'e4 e5 Bc4').settles).toBe(true);
+    expect(choose(item, 'e4 e5 Nf3 Nc6 h3').settles).toBe(false);
+  });
+
+  it('once the player has chosen, the games that answered otherwise there stop asking, the ones that played it do not', () => {
+    const item = point('gap', 'e4 c5');
+    const game = (key: string, line: string) => ({ key, game: { side: 'w' as const, moves: moves(line) } });
+    const games = [game('other', 'e4 c5 Bc4 e6'), game('same', 'e4 c5 Nf3 d6'), game('elsewhere', 'e4 e5 Bc4')];
+
+    expect(answeredOtherwise(item, choose(item, 'e4 c5 Nf3'), games)).toEqual(['other']);
   });
 
   it('a weak opening is worked only when the repertoire receives something', () => {
@@ -54,7 +71,7 @@ describe('backlog flow', () => {
   });
 
   it('a weak opening shown after the player\'s own move is worked by answering any reply to it', () => {
-    expect(choose(point('weak', 'e4'), 'e4 c5 Nf3')).toMatchObject({ own: 'Nf3', settles: true });
+    expect(choose(point('weak', 'e4'), 'e4 c5 Nf3')).toMatchObject({ own: { san: 'Nf3' }, settles: true });
   });
 
   it('a move no longer played is kept by playing it; another move is added and leaves the question open', () => {

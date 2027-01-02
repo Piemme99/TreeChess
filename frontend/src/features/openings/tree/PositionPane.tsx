@@ -39,11 +39,10 @@ export interface PractiseFrom {
 export interface StepActions {
   /** Le coup joué entre au répertoire tel quel, en un clic. */
   onAdd: (step: SessionStep) => void;
-  /** Le coup joué entre au répertoire, et l'on construit la suite. */
-  onBuild: (step: SessionStep) => void;
+  /** Jouer le coup sur l'échiquier : on y joue la suite, puis on ajoute toute la ligne. */
+  onPlayOn: (step: SessionStep) => void;
   /** Le répertoire ne change pas ; ces parties ne reviennent plus. */
   onStay: (step: SessionStep) => void;
-  onPrepare: (step: SessionStep) => void;
 }
 
 export interface StoppedActions {
@@ -89,16 +88,14 @@ export interface PositionPaneProps {
   /** La ligne jouée sur l'échiquier, telle qu'elle s'ajouterait ; l'ajouter. */
   addable: PlayedLine;
   onAddLine: () => void;
-  /** Construire la réponse au trou que montre la position. */
-  onPrepareGap: () => void;
   /** Retirer du répertoire le coup du joueur qui a mené ici, et sa suite. */
   onRemove?: () => void;
   /** L'adresse d'une partie d'entraînement qui part de cette position. */
   practise?: PractiseFrom;
   /** Les coups de cette position que le joueur ne joue plus, proposés au retrait. */
   stopped?: StoppedActions;
-  /** Construire depuis une ligne de la priorité : la sienne, ou celle où elle perd ses points. */
-  onPrepareFollows?: (line: readonly string[]) => void;
+  /** Aller là où l'ouverture faible se travaille ; absent quand on y est. */
+  onGoToWeak?: () => void;
   /** Dans la tâche Gaps, le trou que montre la position. */
   gap?: GapShown;
   /** L'erreur d'ouverture d'où l'on vient. */
@@ -123,7 +120,7 @@ const SHOWN_MOVES = 4;
  * coups possibles sont à côté de l'échiquier, jamais dessous.
  */
 export function PositionPane(props: PositionPaneProps & { task: boolean; /** Le volet de droite, déplié ou en languette ; sans `onToggle`, il ne se replie pas. */ open: boolean; onToggle?: () => void }) {
-  const { side, path, trail, node, steps, priority, actions, onLead, onSkip, onNextPriority, onRemove, onPrepareFollows, onMove, onJump } = props;
+  const { side, path, trail, node, steps, priority, actions, onLead, onSkip, onNextPriority, onRemove, onGoToWeak, onMove, onJump } = props;
   const facts = usePositionFacts(props);
   const { inRepertoire, ply, prioritised, settling } = facts;
   const asking = props.recall?.asking ?? false;
@@ -142,10 +139,10 @@ export function PositionPane(props: PositionPaneProps & { task: boolean; /** Le 
     <>
       {settling && <SettleCard steps={steps} facts={facts} actions={actions} onSkip={onSkip} rank={props.priorityRank ?? node.priority} recall={props.recall} />}
       {prioritised && !settling && (
-        <PriorityCard priority={priority!} rank={props.priorityRank ?? node.priority!} total={props.priorityCount} facts={facts} waiting={steps.length} onLead={onLead} onNextPriority={onNextPriority} onDone={props.onDonePriority} onPrepareFollows={onPrepareFollows} />
+        <PriorityCard priority={priority!} rank={props.priorityRank ?? node.priority!} total={props.priorityCount} facts={facts} waiting={steps.length} onLead={onLead} onNextPriority={onNextPriority} onDone={props.onDonePriority} onGoToWeak={onGoToWeak} />
       )}
       {props.stopped && props.stopped.moves.length > 0 && !asking && <StoppedCard stopped={props.stopped} ply={node.path.length + 1} />}
-      {props.gap && <GapCard gap={props.gap} onPrepare={props.onPrepareGap} />}
+      {props.gap && <GapCard gap={props.gap} />}
     </>
   );
 
@@ -219,7 +216,7 @@ export function SettleCard({ steps, facts, actions, onSkip, rank, recall }: { st
   );
 }
 
-export function PriorityCard({ priority, rank, total, facts, waiting, onLead, onNextPriority, onDone, onPrepareFollows }: {
+export function PriorityCard({ priority, rank, total, facts, waiting, onLead, onNextPriority, onDone, onGoToWeak }: {
   priority: Priority;
   rank: number;
   total?: number;
@@ -229,7 +226,7 @@ export function PriorityCard({ priority, rank, total, facts, waiting, onLead, on
   onLead: (lead: 'settle' | 'priority') => void;
   onNextPriority?: () => void;
   onDone?: () => void;
-  onPrepareFollows?: (line: readonly string[]) => void;
+  onGoToWeak?: () => void;
 }) {
   const { average, leak } = facts;
   return (
@@ -251,10 +248,12 @@ export function PriorityCard({ priority, rank, total, facts, waiting, onLead, on
         )}
       </span>
       <PriorityVerdict priority={priority} average={average} leak={leak} />
-      {onPrepareFollows && (
-        <Action onClick={() => onPrepareFollows(leak ? [...priority.path, leak.san!] : priority.path)} tone="light">
+      {onGoToWeak ? (
+        <Action onClick={onGoToWeak} tone="light">
           Prepare after {leak ? figurineMove(leak.san!, priority.path.length + 1) : figurineMove(priority.path[priority.path.length - 1], priority.path.length)}
         </Action>
+      ) : (
+        <span className="font-semibold">Play your line</span>
       )}
       {waiting > 0 && (
         <button type="button" onClick={() => onLead('settle')} className="self-start rounded-lg py-1 text-[14px] font-semibold underline-offset-4 hover:underline focus-visible:outline-2" style={{ color: COLOURS.apricot }}>
@@ -266,7 +265,7 @@ export function PriorityCard({ priority, rank, total, facts, waiting, onLead, on
 }
 
 /** Un coup adverse fréquent au niveau du joueur, sans coup à lui après : le préparer, ou passer au suivant. */
-export function GapCard({ gap, onPrepare }: { gap: GapShown; onPrepare: () => void }) {
+export function GapCard({ gap }: { gap: GapShown }) {
   return (
     <section aria-label="Gap" className="flex flex-col gap-2.5 rounded-2xl px-4 py-3.5 text-[14px]" style={{ background: COLOURS.leaf, color: COLOURS.cream }}>
       <span className="flex items-center justify-between gap-3">
@@ -282,9 +281,7 @@ export function GapCard({ gap, onPrepare }: { gap: GapShown; onPrepare: () => vo
       <p className="text-[15px] leading-snug">
         <strong>1 in {Math.max(1, Math.round(1 / gap.reach))} games</strong> · {gap.level} · no answer
       </p>
-      <Action onClick={onPrepare} tone="light">
-        Prepare my move
-      </Action>
+      <span className="font-semibold">Play your answer</span>
     </section>
   );
 }
@@ -304,12 +301,14 @@ export function OffRepertoire({ path, node, facts, addable, onAdd, onJump }: { p
         </span>
       </p>
       {leftByPlayer && usual ? (
-        // Le joueur a quitté son propre répertoire : on propose d'abord d'y revenir, l'ajout reste possible.
+        // Le joueur a quitté son propre répertoire : il ajoute ce qu'il vient de jouer, ou revient à son coup.
         <span className="flex flex-col gap-1.5">
-          <Action onClick={() => onJump([...node.path, usual.san!])} tone="primary">
-            Back to {figurineMove(usual.san!, node.path.length + 1)}
-          </Action>
-          {addable.complete && <Action onClick={onAdd}>{add}</Action>}
+          {addable.complete && (
+            <Action onClick={onAdd} tone="primary">
+              {add}
+            </Action>
+          )}
+          <Action onClick={() => onJump([...node.path, usual.san!])}>Back to {figurineMove(usual.san!, node.path.length + 1)}</Action>
         </span>
       ) : addable.complete ? (
         <Action onClick={onAdd} tone="primary">
@@ -502,8 +501,8 @@ function Step({ step, ply, here, actions, onSkip }: { step: SessionStep; ply: nu
             </Action>
           </span>
           <span className="flex flex-wrap items-center justify-between gap-x-3">
-            <button type="button" onClick={() => actions.onBuild(step)} className="rounded-lg py-1.5 text-[13px] font-semibold underline-offset-4 hover:underline focus-visible:outline-2" style={{ color: COLOURS.leafSoft }}>
-              Add and continue →
+            <button type="button" onClick={() => actions.onPlayOn(step)} className="rounded-lg py-1.5 text-[13px] font-semibold underline-offset-4 hover:underline focus-visible:outline-2" style={{ color: COLOURS.leafSoft }}>
+              Play on →
             </button>
             {onSkip && <Skip onSkip={onSkip} />}
           </span>
@@ -511,7 +510,7 @@ function Step({ step, ply, here, actions, onSkip }: { step: SessionStep; ply: nu
       ) : (
         <div className="flex flex-col gap-1.5">
           <span className="grid grid-cols-2 gap-1.5">
-            <Action onClick={() => actions.onPrepare(step)} tone="primary">
+            <Action onClick={() => actions.onPlayOn(step)} tone="primary">
               Prepare a reply
             </Action>
             <Action onClick={() => actions.onStay(step)}>Not worth it</Action>

@@ -54,6 +54,7 @@ export function MistakeCard({ lost: { game, turn, positions }, here, onBack, gam
             Back to Home
           </Link>
         )}
+        {here && !done && !planned && <span>Play another move</span>}
         {!done && <DoneButton done={false} onChange={onDone} label={planned ? `Got it, I play ${figurineMove(planned, ply)}` : undefined} />}
         {!here && !done && (
           <button type="button" onClick={onBack} className="rounded underline underline-offset-4 focus-visible:outline-2">

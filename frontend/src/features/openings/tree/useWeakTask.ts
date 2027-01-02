@@ -59,7 +59,7 @@ export function useWeakTask({
   const afterPrepared = active && toDo > 0 ? () => goTo(1) : undefined;
   const last = priority !== undefined && following === null;
 
-  /** La faiblesse de la tâche qu'une ligne ajoutée travaille, quel que soit le bouton qui a lancé la construction. */
+  /** La faiblesse de la tâche qu'une ligne ajoutée travaille. */
   const workedBy = (side: Side, lines: readonly (readonly string[])[]) =>
     active && priority && worksOn(priority, side, lines) ? { side: priority.side, path: priority.path } : undefined;
 

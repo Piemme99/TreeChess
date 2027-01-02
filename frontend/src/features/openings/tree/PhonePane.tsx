@@ -20,7 +20,7 @@ interface PhonePaneProps extends PositionPaneProps {
 
 /** Le téléphone, comme l'analyse de Lichess : l'échiquier d'abord, la ligne dessous, puis ce qu'on peut jouer ici. */
 export function PhonePane(props: PhonePaneProps) {
-  const { side, path, trail, node, steps, priority, actions, onLead, onSkip, onNextPriority, onRemove, onPrepareFollows, onMove, onJump, onSelect } = props;
+  const { side, path, trail, node, steps, priority, actions, onLead, onSkip, onNextPriority, onRemove, onGoToWeak, onMove, onJump, onSelect } = props;
   const facts = usePositionFacts(props);
   const { inRepertoire, arrows, suggestions, prioritised, settling } = facts;
   const asking = props.recall?.asking ?? false;
@@ -38,10 +38,10 @@ export function PhonePane(props: PhonePaneProps) {
         {props.mistake && <MistakeCard {...props.mistake} />}
         {settling && <SettleCard steps={steps} facts={facts} actions={actions} onSkip={onSkip} rank={props.priorityRank ?? node.priority} recall={props.recall} />}
         {prioritised && !settling && (
-          <PriorityCard priority={priority!} rank={props.priorityRank ?? node.priority!} total={props.priorityCount} facts={facts} waiting={steps.length} onLead={onLead} onNextPriority={onNextPriority} onDone={props.onDonePriority} onPrepareFollows={onPrepareFollows} />
+          <PriorityCard priority={priority!} rank={props.priorityRank ?? node.priority!} total={props.priorityCount} facts={facts} waiting={steps.length} onLead={onLead} onNextPriority={onNextPriority} onDone={props.onDonePriority} onGoToWeak={onGoToWeak} />
         )}
         {props.stopped && props.stopped.moves.length > 0 && !asking && <StoppedCard stopped={props.stopped} ply={node.path.length + 1} />}
-        {props.gap && <GapCard gap={props.gap} onPrepare={props.onPrepareGap} />}
+        {props.gap && <GapCard gap={props.gap} />}
       </div>
       {asking || props.gap ? null : inRepertoire ? (
         <MoveTable side={side} node={node} onSelect={onSelect} />

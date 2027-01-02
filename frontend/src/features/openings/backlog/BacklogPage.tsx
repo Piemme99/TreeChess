@@ -41,7 +41,7 @@ import { Toast } from '../workshop/Toast';
 import { useToast } from '../workshop/useToast';
 import { useWide } from '../workshop/useWide';
 import { BacklogBar, BacklogEmpty } from './BacklogBar';
-import { choiceOn, lineTo } from './flow';
+import { answeredOtherwise, choiceOn, lineTo } from './flow';
 import { PointFacts } from './PointFacts';
 import type { BacklogItem } from './queue';
 import { useBacklog } from './useBacklog';
@@ -58,7 +58,7 @@ const NO_LINE: readonly string[] = [];
  */
 export function BacklogPage() {
   const replayed = useReplayedSession();
-  const { source, replay, known, repertoires, steps, add, remove, ignore, unignore, keep, unkeep, removeMove, restoreMove, forgetIgnored, forgetAdditions } = replayed;
+  const { source, replay, known, repertoires, steps, lived, ignored, add, remove, ignore, unignore, keep, unkeep, removeMove, restoreMove, forgetIgnored, forgetAdditions } = replayed;
   const { worked, work, unwork } = useWorkedLines();
   const { addressed, mark } = useAddressed();
   const { analysed, loaded } = useAnalysedGames();
@@ -91,8 +91,10 @@ export function BacklogPage() {
   };
 
   const openedAt = useRef(0);
-  // Un point rouvert par « Undo » retrouve la ligne que le joueur y avait préparée.
-  const left = useRef<{ id: string; path: readonly string[] } | null>(null);
+  // Un point rouvert par « Undo » retrouve la ligne que le joueur y avait préparée, une fois.
+  const lines = useRef(new Map<string, readonly string[]>());
+  // La ligne du point est celle de son ouverture : le répertoire peut changer pendant que le joueur la regarde.
+  const [aim, setAim] = useState<{ id: string; line: readonly string[] } | null>(null);
   const backlog = useBacklog({
     replayed,
     mistakes,
@@ -104,13 +106,16 @@ export function BacklogPage() {
     onOpen: (item) => {
       openedAt.current = Date.now();
       const line = lineTo(item, maps[item.side]);
-      if (left.current?.id === item.id) put(item.side, left.current.path);
+      setAim({ id: item.id, line });
+      const prepared = lines.current.get(item.id);
+      lines.current.delete(item.id);
+      if (prepared) put(item.side, prepared);
       else start(item.side, line);
       toTop();
     },
   });
   const point = backlog.current;
-  const target = useMemo(() => (point ? lineTo(point, maps[point.side]) : NO_LINE), [point, maps]);
+  const target = useMemo(() => (!point ? NO_LINE : aim?.id === point.id ? aim.line : lineTo(point, maps[point.side])), [point, aim, maps]);
   const habits = useMemo(() => recentGames(known, replay.day).filter((game) => game.side === side), [known, replay.day, side]);
   const choice = useMemo(() => (point && point.side === side ? choiceOn(point, target, path, repertoires[side], habits) : null), [point, target, side, path, repertoires, habits]);
 
@@ -139,6 +144,12 @@ export function BacklogPage() {
   }, [playing, planned, mine, costly, engine, pointed]);
   const suggestions = useMemo(() => arrows.flatMap((arrow) => ('kind' in arrow && (arrow.kind === 'repertoire' || arrow.kind === 'engine') ? [arrow.san] : [])), [arrows]);
 
+  // Ce que le joueur préparait sur le point qu'« Undo » lui fait quitter.
+  const unsaved = useRef<{ id: string; path: readonly string[] } | null>(null);
+  useEffect(() => {
+    unsaved.current = point && choice?.moves.length ? { id: point.id, path } : null;
+  }, [point, choice, path]);
+
   /** Quitte le point : ce qui a été fait se défait d'un coup, et le point revient avec sa ligne. */
   const leave = (item: BacklogItem, settled: boolean, text: string, undos: (() => void)[] = []) => {
     const from = path;
@@ -146,19 +157,21 @@ export function BacklogPage() {
     show({
       text,
       undo: () => {
-        left.current = { id: item.id, path: from };
+        if (unsaved.current) lines.current.set(unsaved.current.id, unsaved.current.path);
+        lines.current.set(item.id, from);
         undos.forEach((undo) => undo());
         unpass();
       },
     });
   };
-  const setAside = (item: Extract<BacklogItem, { kind: 'settle' }>) => {
-    const keys = item.step.games.map(({ key }) => key);
+  const tooSoon = () => Date.now() - openedAt.current < TOO_SOON;
+  const setAside = (games: readonly string[]) => {
+    const keys = games.filter((key) => !ignored.has(key));
     keys.forEach(ignore);
     return () => unignore(keys);
   };
   const next = () => {
-    if (!point || !choice || Date.now() - openedAt.current < TOO_SOON) return;
+    if (!point || !choice || tooSoon()) return;
     const { line, moves, own, settles } = choice;
     const undos: (() => void)[] = [];
     if (moves.length) {
@@ -177,13 +190,12 @@ export function BacklogPage() {
       mark(key, true);
       undos.push(() => mark(key, false));
     }
-    // Le coup de la partie n'est pas retenu : ces parties ne reposent plus la question.
-    if (settles && point.kind === 'settle' && point.step.kind === 'left' && own !== point.step.played) undos.push(setAside(point));
+    if (settles) undos.push(setAside(answeredOtherwise(point, choice, lived)));
     if (settles && point.kind === 'stopped') {
       const kept = keep(point.move, replay.today);
       undos.push(() => unkeep(kept));
     }
-    const text = moves.length ? `${moves.length} ${moves.length === 1 ? 'move' : 'moves'} added` : settles ? `${figurineMove(own!, target.length + 1)} kept` : 'Skipped';
+    const text = moves.length ? `${moves.length} ${moves.length === 1 ? 'move' : 'moves'} added` : settles ? `${figurineMove(own!.san, own!.ply + 1)} kept` : 'Skipped';
     leave(point, settles, text, undos);
   };
   const press = useEffectEvent((event: KeyboardEvent) => {
@@ -199,7 +211,7 @@ export function BacklogPage() {
   }, []);
 
   const prepared = choice && !playing ? choice : null;
-  const kept = prepared?.moves.length ? `+${prepared.moves.length} ${prepared.moves.length === 1 ? 'move' : 'moves'}` : prepared?.settles ? `✓ ${figurineMove(prepared.own!, target.length + 1)}` : undefined;
+  const kept = prepared?.moves.length ? `+${prepared.moves.length} ${prepared.moves.length === 1 ? 'move' : 'moves'}` : prepared?.settles ? `✓ ${figurineMove(prepared.own!.san, prepared.own!.ply + 1)}` : undefined;
   const strip = (
     <LineStrip
       path={path}
@@ -224,13 +236,13 @@ export function BacklogPage() {
       level={levelLabel(opponents)}
       gameHref={point.kind === 'mistake' ? previewHref(point.lost, pathOf('home')) : undefined}
       onRemove={() => {
-        if (point.kind !== 'stopped') return;
+        if (point.kind !== 'stopped' || tooSoon()) return;
         // Le vrai jour : les parties jouées depuis la dernière importée l'ont été avec le coup.
         const removal: Removal = { side: point.side, position: point.move.position, san: point.move.san, removedAt: replay.today };
         removeMove(removal);
         leave(point, true, `${figurineMove(point.move.san, target.length + 1)} removed`, [() => restoreMove(removal)]);
       }}
-      onIgnore={() => point.kind === 'settle' && leave(point, true, 'Left unprepared', [setAside(point)])}
+      onIgnore={() => point.kind === 'settle' && !tooSoon() && leave(point, true, 'Left unprepared', [setAside(point.step.games.map(({ key }) => key))])}
     />
   );
   const table = (

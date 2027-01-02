@@ -1,8 +1,10 @@
 import type { Candidate } from '../checks/useCandidates';
 import { playedLine, type AddedMove } from '../domain/addition';
+import { addressesMistake } from '../domain/addressed';
 import { isPlayerMove } from '../domain/openingTree';
 import type { PlayedGame } from '../domain/playedGame';
 import type { Repertoire } from '../domain/repertoire';
+import { replayLine } from '../position/replay';
 import { findByPosition, startsWith, type MapNode } from '../tree/repertoireMap';
 import type { BacklogItem } from './queue';
 
@@ -28,8 +30,8 @@ export interface Choice {
   line: readonly string[];
   /** Ses coups que le répertoire n'a pas encore. */
   moves: AddedMove[];
-  /** Le coup du joueur sur la position du point. */
-  own?: string;
+  /** Le coup du joueur sur la position du point, et son rang dans la ligne. */
+  own?: { san: string; ply: number };
   /** Le point est tranché ; sinon « Next » le remet derrière les autres. */
   settles: boolean;
 }
@@ -46,6 +48,29 @@ export function choiceOn(item: BacklogItem, target: readonly string[], path: rea
   if (startsWith(target, line)) return NOTHING;
   const played = playedLine(repertoire, line, games);
   const moves = played.complete ? played.moves : [];
-  const own = startsWith(line, target) ? line[isPlayerMove(side, target.length + 1) ? target.length : target.length + 1] : undefined;
-  return { line, moves, own, settles: own !== undefined && (item.kind === 'weak' ? moves.length > 0 : item.kind !== 'stopped' || own === item.move.san) };
+  const at = isPlayerMove(side, target.length + 1) ? target.length : target.length + 1;
+  const own = startsWith(line, target) ? line[at] : undefined;
+  return { line, moves, own: own === undefined ? undefined : { san: own, ply: at }, settles: settles(item, own, moves) };
+}
+
+function settles(item: BacklogItem, own: string | undefined, moves: readonly AddedMove[]): boolean {
+  if (item.kind === 'mistake') {
+    const { game, turn } = item.lost;
+    // Rejouer l'erreur ne la corrige pas ; préparer un autre coup plus tôt dans la partie, si.
+    const played = game.moves.slice(0, turn.ply + 1);
+    return (own !== undefined && own !== game.moves[turn.ply]) || addressesMistake(played, replayLine(played).fens, game.side, moves);
+  }
+  if (own === undefined) return false;
+  if (item.kind === 'weak') return moves.length > 0;
+  return item.kind !== 'stopped' || own === item.move.san;
+}
+
+/** Les parties déjà jouées qui ont répondu autrement là où le joueur vient de choisir : elles ne reposent pas la question. */
+export function answeredOtherwise<G extends { key: string; game: Pick<PlayedGame, 'side' | 'moves'> }>(item: BacklogItem, { line, own }: Choice, lived: readonly G[]): string[] {
+  if (!own) return [];
+  const before = line.slice(0, own.ply);
+  const through = lived.filter(({ game }) => game.side === item.side && game.moves.length > own.ply && startsWith(game.moves, before) && game.moves[own.ply] !== own.san);
+  // Celles du point ont pu arriver par un autre ordre de coups : leur coup se lit là où chacune a quitté le répertoire.
+  const raised = item.kind === 'settle' ? item.step.games.filter(({ game, check }) => game.moves[item.step.kind === 'left' ? check.ply : check.ply + 1] !== own.san) : [];
+  return [...new Set([...through, ...raised].map(({ key }) => key))];
 }
