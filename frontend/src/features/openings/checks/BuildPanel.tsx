@@ -301,7 +301,7 @@ export function CandidateTable({ builder, candidates, onPoint, compact, planned,
   const ordered = habit ? [...all.filter((row) => row.san === habit), ...all.filter((row) => row.san !== habit)] : all;
   const worst = scored.length > 1 ? scored.reduce((low, row) => (row.mineScore! < low.mineScore! ? row : low)).san : undefined;
   // Une fois tout arrivé seulement : un surlignage qui saute d'un coup à l'autre ne recommande rien.
-  const settled = explorer !== 'asking' && (engineFailed || (candidates.here !== undefined && all.every((row) => row.cp !== undefined)));
+  const settled = explorer !== 'asking' && candidates.here !== undefined && all.every((row) => row.cp !== undefined);
   const recommended = builder.playerToMove && settled ? recommendedMove(rows, builder.origin.side, planned, avoid) : undefined;
   return (
     <div className="flex flex-col gap-1.5">
@@ -392,11 +392,11 @@ function whyWords(why: Recommendation['why'], row: Candidate, pool: string): str
     case 'repertoire':
       return 'In your repertoire';
     case 'habit':
-      return `Your usual move · ${formatPercent(row.mineScore!)}`;
+      return `You play it · ${formatPercent(row.mineScore!)}`;
     case 'strong':
-      return `Most played at ${pool} · ${formatPercent(row.share!)}`;
+      return `As good, popular at ${pool} · ${formatPercent(row.share!)}`;
     case 'engine':
-      return 'Best for the engine';
+      return 'Good for the engine';
   }
 }
 

@@ -1,4 +1,4 @@
-import { useEffect, useId, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { COLOURS, FONT_FAMILY } from './theme';
 
@@ -7,10 +7,11 @@ export function Info({ label, text }: { label: string; text: string }) {
   const id = useId();
   const [at, setAt] = useState<{ left: number; top: number } | null>(null);
   const open = at !== null;
+  const wasOpen = useRef(false);
   const close = () => setAt(null);
   const show = (button: HTMLElement) => {
-    const { left, width, top } = button.getBoundingClientRect();
-    setAt({ left: left + width / 2, top });
+    const { left, bottom } = button.getBoundingClientRect();
+    setAt({ left, top: bottom });
   };
   useEffect(() => {
     if (!open) return;
@@ -36,12 +37,17 @@ export function Info({ label, text }: { label: string; text: string }) {
         onMouseLeave={close}
         onFocus={(event) => show(event.currentTarget)}
         onBlur={close}
+        onPointerDown={() => {
+          wasOpen.current = open;
+        }}
         onClick={(event) => {
           // La ligne du tableau joue son coup au clic.
           event.stopPropagation();
-          show(event.currentTarget);
+          // Un second toucher la referme ; `detail` vaut 0 au clavier.
+          if (event.detail !== 0 && wasOpen.current) close();
+          else show(event.currentTarget);
         }}
-        className="relative inline-grid size-[18px] shrink-0 cursor-help place-items-center rounded-full border-[1.5px] text-[11px] font-extrabold leading-none before:absolute before:-inset-2.5 before:content-[''] focus-visible:outline-2"
+        className="relative inline-grid size-[18px] shrink-0 cursor-help place-items-center rounded-full border-[1.5px] text-[11px] font-extrabold leading-none before:absolute before:-inset-1 before:content-[''] focus-visible:outline-2"
         style={{ borderColor: COLOURS.leaf, color: COLOURS.leaf }}
       >
         i
@@ -52,8 +58,8 @@ export function Info({ label, text }: { label: string; text: string }) {
           <span
             id={id}
             role="tooltip"
-            className="pointer-events-none fixed z-50 -translate-y-full whitespace-nowrap rounded-lg px-2.5 py-1.5 text-[13px] font-semibold"
-            style={{ left: Math.max(8, at.left - 20), top: at.top - 6, background: COLOURS.leaf, color: COLOURS.cream, fontFamily: FONT_FAMILY }}
+            className="pointer-events-none fixed z-50 whitespace-nowrap rounded-lg px-2.5 py-1.5 text-[13px] font-semibold"
+            style={{ left: Math.max(8, Math.min(at.left - 10, window.innerWidth - 270)), top: at.top + 6, background: COLOURS.leaf, color: COLOURS.cream, fontFamily: FONT_FAMILY }}
           >
             {text}
           </span>,

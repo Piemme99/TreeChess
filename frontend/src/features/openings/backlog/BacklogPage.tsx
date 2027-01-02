@@ -124,7 +124,7 @@ export function BacklogPage() {
     play(san);
     toTop();
   };
-  const { position, candidates } = useExploration({ side, path, games: habits, play: playHere, enabled: point !== undefined && !playing });
+  const { position, candidates } = useExploration({ side, path, games: habits, repertoire: repertoires[side], play: playHere, enabled: point !== undefined && !playing });
   useReply(awaiting, position.fen, candidates, playHere);
   useTreeKeyboard(hand, point !== undefined);
 

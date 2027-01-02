@@ -3,6 +3,7 @@ import { useMemo } from 'react';
 import { uciToSan, type Evaluation } from '../domain/diagnosis';
 import { judgeMove, type Judgement } from '../domain/judgement';
 import type { Side } from '../domain/playedGame';
+import { repertoireMovesAt, type Repertoire } from '../domain/repertoire';
 import { useEvaluations } from '../services/engine';
 import type { Explored } from './useBuilder';
 import { useExplorerAt } from './useExplorerAt';
@@ -54,7 +55,7 @@ const afterMove = (fen: string, san: string) => {
 };
 
 /** Les coups entre lesquels choisir depuis la position courante, avec tout ce qui aide à choisir. */
-export function useCandidates(builder: Explored, { enabled = true, exploring = false }: { enabled?: boolean; exploring?: boolean } = {}): Candidates {
+export function useCandidates(builder: Explored, repertoire: Repertoire, { enabled = true, exploring = false }: { enabled?: boolean; exploring?: boolean } = {}): Candidates {
   const { fen, playerToMove, mine } = builder;
   const side = builder.origin.side;
   // Ses propres coups se choisissent sur ce que jouent les forts joueurs ; les réponses adverses à préparer
@@ -76,6 +77,8 @@ export function useCandidates(builder: Explored, { enabled = true, exploring = f
       ? known.slice(0, MAX_CANDIDATES)
       : known.filter((move) => (move.white + move.draws + move.black) / total >= MIN_REPLY_SHARE).slice(0, MAX_REPLIES);
     const sans = [...listed.map((move) => move.san)];
+    // Son répertoire, même rare et jamais joué : c'est le premier coup à recommander.
+    if (playerToMove) for (const { san } of repertoireMovesAt(repertoire, fen)) if (!sans.includes(san)) sans.push(san);
     // Ses propres coups les plus joués seulement : une ligne par coup rencontré une fois noierait le choix.
     const habits = [...mine.entries()].sort((a, b) => b[1] - a[1]).slice(0, MAX_OWN).map(([san]) => san);
     for (const san of habits) if (!sans.includes(san)) sans.push(san);
@@ -97,7 +100,7 @@ export function useCandidates(builder: Explored, { enabled = true, exploring = f
         fen: afterMove(fen, san),
       };
     });
-  }, [stats, playerToMove, exploring, mine, engineSan, side, fen, builder.origin.reply, builder.path.length, builder.start.length, builder.minePoints]);
+  }, [stats, repertoire, playerToMove, exploring, mine, engineSan, side, fen, builder.origin.reply, builder.path.length, builder.start.length, builder.minePoints]);
 
   const fens = useMemo(() => base.map((row) => row.fen), [base]);
   const evaluations = useEvaluations(fens, ENGINE_DEPTH, enabled);
