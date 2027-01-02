@@ -56,8 +56,8 @@ export const worksOn = (weak: { side: Side; path: readonly string[] }, side: Sid
   weak.side === side && lines.some((line) => line.length > weak.path.length && weak.path.every((san, index) => line[index] === san));
 
 /**
- * En se promenant, une ligne ajoutée ne travaille une ouverture faible que si elle quitte le répertoire à sa position, ou
- * après la réponse qui lui coûte le plus : un coup ajouté bien plus loin ne la règle pas.
+ * En se promenant, une ligne ajoutée travaille une ouverture faible si elle quitte le répertoire à sa position et passe par
+ * la réponse qui lui coûte le plus : répondre à un autre coup, ou ajouter bien plus loin, ne la règle pas.
  */
-export const weakLeftAt = (priorities: readonly Priority[], side: Side, leftAt: readonly string[]) =>
-  priorities.find((weak) => weak.side === side && [weak.path, shownLine(weak)].some((line) => line.join(' ') === leftAt.join(' ')));
+export const weakWorkedBy = (priorities: readonly Priority[], side: Side, leftAt: readonly string[], line: readonly string[]) =>
+  priorities.find((weak) => [weak.path.length, shownLine(weak).length].includes(leftAt.length) && worksOn({ side: weak.side, path: shownLine(weak) }, side, [line]));

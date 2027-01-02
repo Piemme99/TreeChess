@@ -52,7 +52,7 @@ import { WeakWayBack } from './WeakWayBack';
 import { useAnalysedGames } from '../analysis/useAnalysedGames';
 import { lostGames, type LostGame } from '../domain/lostGames';
 import { addressesMistake } from '../domain/addressed';
-import { weakLeftAt, worksOn } from '../domain/worked';
+import { weakWorkedBy, worksOn } from '../domain/worked';
 import { BacklogBar, BacklogEmpty } from '../backlog/BacklogBar';
 import { useBacklog } from '../backlog/useBacklog';
 import { previewHref } from '../points/links';
@@ -230,7 +230,7 @@ export function TreePage({ backlog: inBacklog = false }: { backlog?: boolean }) 
     if (line) walk.reveal(to, line);
   };
   const addPlayed = () => {
-    const weakHere = browsing ? weakLeftAt(priorities, side, node.path) : undefined;
+    const weakHere = browsing ? weakWorkedBy(priorities, side, node.path, path) : undefined;
     accept(side, played.moves, [path], { worked: weakHere && { side, path: weakHere.path } });
   };
   // En se promenant, rien ne s'ouvre à la place du volet : on va à la position, on y joue, on ajoute.

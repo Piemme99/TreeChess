@@ -216,7 +216,7 @@ builder is gone from browsing: off the repertoire, the card above the moves has 
 in the toast. It adds the line up to the board's position, never an opponent's move alone ("Play your answer"). "Extend
 from here" and the phone's "+ Add a move" went with it; "Prepare a reply", "Add and continue" and "Prepare after…" go to
 the position, where one plays and adds. An addition works a weak opening only when it leaves the repertoire there
-(`weakLeftAt`). Check, Weak opening, Gaps and Backlog keep the builder behind their own buttons; a line played on their
+and answers its worst reply (`weakWorkedBy`). Check, Weak opening, Gaps and Backlog keep the builder behind their own buttons; a line played on their
 board is added in one click too.
 
 ## Path by use (PMG, 2026-11-16)
