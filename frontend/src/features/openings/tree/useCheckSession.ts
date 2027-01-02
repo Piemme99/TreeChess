@@ -1,5 +1,4 @@
 import { useEffect, useEffectEvent, useMemo, useRef, useState } from 'react';
-import { originOf } from '../checks/useBuilder';
 import { habitAddition, type Addition } from '../domain/addition';
 import { figurineMove } from '../domain/notation';
 import type { Side } from '../domain/playedGame';
@@ -7,7 +6,6 @@ import { checkQueue, recallOf, type RecallVerdict, type SessionStep } from '../s
 import type { ToastMessage } from '../workshop/useToast';
 import type { StepActions } from './PositionPane';
 import { findByPosition, type MapNode } from './repertoireMap';
-import type { Building } from './useBuilding';
 import type { TreeWalk } from './useTreeWalk';
 
 /** En séance, avant de montrer le répertoire : le joueur cherche d'abord le coup qu'il avait préparé. */
@@ -47,7 +45,6 @@ export function useCheckSession({
   ignore,
   unignore,
   pin,
-  build,
   toTop,
 }: {
   active: boolean;
@@ -65,7 +62,6 @@ export function useCheckSession({
   ignore: (key: string) => void;
   unignore: (keys: readonly string[]) => void;
   pin: (lines: readonly string[]) => void;
-  build: (next: Building | null) => void;
   toTop: () => void;
 }) {
   const [session, setSession] = useState<Session | null>(null);
@@ -107,7 +103,6 @@ export function useCheckSession({
   const started = useRef(false);
   const start = useEffectEvent(() => {
     setSession({ queue: checkQueue(steps, walk.side).map((step) => step.key), done: new Map() });
-    build(null);
     toTop();
   });
   useEffect(() => {
@@ -120,7 +115,6 @@ export function useCheckSession({
   const settle = (step: SessionStep, addition: Addition | null, text: string, onUndo?: () => void) => {
     if (addition) add(addition);
     mark(step.key, 'settled');
-    build(null);
     toTop();
     const undo = () => {
       if (addition) remove(addition);
@@ -141,8 +135,11 @@ export function useCheckSession({
       pin([[...step.path, step.played].join(' ')]);
       settle(step, addition, `${played} added`);
     },
-    onBuild: (step) => build({ origin: originOf(step.games[0], true), stepKey: step.key }),
-    onPrepare: (step) => build({ origin: originOf(step.games[0], false), stepKey: step.key }),
+    // On joue la suite sur l'échiquier ; « Add » ajoute toute la ligne et règle l'étape (`settledBy`).
+    onPlayOn: (step) => {
+      walk.play(step.played);
+      toTop();
+    },
     onStay: (step) => {
       const keys = step.games.map((checked) => checked.key);
       keys.forEach(ignore);

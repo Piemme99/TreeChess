@@ -45,25 +45,18 @@ interface BuildSessionProps {
   /** Les coups acceptés, et les lignes du brouillon jusqu'à leur dernier coup. */
   onAccept: (moves: AddedMove[], lines: (readonly string[])[]) => void;
   onCancel: () => void;
-  children?: ReactNode;
   /** Dans le volet du Repertoire : l'échiquier à côté du panneau (../tree/split.ts), au-dessus au téléphone. */
   stacked?: boolean;
   /** Dans une page qui a déjà son <main> et ses marges. */
   nested?: boolean;
-  /** Les lignes du brouillon à chaque coup joué, pour les montrer ailleurs (la carte). */
-  onLines?: (lines: (readonly string[])[]) => void;
-  /** La position sur l'échiquier, pour la nommer ailleurs. */
-  onPath?: (path: readonly string[]) => void;
 }
 
 // Trois flèches au plus, comme partout : au-delà, l'échiquier ne se lit plus.
 const MAX_ARROWS = 3;
 
 /** Le joueur construit son ajout en jouant : l'échiquier devient jouable, le panneau le guide. */
-export function BuildSession({ origin, games, repertoire, onAccept, onCancel, children, stacked = false, nested = false, onLines, onPath }: BuildSessionProps) {
+export function BuildSession({ origin, games, repertoire, onAccept, onCancel, stacked = false, nested = false }: BuildSessionProps) {
   const builder = useBuilder(origin, games);
-  useEffect(() => onLines?.(draftLines(builder.draft)), [builder.draft, onLines]);
-  useEffect(() => onPath?.(builder.path), [builder.path, onPath]);
   const candidates = useCandidates(builder);
   const blind = useEngineBlind();
   useArrowKeys(builder.navigate);
@@ -128,7 +121,6 @@ export function BuildSession({ origin, games, repertoire, onAccept, onCancel, ch
           onAccept={() => onAccept(draftMoves(fresh), draftLines(builder.draft))}
           onCancel={onCancel}
         />
-        {children}
       </div>
     </Wrapper>
   );

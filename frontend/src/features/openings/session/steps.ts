@@ -1,4 +1,5 @@
 import type { CheckedGame } from '../checks/checkedGame';
+import type { AddedMove } from '../domain/addition';
 import type { Judgement } from '../domain/judgement';
 import type { PlayedGame, Side } from '../domain/playedGame';
 import type { Deviation } from '../checks/useBuilder';
@@ -47,6 +48,10 @@ export function sessionSteps(toDecide: readonly CheckedGame[]): SessionStep[] {
     (a, b) => b.games.length - a.games.length || b.games[0].game.playedAt.localeCompare(a.games[0].game.playedAt),
   );
 }
+
+/** Une ligne ajoutée règle l'étape quand le coup qui a quitté le répertoire y entre ; une réponse ailleurs la laisse à trancher. */
+export const settledBy = (step: Pick<SessionStep, 'side' | 'played' | 'games'>, side: Side, moves: readonly AddedMove[]) =>
+  step.side === side && moves.some((move) => move.san === step.played && move.position === step.games[0].check.position);
 
 /** Ce que vaut le coup que le joueur retrouve sur une position qu'il a quittée : n'importe quel coup du répertoire est juste. */
 export type RecallVerdict = 'right' | 'again' | 'other';

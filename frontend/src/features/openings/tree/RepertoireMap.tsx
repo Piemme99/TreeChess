@@ -32,8 +32,6 @@ interface RepertoireMapProps {
   onSelect: (key: string) => void;
   /** Clé d'un nœud à rendre visible, centré ou non ; change à chaque demande. */
   focus: { key: string; stamp: number; centre: boolean } | null;
-  /** Pendant une construction, la carte reste sous les yeux mais ne change plus de position. */
-  locked?: boolean;
   /** Les lignes de la construction en cours, dessinées en fantômes. */
   preview?: readonly (readonly string[])[];
   /** Les lignes ajoutées depuis l'ouverture de la page : la preuve du travail fait reste dépliée. */
@@ -48,7 +46,7 @@ interface Hover {
   y: number;
 }
 
-export function RepertoireMap({ root: drawn, side, selected, onSelect, focus, locked = false, preview = NO_PREVIEW, pinned = NO_PINS, concealed }: RepertoireMapProps) {
+export function RepertoireMap({ root: drawn, side, selected, onSelect, focus, preview = NO_PREVIEW, pinned = NO_PINS, concealed }: RepertoireMapProps) {
   const container = useRef<HTMLDivElement>(null);
   const size = useElementSize(container);
   // Une carte repliée ne mesure rien : elle garde la taille qu'elle avait.
@@ -245,7 +243,7 @@ export function RepertoireMap({ root: drawn, side, selected, onSelect, focus, lo
 
   const select = (placed: PlacedNode) => {
     leave();
-    if (dragged.current || locked) return;
+    if (dragged.current) return;
     onSelect(placed.node.owner ?? placed.node.key);
   };
 
@@ -254,7 +252,7 @@ export function RepertoireMap({ root: drawn, side, selected, onSelect, focus, lo
     <div
       ref={container}
       className="relative min-h-0 w-full flex-1 touch-none overflow-hidden rounded-3xl"
-      style={{ background: COLOURS.paper, cursor: 'grab', opacity: locked ? 0.85 : 1, transition: 'opacity 200ms' }}
+      style={{ background: COLOURS.paper, cursor: 'grab' }}
     >
       <svg
         role="tree"

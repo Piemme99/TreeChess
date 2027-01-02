@@ -1,23 +1,22 @@
 import { MotionConfig } from 'framer-motion';
 import { useCallback, useMemo, useState } from 'react';
 import { useLocation, useNavigate, useSearchParams, type SetURLSearchParams } from 'react-router';
-import { BuildSession } from '../checks/BuildSession';
 import { DecisiveErrorStep } from '../checks/DecisiveErrorStep';
 import { CAUSES } from '../checks/errorSteps';
 import { useErrorSession } from '../checks/useErrorSession';
-import { originAt } from '../checks/useBuilder';
-import { playedLine, type AddedMove, type Addition } from '../domain/addition';
+import { playedLine, type Addition } from '../domain/addition';
 import { levelLabel } from '../domain/level';
 import { lichessAt } from '../domain/lichessLink';
-import { figurineLine, figurineMove } from '../domain/notation';
-import { isPlayerMove } from '../domain/openingTree';
+import { figurineLine } from '../domain/notation';
 import type { Side } from '../domain/playedGame';
+import { recentGames } from '../domain/period';
 import { canPractiseFrom } from '../domain/practice';
 import { shownLine } from '../domain/priorities';
 import { positionKey, repertoireMovesAt } from '../domain/repertoire';
 import { useGaps } from '../gaps/useGaps';
 import { lineThrough, replayLine } from '../position/replay';
 import { useWorkedLines } from '../replay/useWorkedLines';
+import { settledBy } from '../session/steps';
 import { useReplayedSession } from '../session/useReplayedSession';
 import { useExplorerLevel } from '../source/useExplorerLevel';
 import { BottomBar } from '../workshop/BottomBar';
@@ -31,15 +30,14 @@ import { Toast } from '../workshop/Toast';
 import { useToast } from '../workshop/useToast';
 import { useWide } from '../workshop/useWide';
 import { PhonePane } from './PhonePane';
-import { PositionPane, type StepActions } from './PositionPane';
+import { PositionPane } from './PositionPane';
 import { RepertoireMap } from './RepertoireMap';
-import { findByPosition, nodeAlong } from './repertoireMap';
+import { findByPosition } from './repertoireMap';
 import { storedPanels, storePanels, type Panels } from './panels';
 import { TreePanel } from './SidePanel';
 import { paneSizes } from './split';
 import { SideTabs } from './SideTabs';
 import { CheckSummary, GapsLooking, GapSummary, PreparedSummary } from './TaskSummaries';
-import { useBuilding, type Building } from './useBuilding';
 import { useCheckSession } from './useCheckSession';
 import { useDayAnnouncements } from './useDayAnnouncements';
 import { useGapTask } from './useGapTask';
@@ -84,9 +82,8 @@ export function TreePage({ backlog: inBacklog = false }: { backlog?: boolean }) 
   const task = inBacklog ? null : ((['check', 'weak', 'gap'] as const).find((name) => params.get('task') === name) ?? null);
   const wide = useWide();
   // Au téléphone, tout ce qui change la position remonte en haut : l'échiquier entier et la carte tiennent dans l'écran.
-  const scrollUp = () => window.scrollTo({ top: 0, behavior: 'smooth' });
   const toTop = () => {
-    if (!wide) scrollUp();
+    if (!wide) window.scrollTo({ top: 0, behavior: 'smooth' });
   };
   const [panels, setPanels] = useState(storedPanels);
   const arrange = (change: Partial<Panels>) => {
@@ -101,7 +98,9 @@ export function TreePage({ backlog: inBacklog = false }: { backlog?: boolean }) 
   const { maps, recent, priorities, toDo } = useRepertoireMaps(known, replay.day, repertoires, steps, source.start, worked);
   const walk = useTreeWalk(maps, asked);
   const { side, root, path, node } = walk;
-  const { building, buildPath, build, follow, showLines, habits, shownPreview } = useBuilding({ walk, known, day: replay.day, toTop, scrollUp });
+  const habits = useMemo(() => recentGames(known, replay.day).filter((game) => game.side === side), [known, replay.day, side]);
+  // Une ligne jouée hors du répertoire se voit aussi sur la carte, en fantôme, là où elle quitte le répertoire.
+  const preview = useMemo(() => (path.length > node.path.length ? [path] : []), [path, node.path.length]);
   const browsing = !task && !inBacklog;
   const played = useMemo(() => playedLine(repertoires[side], path, habits), [repertoires, side, path, habits]);
   const scan = useGaps(repertoires, task === 'gap' || inBacklog);
@@ -123,7 +122,7 @@ export function TreePage({ backlog: inBacklog = false }: { backlog?: boolean }) 
 
   // Un coup sain, rejoué souvent, est une habitude à ajouter, pas un oubli à retrouver.
   const sought = pointSteps.find(({ verdict }) => verdict?.judgement !== null);
-  const check = useCheckSession({ ...replayed, steps: inBacklog ? pointSteps : steps, asked: sought, active: task === 'check', maps, walk, day: replay.day, show, pin, build, toTop });
+  const check = useCheckSession({ ...replayed, steps: inBacklog ? pointSteps : steps, asked: sought, active: task === 'check', maps, walk, day: replay.day, show, pin, toTop });
   const { session, current } = check;
   // Les nouvelles parties, celles du dernier jour joué comme sur Home : leurs erreurs décisives suivent les ouvertures.
   const dayKeys = useMemo(() => (replay.index ? replayed.lived.filter(({ game }) => game.playedAt === replay.day).map(({ key }) => key) : []), [replayed.lived, replay.index, replay.day]);
@@ -136,7 +135,7 @@ export function TreePage({ backlog: inBacklog = false }: { backlog?: boolean }) 
   // Le coup à retrouver ne vaut que sur la position de l'étape : ailleurs, on parcourt l'arbre comme d'habitude.
   const recall = (current && stepsHere.includes(current)) || (inBacklog && stepsHere.length) ? check.recall : undefined;
   const asking = recall?.asking ?? false;
-  useTreeKeyboard(walk, !building && !asking);
+  useTreeKeyboard(walk, !asking);
   const nextDay = useDayAnnouncements({ ...replayed, toast, show, close, pin });
   const reset =
     replay.reset &&
@@ -144,7 +143,7 @@ export function TreePage({ backlog: inBacklog = false }: { backlog?: boolean }) 
       replay.reset!();
       forgetIgnored();
       forgetAdditions();
-      build(null);
+      toTop();
     });
   const { stoppedActions, onRemove } = useRemovals({ ...replayed, walk, maps, today: replay.today, show, toTop });
 
@@ -180,38 +179,38 @@ export function TreePage({ backlog: inBacklog = false }: { backlog?: boolean }) 
           // Le Backlog passe aussitôt au point suivant : l'annulation reste à portée.
           if (inBacklog) show({ text: 'Done', undo: () => mark(lost.game.key, !done) });
         },
-        onPrepare: inBacklog ? () => build({ origin: originAt(side, node.path, path) }) : undefined,
         next: toWork.length ? { left: toWork.length, onClick: () => openMistake(toWork[0]) } : undefined,
       }
     : undefined;
 
-  /** Ajoute des coups au répertoire : ceux d'une construction (`from`), ou la ligne jouée sur l'échiquier. */
-  const accept = (to: Side, moves: AddedMove[], lines: (readonly string[])[], from?: Pick<Building, 'stepKey' | 'worked'>) => {
-    const addition: Addition = { side: to, addedAt: replay.day, moves };
-    const workedPoint = point?.kind === 'weak' && worksOn(point.priority, to, lines) ? { side: point.side, path: point.priority.path } : undefined;
-    const target = from?.worked ?? workedPoint ?? weak.workedBy(to, lines);
+  /** Ajoute la ligne jouée sur l'échiquier, et règle ce qu'elle règle : l'étape, l'ouverture faible, le trou, l'erreur. */
+  const addPlayed = () => {
+    const { moves } = played;
+    const lines = [path];
+    const addition: Addition = { side, addedAt: replay.day, moves };
+    const weakHere = browsing ? weakWorkedBy(priorities, side, node.path, path) : point?.kind === 'weak' && worksOn(point.priority, side, lines) ? point.priority : undefined;
+    const target = weakHere ? { side, path: weakHere.path } : weak.workedBy(side, lines);
     const worked = target && { ...target, since: replay.day };
     if (worked) work(worked);
-    if (worked && task === 'weak') weak.setPrepared({ moves: moves.length, line: lines[0] ?? [] });
-    const filled = task === 'gap' && gapTask.fills(to, lines);
-    if (filled) gapTask.prepare(moves.length, lines[0] ?? []);
-    pin(lines.map((line) => line.join(' ')));
+    if (worked && task === 'weak') weak.setPrepared({ moves: moves.length, line: path });
+    const filled = task === 'gap' && gapTask.fills(side, lines);
+    if (filled) gapTask.prepare(moves.length, path);
+    pin([path.join(' ')]);
     // Un autre coup préparé à l'erreur ou avant : elle est traitée, sa carte le dit et son point sur Home se coche.
     const settled =
-      lost && mistake && !mistake.done && to === lost.game.side && addressesMistake(lost.game.moves.slice(0, lost.turn.ply + 1), replayLine(lost.game.moves.slice(0, lost.turn.ply)).fens, lost.game.side, moves);
+      lost && mistake && !mistake.done && addressesMistake(lost.game.moves.slice(0, lost.turn.ply + 1), replayLine(lost.game.moves.slice(0, lost.turn.ply)).fens, lost.game.side, moves);
     if (lost && settled) mark(lost.game.key, true);
     const text = `${moves.length} ${moves.length === 1 ? 'move' : 'moves'} added`;
-    const step = from?.stepKey ? check.live.get(from.stepKey) : undefined;
-    if (step) {
+    const step = current ?? pointSteps[0];
+    if (step && settledBy(step, side, moves)) {
       check.settle(step, addition, text, lost && settled ? () => mark(lost.game.key, false) : undefined);
       return;
     }
     add(addition);
-    build(null);
+    toTop();
     // Une ligne qui retombe sur une position déjà dessinée y est rangée : on le dit, et la sélection y va.
-    const line0 = lines[0];
-    const landing = line0 && findByPosition(maps[to], positionKey(replayLine(line0).fens[line0.length]));
-    const transposed = landing && landing.key !== line0.join(' ') ? landing : undefined;
+    const landing = findByPosition(maps[side], positionKey(replayLine(path).fens[path.length]));
+    const transposed = landing && landing.key !== path.join(' ') ? landing : undefined;
     // Dans la tâche, le bilan remplace la carte : annuler y revient.
     const inTask = (worked !== undefined && task === 'weak') || filled;
     show({
@@ -226,41 +225,9 @@ export function TreePage({ backlog: inBacklog = false }: { backlog?: boolean }) 
       },
     });
     // La ligne ajoutée se voit tout de suite, même trop fine pour l'arrivée.
-    const line = transposed ? transposed.path : lines[0];
-    if (line) walk.reveal(to, line);
+    walk.reveal(side, transposed ? transposed.path : path);
   };
-  const addPlayed = () => {
-    const weakHere = browsing ? weakWorkedBy(priorities, side, node.path, path) : undefined;
-    accept(side, played.moves, [path], { worked: weakHere && { side, path: weakHere.path } });
-  };
-  // En se promenant, rien ne s'ouvre à la place du volet : on va à la position, on y joue, on ajoute.
-  const stepActions: StepActions = browsing
-    ? {
-        ...check.actions,
-        onPrepare: (step) => {
-          walk.play(step.played);
-          toTop();
-        },
-        onBuild: (step) => {
-          check.actions.onAdd(step);
-          walk.play(step.played);
-        },
-      }
-    : check.actions;
 
-  const pane$ = building ? (
-    <BuildSession
-      key={`${building.origin.start.join(' ')} ${building.stepKey ?? ''} ${building.origin.keep}`}
-      origin={building.origin}
-      games={habits}
-      repertoire={repertoires[building.origin.side]}
-      onAccept={(moves, lines) => accept(building.origin.side, moves, lines, building)}
-      onCancel={() => build(null)}
-      onLines={showLines}
-      onPath={follow}
-      stacked
-    />
-  ) : null;
   const here = new URLSearchParams({ side, line: path.join(' ') });
   // Au retour de l'entraînement, l'erreur d'où l'on vient est encore là.
   const back = new URLSearchParams(here);
@@ -275,7 +242,7 @@ export function TreePage({ backlog: inBacklog = false }: { backlog?: boolean }) 
     // En séance, une décision par écran : l'autre coup joué ici vient à l'écran suivant, sur le même échiquier.
     steps: current && stepsHere.includes(current) ? [current] : stepsHere,
     priority,
-    actions: stepActions,
+    actions: check.actions,
     games: habits,
     repertoire: repertoires[side],
     recall,
@@ -293,23 +260,15 @@ export function TreePage({ backlog: inBacklog = false }: { backlog?: boolean }) 
     onDonePriority: weak.onLine && weak.last ? () => void navigate(wayBack.to) : undefined,
     addable: played,
     onAddLine: addPlayed,
-    onPrepareGap: () => build({ origin: originAt(side, node.path, path) }),
     stopped: !inBacklog ? stoppedActions : shownPoint?.kind === 'stopped' ? { ...stoppedActions, moves: [shownPoint.move], onNext: undefined } : undefined,
     onRemove,
     // Une tâche a son but : on n'en sort pas par l'entraînement.
     practise: task || inBacklog || !canPractiseFrom(side, path.length) ? undefined : { href: `${pathOf('practice')}?${here}`, back: `${pathOf('tree')}?${back}` },
     gap: shownPoint?.kind === 'gap' ? { reach: shownPoint.gap.reach, level: levelLabel(opponents) } : gapTask.onLine ? { rank: gapTask.rank, reach: gapTask.gap!.reach, level: levelLabel(opponents), onNext: gapTask.next } : undefined,
-    onPrepareFollows: priority && !(browsing && shownLine(priority).join(' ') === path.join(' '))
-      ? (line: readonly string[]) => {
-          if (browsing) {
-            walk.walk(line);
-            toTop();
-            return;
-          }
-          const reached = nodeAlong(root, line);
-          const after = figurineMove(line[line.length - 1], line.length);
-          const heading = isPlayerMove(side, line.length + 1) ? `Your moves after ${after}` : `Their replies after ${after}`;
-          build({ origin: { ...originAt(side, line.slice(0, Math.min(reached.path.length, line.length)), line), heading }, worked: { side, path: priority.path } });
+    onGoToWeak: priority && shownLine(priority).join(' ') !== path.join(' ')
+      ? () => {
+          walk.walk(shownLine(priority));
+          toTop();
         }
       : undefined,
     onMove: asking ? recall!.onTry : walk.play,
@@ -351,14 +310,14 @@ export function TreePage({ backlog: inBacklog = false }: { backlog?: boolean }) 
     <GapSummary moves={gapTask.prepared.moves} line={gapTask.prepared.line} onNext={gapTask.afterPrepared} />
   ) : task === 'gap' && !gapTask.gap ? (
     <GapsLooking scan={scan} />
-  ) : inBacklog && !point && !building ? (
+  ) : inBacklog && !point ? (
     <BacklogEmpty looking={backlog.looking} skipped={backlog.skipped} scan={scan} onSkipped={backlog.seeSkipped} onReview={() => void navigate(pathOf('review'))} />
   ) : null;
 
   // Une tâche se tranche et une ligne s'ajoute dans le volet de droite : il ne se replie qu'en se promenant.
-  const foldable = !task && !inBacklog && !building;
-  const offWeak = task === 'weak' && weak.priority && !weak.onLine && !building && !done;
-  const offGap = task === 'gap' && gapTask.gap && !gapTask.onLine && !building && !done;
+  const foldable = !task && !inBacklog;
+  const offWeak = task === 'weak' && weak.priority && !weak.onLine && !done;
+  const offGap = task === 'gap' && gapTask.gap && !gapTask.onLine && !done;
 
   const backlogBar = point && (
     <BacklogBar
@@ -366,8 +325,8 @@ export function TreePage({ backlog: inBacklog = false }: { backlog?: boolean }) 
       left={backlog.left}
       looking={backlog.looking}
       gapsOff={scan.unavailable}
-      onBack={backlog.onIt || building ? undefined : backlog.back}
-      onSkip={building ? undefined : () => show({ text: 'Skipped', undo: backlog.skip(point) })}
+      onBack={backlog.onIt ? undefined : backlog.back}
+      onSkip={() => show({ text: 'Skipped', undo: backlog.skip(point) })}
     />
   );
 
@@ -401,41 +360,40 @@ export function TreePage({ backlog: inBacklog = false }: { backlog?: boolean }) 
             {backlogBar}
             {!task && !inBacklog && (
               <div className="flex flex-wrap items-center gap-3">
-                <SideSwitch side={side} onChange={(next) => !building && walk.setSide(next)} counts={perSide} />
+                <SideSwitch side={side} onChange={walk.setSide} counts={perSide} />
               </div>
             )}
-            {/* L'arbre, l'échiquier, les coups : les mêmes largeurs dans le volet et en construction (./split.ts). */}
+            {/* L'arbre, l'échiquier, les coups : les mêmes largeurs dans le volet (./split.ts). */}
             <div className="grid grid-cols-[var(--tree)_minmax(0,1fr)] gap-5" style={paneSizes({ ...panels, moves: panels.moves || !foldable }, task !== null && !offWeak && !offGap)}>
               <TreePanel open={panels.tree} onToggle={() => arrange({ tree: !panels.tree })} onWidth={(treeWidth) => arrange({ treeWidth })}>
                 <RepertoireMap
                   root={root}
                   side={side}
-                  selected={building && buildPath ? buildPath.join(' ') : node.key}
+                  selected={node.key}
                   onSelect={(key) => walk.goTo(side, key, false)}
                   focus={walk.focus}
-                  locked={building !== null}
-                  preview={shownPreview}
+                  preview={preview}
                   pinned={pinned}
                   concealed={asking ? node.key : undefined}
                 />
               </TreePanel>
-              <div className="min-w-0">{pane$ ?? <PositionPane {...paneProps} task={task !== null || inBacklog} open={panels.moves || !foldable} onToggle={foldable ? () => arrange({ moves: !panels.moves }) : undefined} />}</div>
+              <div className="min-w-0"><PositionPane {...paneProps} task={task !== null || inBacklog} open={panels.moves || !foldable} onToggle={foldable ? () => arrange({ moves: !panels.moves }) : undefined} /></div>
             </div>
           </main>
         ) : (
           <main className="flex flex-col gap-3 px-4 pt-3">
             {backlogBar}
-            {!task && !inBacklog && !building && (
+            {!task && !inBacklog && (
               <div className="flex">
                 <SideTabs side={side} onChange={walk.setSide} counts={perSide} />
               </div>
             )}
             <div className="flex min-w-0 scroll-mt-3 flex-col gap-3">
-              {pane$ ?? <PhonePane {...paneProps} onSelect={(key) => { walk.goTo(side, key, false); toTop(); }} />}
+              <PhonePane {...paneProps} onSelect={(key) => { walk.goTo(side, key, false); toTop(); }} />
             </div>
           </main>
         )}
-        {!wide && !building && !done && !errorStep && (
+        {!wide && !done && !errorStep && (
           <BottomBar onStart={path.length ? () => walk.walk([]) : undefined} onBack={path.length ? walk.back : undefined} onForward={asking ? undefined : walk.forward} onEnd={asking ? undefined : walk.toEnd} />
         )}
         <Toast toast={toast} onClose={close} />
