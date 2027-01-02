@@ -61,10 +61,10 @@ export function useTreeWalk(maps: Record<Side, MapNode>, asked: { side: Side; li
         walk(line);
       }
     : undefined;
-  /** Ouvre une ligne dans son camp, centrée, comme si on venait d'y arriver. */
-  const open = (target: Side, line: readonly string[]) => {
+  /** Ouvre une ligne dans son camp, centrée, comme si on venait d'y arriver ; `shown` : ce qui en est déjà joué. */
+  const open = (target: Side, line: readonly string[], shown = line) => {
     setSide(target);
-    setPaths((current) => ({ ...current, [target]: line }));
+    setPaths((current) => ({ ...current, [target]: shown }));
     setTrails((current) => ({ ...current, [target]: line }));
     focusOn(line.join(' '), true);
   };

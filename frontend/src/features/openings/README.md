@@ -4,7 +4,7 @@
 the v2 POC (`poc/v2-macro-loop`), each brick validated before the next. The POC
 is a source of ideas and validated formulas, never of code.
 
-Pages (`App.tsx`, paths in `workshop/routes.ts`): Home, Backlog (the tree page, one open point at a time), Repertoire (the tree), Review, Practice and Openings (the
+Pages (`App.tsx`, paths in `workshop/routes.ts`): Home, Backlog (one open point at a time, played on the board), Repertoire (the tree), Review, Practice and Openings (the
 flame graph, from the ⋯ menu), published under `/v2/…` and under `/dev/…` in development (`/dev/flame-graph` for
 Openings). Vocabulary (opening tree, deficit, priority, points to gain): `CONTEXT.md`.
 
@@ -43,8 +43,8 @@ read the section a code comment names (« Screen 2 — Home »), not the whole f
 - `points/` — "Where you lose points": the boxes on Home, the game opened under them, the card of an opening mistake in the tree.
 - `tree/` — Repertoire: the repertoire map (`repertoireMap.ts` pure, `RepertoireMap.tsx`, pan and zoom), the position
   pane (phone and wide), and `TreePage`, which also hosts the Check and Weak opening tasks.
-- `backlog/` — the Backlog tab, on trial: the open points ranked (`queue.ts`, pure) and given one by one (`useBacklog.ts`) on the
-  tree page's cards.
+- `backlog/` — the Backlog tab, on trial: the open points ranked (`queue.ts`, pure) and given one by one (`useBacklog.ts`) on
+  a board where the moves play themselves (`useLinePlayer.ts`) and the player chooses (`flow.ts`, pure: what "Next" keeps).
 - `checks/` — building an addition on the board (`BuildSession`, `BuildPanel`, the candidate moves) and the games
   checked against the repertoire (`checkedGame.ts`, `decisions.ts`).
 - `source/` — where the games come from (the Lichess import or the demo) and the gate in front of the pages.

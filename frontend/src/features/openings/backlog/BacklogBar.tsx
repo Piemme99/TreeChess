@@ -2,7 +2,7 @@ import type { GapScan } from '../gaps/useGaps';
 import { GapsLooking } from '../tree/TaskSummaries';
 import { Icon, type IconName } from '../workshop/Icon';
 import { TaskDone } from '../workshop/Task';
-import { COLOURS, tile } from '../workshop/theme';
+import { COLOURS, raised, REPERTOIRE, tile } from '../workshop/theme';
 import type { BacklogKind } from './queue';
 
 const KIND: Record<BacklogKind, { icon: IconName; label: string }> = {
@@ -13,8 +13,8 @@ const KIND: Record<BacklogKind, { icon: IconName; label: string }> = {
   stopped: { icon: 'clock', label: 'No longer played' },
 };
 
-/** Le point en cours, combien il en reste, et de quoi le passer ; loin de sa position, de quoi y revenir. */
-export function BacklogBar({ kind, left, looking, gapsOff, onBack, onSkip }: { kind: BacklogKind; left: number; looking: boolean; /** L'explorateur ne répond pas : les trous manquent à la liste. */ gapsOff: boolean; onBack?: () => void; onSkip?: () => void }) {
+/** Le point en cours, combien il en reste, ce que « Next » garde ; loin de sa position, de quoi y revenir. */
+export function BacklogBar({ kind, left, looking, gapsOff, kept, chosen, onBack, onNext }: { kind: BacklogKind; left: number; looking: boolean; /** L'explorateur ne répond pas : les trous manquent à la liste. */ gapsOff: boolean; /** Ce que le joueur a préparé : « +3 moves », ou le coup qu'il garde. */ kept?: string; chosen: boolean; onBack?: () => void; onNext: () => void }) {
   const { icon, label } = KIND[kind];
   return (
     <div className="flex min-h-11 items-center gap-3 text-[15px] font-bold">
@@ -29,13 +29,18 @@ export function BacklogBar({ kind, left, looking, gapsOff, onBack, onSkip }: { k
       )}
       <span className="ml-auto shrink-0 text-[14px] font-semibold tabular-nums" style={{ color: COLOURS.leafSoft }}>
         {left}
-        {looking && '+'} to do{gapsOff && ' · gaps offline'}
+        {looking && '+'}
+        <span className="max-sm:sr-only"> to do{gapsOff && ' · gaps offline'}</span>
       </span>
-      {onSkip && (
-        <button type="button" onClick={onSkip} className="min-h-11 shrink-0 rounded-full px-5 focus-visible:outline-2" style={{ ...tile(COLOURS.sand), color: COLOURS.leaf }}>
-          Skip →
-        </button>
+      {kept && (
+        <span role="status" className="shrink-0 tabular-nums" style={{ color: REPERTOIRE }}>
+          {kept}
+        </span>
       )}
+      {/* La même place et la même largeur, que l'on garde ou que l'on passe : on enchaîne sans viser. */}
+      <button type="button" onClick={onNext} className="min-h-11 w-24 shrink-0 rounded-full focus-visible:outline-2 focus-visible:outline-offset-2" style={chosen ? raised(true) : { ...tile(COLOURS.sand), color: COLOURS.leaf }}>
+        {chosen ? 'Next →' : 'Skip →'}
+      </button>
     </div>
   );
 }
