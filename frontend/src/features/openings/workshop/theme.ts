@@ -42,6 +42,9 @@ export const ARROW = {
   neutral: { colour: 'oklch(0.26 0.03 60)', label: 'played' },
 } as const;
 
+/** Ce que le joueur dessine lui-même au clic droit : un violet qu'aucun sens de l'application n'utilise. */
+export const MARK = 'oklch(0.48 0.20 305)';
+
 export type ArrowKind = keyof typeof ARROW;
 
 export const TONES: Record<Tone, { bg: string; fg: string; label: string }> = {

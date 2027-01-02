@@ -718,6 +718,13 @@ with the line, the moves after the current one included. The board is seen from 
 player is looking for a move** (Review, the recall in Check, a Practice game under way): Lichess's engine
 would give the answer; in Review it comes once the answer is shown or the line is over.
 
+## Drawing on the board (PMG, 2027-01-02)
+
+As on Lichess, on every board the player can point at, played on or only read: right-click circles a square, right-drag
+draws an arrow, the same gesture again erases it; a left click or a change of position erases everything. Nothing is
+stored. **One colour, violet**: Lichess's green, red and blue already mean repertoire, costly and engine here. Mouse only;
+on the phone a finger plays the move.
+
 ## Short texts (2027-01-01)
 
 PMG: the texts are too long everywhere; a picto, a word or an arrow instead of a sentence or a paragraph. Every screen
