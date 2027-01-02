@@ -4,15 +4,15 @@ import type { CheckedGame } from '../checks/checkedGame';
 import type { LostGame } from '../domain/lostGames';
 import { recentGames } from '../domain/period';
 import type { Priority } from '../domain/priorities';
-import { positionKey } from '../domain/repertoire';
+import { positionKey, type Repertoire } from '../domain/repertoire';
 import { openingTrees, weakOpenings } from '../domain/weakOpenings';
 import { playedGamesFixture } from '../fixtures/playedGames';
 import { replayLine } from '../position/replay';
 import { REPLAY_FIRST_DAY, REPLAY_START, repertoiresOf } from '../replay/replaySetup';
-import { backlogOf, currentOf, isSkipped, openSteps, type BacklogSources } from './queue';
+import { answeredPlaces, backlogOf, currentOf, isSkipped, openSteps, stillAsked, type BacklogSources } from './queue';
 
 const at = (line: string) => positionKey(replayLine(line.split(' ')).fens.at(-1)!);
-const NOTHING: BacklogSources = { mistakes: [], steps: [], weak: [], gaps: [], stopped: [], games: { w: 400, b: 400 } };
+const NOTHING: BacklogSources = { mistakes: [], steps: [], weak: [], gaps: [], stopped: [], answered: new Map(), games: { w: 400, b: 400 } };
 const gap = (line: string, reach: number) => ({ side: 'w' as const, key: at(line), path: line.split(' '), reach });
 const mistake = (line: string, key = 'lichess:a') => {
   const moves = line.split(' ');
@@ -57,10 +57,44 @@ describe('backlog', () => {
 
   it('a skipped point waits until a later game raises it again', () => {
     const point = (day: string) => backlogOf({ ...NOTHING, steps: openSteps([off(1, 'e4 e5 Qh5', day)], new Set()) })[0];
-    const skipped = { [point('2026-04-01').id]: '2026-04-02' };
+    const skipped = { [point('2026-04-01').place]: '2026-04-02' };
 
     expect(isSkipped(point('2026-04-01'), skipped)).toBe(true);
     expect(isSkipped(point('2026-04-03'), skipped)).toBe(false);
+  });
+});
+
+describe('backlog, same position', () => {
+  const reply = off(1, 'e4 d5', '2026-04-01', { kind: 'uncovered' });
+
+  it('keeps the open point when another one arrives at its position', () => {
+    const gaps = [gap('e4 d5', 0.1)];
+    const [open] = backlogOf({ ...NOTHING, gaps });
+
+    expect(backlogOf({ ...NOTHING, gaps, steps: openSteps([reply], new Set()) }, [open.id]).map(({ kind }) => kind)).toEqual(['gap']);
+  });
+
+  it('an opponent move not worth preparing does not come back as a gap', () => {
+    const answered = answeredPlaces([reply], new Set(['1']), [], {});
+
+    expect(backlogOf({ ...NOTHING, answered, gaps: [gap('e4 d5', 0.1)] })).toEqual([]);
+  });
+
+  it('a mistake dealt with does not come back as a lapse, unless a later game repeats it', () => {
+    const answered = answeredPlaces([], new Set(), [mistake('e4 e5 Qh5')], { 'lichess:a': '2026-04-12' });
+    const lapse = (day: string) => backlogOf({ ...NOTHING, answered, steps: openSteps([off(1, 'e4 e5 Qh5', day)], new Set()) });
+
+    expect(lapse('2026-04-11')).toEqual([]);
+    expect(lapse('2026-04-13')).toHaveLength(1);
+  });
+
+  it('asks nothing about a repertoire move the player has removed since', () => {
+    const steps = openSteps([off(1, 'e4 e5 Qh5', '2026-04-01')], new Set());
+    const playing = (san: string) => ({ side: 'w' as const, moves: new Map([[at('e4 e5'), [{ san, addedAt: '2026-01-01' }]]]) }) as unknown as Repertoire;
+    const asked = (san: string) => stillAsked(steps, { w: playing(san), b: playing(san) }, () => true);
+
+    expect(asked('Nf3')).toHaveLength(1);
+    expect(asked('Nc3')).toEqual([]);
   });
 });
 

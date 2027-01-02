@@ -56,7 +56,7 @@ export function MistakeCard({ lost: { game, turn, positions }, here, onBack, gam
             Back to Home
           </Link>
         )}
-        {!done && !planned && onPrepare && (
+        {here && !done && !planned && onPrepare && (
           <button type="button" onClick={onPrepare} className="min-h-11 rounded-full px-5 text-[15px] font-bold focus-visible:outline-2" style={raised(true)}>
             Prepare my move
           </button>

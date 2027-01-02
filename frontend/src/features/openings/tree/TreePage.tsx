@@ -112,7 +112,7 @@ export function TreePage({ backlog: inBacklog = false }: { backlog?: boolean }) 
   const openMistakes = useMemo(() => mistakes.filter(({ game }) => !(game.key in addressed)), [mistakes, addressed]);
 
   const weakToDo = useMemo(() => priorities.slice(0, toDo), [priorities, toDo]);
-  const backlog = useBacklog({ active: inBacklog, replayed, mistakes: openMistakes, read: loaded, weak: weakToDo, scan, maps, walk, toTop });
+  const backlog = useBacklog({ active: inBacklog, replayed, mistakes, addressed, read: loaded, weak: weakToDo, scan, maps, walk, toTop });
   const point = backlog.current;
   const pointSteps = useMemo(() => (point?.kind === 'settle' ? [point.step] : []), [point]);
   const mistakeKey = point?.kind === 'mistake' ? point.lost.game.key : askedMistake;

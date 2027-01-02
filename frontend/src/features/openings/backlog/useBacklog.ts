@@ -1,5 +1,6 @@
 import { useEffect, useEffectEvent, useMemo, useState } from 'react';
 import { ENGINE_DEPTH } from '../checks/useCandidates';
+import type { Addressed } from '../domain/addressed';
 import type { LostGame } from '../domain/lostGames';
 import type { PlayedGame, Side } from '../domain/playedGame';
 import type { Priority } from '../domain/priorities';
@@ -14,7 +15,7 @@ import { judgeStep, verdictFens } from '../session/verdict';
 import { findByPosition, type MapNode } from '../tree/repertoireMap';
 import type { TreeWalk } from '../tree/useTreeWalk';
 import { readStored, writeStored } from '../workshop/storage';
-import { backlogOf, currentOf, isSkipped, openSteps, type BacklogItem, type Skipped } from './queue';
+import { answeredPlaces, backlogOf, currentOf, isSkipped, openSteps, stillAsked, type BacklogItem, type Skipped } from './queue';
 
 type Replayed = ReturnType<typeof useReplayedSession>;
 
@@ -40,11 +41,11 @@ function useOlderSteps(active: boolean, { lived, recent, ignored, replay }: Pick
 function useSkipped() {
   const [skipped, setSkipped] = useState<Skipped>(() => JSON.parse(readStored('backlog-skipped') ?? '{}'));
   useEffect(() => writeStored('backlog-skipped', JSON.stringify(skipped)), [skipped]);
-  const mark = (id: string, day: string | null) =>
+  const mark = (place: string, day: string | null) =>
     setSkipped((current) => {
       const next = { ...current };
-      if (day) next[id] = day;
-      else delete next[id];
+      if (day) next[place] = day;
+      else delete next[place];
       return next;
     });
   return { skipped, mark, clear: () => setSkipped({}) };
@@ -58,6 +59,7 @@ export function useBacklog({
   active,
   replayed,
   mistakes,
+  addressed,
   read,
   weak,
   scan,
@@ -67,8 +69,9 @@ export function useBacklog({
 }: {
   active: boolean;
   replayed: Replayed;
-  /** Les erreurs d'ouverture pas encore traitées. */
+  /** Toutes les erreurs d'ouverture, et celles déjà traitées. */
   mistakes: readonly LostGame[];
+  addressed: Addressed;
   /** Les parties analysées sont lues : avant, le premier point pourrait ne pas être le plus lourd. */
   read: boolean;
   weak: readonly Priority[];
@@ -77,17 +80,23 @@ export function useBacklog({
   walk: TreeWalk;
   toTop: () => void;
 }) {
-  const { deviations, judging, stopped, recent, replay } = replayed;
+  const { deviations, judging, stopped, recent, replay, lived, ignored, repertoires } = replayed;
   const older = useOlderSteps(active, replayed);
   const { skipped, mark, clear } = useSkipped();
+  const [opened, setOpened] = useState<readonly string[]>([]);
+  const steps = useMemo(
+    () => (active ? stillAsked([...deviations, ...older.steps], repertoires, (side, position) => findByPosition(maps[side], position) !== undefined) : NO_STEPS),
+    [active, deviations, older.steps, repertoires, maps],
+  );
+  const answered = useMemo(() => (active ? answeredPlaces(lived, ignored, mistakes, addressed) : new Map<string, string>()), [active, lived, ignored, mistakes, addressed]);
   const all = useMemo(() => {
     if (!active) return [];
     const games = { w: recent.filter((game) => game.side === 'w').length, b: recent.filter((game) => game.side === 'b').length };
-    return backlogOf({ mistakes, steps: [...deviations, ...older.steps], weak, gaps: scan.gaps, stopped, games });
-  }, [active, mistakes, deviations, older.steps, weak, scan.gaps, stopped, recent]);
+    const open = mistakes.filter(({ game }) => !(game.key in addressed));
+    return backlogOf({ mistakes: open, steps, weak, gaps: scan.gaps, stopped, answered, games }, opened);
+  }, [active, mistakes, addressed, steps, weak, scan.gaps, stopped, answered, recent, opened]);
   const items = useMemo(() => all.filter((item) => !isSkipped(item, skipped)), [all, skipped]);
 
-  const [opened, setOpened] = useState<readonly string[]>([]);
   const ready = active && read;
   const current: BacklogItem | undefined = ready ? currentOf(items, opened) : undefined;
   const open = (item: BacklogItem) => {
@@ -108,7 +117,7 @@ export function useBacklog({
     if (currentId) follow();
   }, [currentId]);
 
-  const here = useMemo(() => positionKey(replayLine(walk.path).fens[walk.path.length]), [walk.path]);
+  const here = useMemo(() => (active ? positionKey(replayLine(walk.path).fens[walk.path.length]) : ''), [active, walk.path]);
   return {
     current,
     /** L'échiquier est sur la position du point. */
@@ -121,8 +130,8 @@ export function useBacklog({
     /** Passe au suivant ; rend de quoi annuler. */
     skip: (item: BacklogItem) => {
       // Le plus tardif des deux : une partie datée d'après aujourd'hui (fuseau, démo) rendrait le point impossible à passer.
-      mark(item.id, [replay.today, item.last ?? ''].sort().at(-1)!);
-      return () => mark(item.id, null);
+      mark(item.place, [replay.today, item.last ?? ''].sort().at(-1)!);
+      return () => mark(item.place, null);
     },
     seeSkipped: () => {
       setOpened([]);

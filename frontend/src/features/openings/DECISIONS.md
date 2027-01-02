@@ -342,7 +342,8 @@ and the tasks are unchanged.
   it minus the result; a move off the repertoire, its games × what the engine says it costs; an opponent's move without
   answer and a gap, the games that go through it × 5 points of chances (Lichess's inaccuracy, also the least any point off
   the repertoire costs). That 5 is a choice, not a measure.
-- **One point per position**: an opponent's move met in games that is also a gap is asked once, with the games' card.
+- **One point per position**: an opponent's move met in games that is also a gap is asked once, with the games' card. An answer ("Keep",
+  "Not worth it", "Got it") closes the position, whatever else raised it, until a later game does.
 - **Here, things pile up** (Check keeps "nothing piles up"): a move off the repertoire played twice stays until settled,
   set aside, or, for a lapse, until the player plays their repertoire move there in a later game. A move the engine does
   not blame, from an earlier day, asks "Add" rather than joining by itself.
