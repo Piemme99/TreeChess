@@ -1,6 +1,6 @@
 import type { GameCheck } from './gameCheck';
 import type { PlayedGame, Side } from './playedGame';
-import { isProvenWeak } from './priorities';
+import { isProvenWeak, shownLine, type Priority } from './priorities';
 
 export interface Adherence {
   followed: number;
@@ -54,3 +54,10 @@ function isWeakSince(line: WorkedOn, games: readonly PlayedGame[], average: numb
 /** Un ajout travaille une ouverture faible dès qu'une de ses lignes la prolonge, quel que soit le bouton qui l'a lancé. */
 export const worksOn = (weak: { side: Side; path: readonly string[] }, side: Side, lines: readonly (readonly string[])[]) =>
   weak.side === side && lines.some((line) => line.length > weak.path.length && weak.path.every((san, index) => line[index] === san));
+
+/**
+ * En se promenant, une ligne ajoutée ne travaille une ouverture faible que si elle quitte le répertoire à sa position, ou
+ * après la réponse qui lui coûte le plus : un coup ajouté bien plus loin ne la règle pas.
+ */
+export const weakLeftAt = (priorities: readonly Priority[], side: Side, leftAt: readonly string[]) =>
+  priorities.find((weak) => weak.side === side && [weak.path, shownLine(weak)].some((line) => line.join(' ') === leftAt.join(' ')));

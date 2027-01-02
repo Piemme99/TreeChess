@@ -190,7 +190,7 @@ games the player means to play well, and the only ones the
 ### Addition
 
 Moves the player adds to their [repertoire](#repertoire) by playing them on the
-board, from the position a [game check](#game-check) raised: the move they want
+board, from any position of the tree or the one a [game check](#game-check) raised: the move they want
 to keep where they left the repertoire, or their answer to the opponent's
 unexpected move, and as far beyond as they like. The product guides without
 answering for them: at each position, one row per candidate move with what

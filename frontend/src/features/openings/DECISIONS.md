@@ -208,8 +208,16 @@ Walking the tree shows what building did: the moves of the Lichess explorer (up 
 games and the evaluation bar, on every position, in or off the repertoire (`tree/useExploration.ts`); nothing of it while
 the player looks for a move in Check. The engine's move is a third arrow colour on the tree, blue as everywhere; at
 three arrows it replaces the least played repertoire move, never the costly one. In a task the decision comes above the
-moves, otherwise the moves come first, then "Extend from here" and "Practise from here", then the decision. → follows the line one stepped back from, then the most played move. The phone
-keeps its screen: board, line, repertoire moves.
+moves, otherwise the moves come first, then "Practise from here", then the decision. → follows the line one stepped back from, then the most played move. The phone
+keeps its screen: board, line, repertoire moves, then the candidate moves.
+
+**What is played is added in one click** (PMG, 2027-01-02: "Prepare this line" before adding was one click too many). The
+builder is gone from browsing: off the repertoire, the card above the moves has "Add 3 moves" (`playedLine`), with Undo
+in the toast. It adds the line up to the board's position, never an opponent's move alone ("Play your answer"). "Extend
+from here" and the phone's "+ Add a move" went with it; "Prepare a reply", "Add and continue" and "Prepare after…" go to
+the position, where one plays and adds. An addition works a weak opening only when it leaves the repertoire there
+(`weakLeftAt`). Check, Weak opening, Gaps and Backlog keep the builder behind their own buttons; a line played on their
+board is added in one click too.
 
 ## Path by use (PMG, 2026-11-16)
 
