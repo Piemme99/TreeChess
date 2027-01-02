@@ -82,7 +82,7 @@ Built one brick at a time, each visible on its own:
    "Ignore". The player **builds** the addition by playing on the board (`checks/BuildSession.tsx`,
    `board/PlayableBoard.tsx`, on react-chessboard like the v1: drag the piece, or click it then its square), from the position before their
    move, or after the opponent's unexpected move (which goes in with the answer). The panel
-   guides without answering (`BuildPanel.tsx`, `useCandidates.ts`): a table, one row per
+   guides (since 2027-01-02 it recommends one move: Screen 2c) (`BuildPanel.tsx`, `useCandidates.ts`): a table, one row per
    candidate move (three from the explorer, the engine's move, the player's own: PMG wanted
    few), with the share and the side's score at the named level (1400–1800 blitz & rapid), the
    engine's evaluation after the move, their own games; a move the engine marks (?!, ?, ??)
@@ -352,6 +352,12 @@ and the tasks are unchanged.
   there at once; the opponent answers by itself with the move most played at the player's level, else the one met most in their
   games, else the engine's (`likelyReply`). One goes on as long as one likes. Stepping back stops it until the player's next
   move; there, another move can be chosen for either side. Reduced motion: the line is set down at once.
+- **One recommended move, its row in orange** (PMG 2027-01-02: when every move looks good, he does not know which to choose, and
+  wants no figure more to compare). On the player's moves, everywhere the candidate table shows (`checks/recommended.ts`):
+  their repertoire move unless the engine marks it; else, among the moves within 3 points of chances of the best, the one
+  they played most (3 games at least, half the points or more); else the one strong players play most; else the engine's. Never the game's move that
+  raised the point. It waits for every evaluation, so that it does not jump; an evaluation that never comes, no orange.
+  A small (i) on the row says why on hover, or a tap (PMG 2027-01-02): "In your repertoire", "You play it · 63%"…
 - **One button, "Next →"** (or Enter), is the only thing to confirm: it keeps the line on the board up to the player's last move
   ("+3 moves" beside it says what) and goes on. The reply that played itself after that move is not prepared. Nothing prepared, it
   reads "Skip →". One line per point: a second variation is for the Repertoire.

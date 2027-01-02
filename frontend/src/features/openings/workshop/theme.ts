@@ -34,6 +34,9 @@ export const REPERTOIRE = 'oklch(0.50 0.15 162)';
 /** Le coup que jouerait le moteur : bleu partout, loin du vert du répertoire et du rouge de ce qui coûte (l'orange s'y confondait). */
 export const ENGINE = 'oklch(0.50 0.15 255)';
 
+/** Le fond du coup recommandé : l'orange du kumquat, assez clair pour que les chiffres rouges s'y lisent. */
+export const RECOMMENDED = 'oklch(0.91 0.08 70)';
+
 // Un sens, une couleur, sur tous les échiquiers : les écrans demandent un sens, jamais une couleur.
 export const ARROW = {
   repertoire: { colour: REPERTOIRE, label: 'repertoire' },

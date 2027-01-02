@@ -124,7 +124,7 @@ export function PositionPane(props: PositionPaneProps & { task: boolean; /** Le 
   const facts = usePositionFacts(props);
   const { inRepertoire, ply, prioritised, settling } = facts;
   const asking = props.recall?.asking ?? false;
-  const { position, candidates } = useExploration({ side, path, games: props.games, play: onMove, enabled: !asking });
+  const { position, candidates } = useExploration({ side, path, games: props.games, repertoire: props.repertoire, play: onMove, enabled: !asking });
   const blind = useEngineBlind();
   const planned = useMemo(() => new Set(repertoireMovesAt(props.repertoire, position.fen).map((move) => move.san)), [props.repertoire, position.fen]);
   // Un coup pointé n'a de sens que dans sa position.

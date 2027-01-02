@@ -57,7 +57,7 @@ const MAX_ARROWS = 3;
 /** Le joueur construit son ajout en jouant : l'échiquier devient jouable, le panneau le guide. */
 export function BuildSession({ origin, games, repertoire, onAccept, onCancel, stacked = false, nested = false }: BuildSessionProps) {
   const builder = useBuilder(origin, games);
-  const candidates = useCandidates(builder);
+  const candidates = useCandidates(builder, repertoire);
   const blind = useEngineBlind();
   useArrowKeys(builder.navigate);
   // Un coup pointé n'a de sens que dans sa position : joué, il serait illégal dans la suivante.
