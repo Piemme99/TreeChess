@@ -217,7 +217,7 @@ in the toast. It adds the line up to the board's position, never an opponent's m
 from here" and the phone's "+ Add a move" went with it; "Prepare a reply", "Play on" and "Prepare after…" go to
 the position, where one plays and adds. An addition works a weak opening only when it leaves the repertoire there
 and answers its worst reply (`weakWorkedBy`).
-**Same in the tasks** (PMG, 2027-01-02): Check, Weak opening, Gaps and Backlog have no builder either. A position to settle is
+**Same in the tasks** (PMG, 2027-01-02): Check, Weak opening and Gaps have no builder either (Backlog goes further: Screen 2c). A position to settle is
 settled when the line added holds the move that left the repertoire (`settledBy`). Away from its position, a strip
 offers "← Back to position", as for a weak opening. Lost with the builder: the game's moves listed
 beside the board while building. Only Practice and Review still open `BuildSession`, in place.
@@ -344,20 +344,35 @@ saved (`convert`, `plan`, `plan-history`) stays on the server, unread.
 **Why**: an automatic mode. PMG does not want to look for what to do: the app gives it. A third tab, on trial; Home, Check
 and the tasks are unchanged.
 
-- **One point at a time, no list**: the tab opens on the heaviest, on its position, with its usual card (the tree page with
-  `backlog`). Settled, it leaves and the next one opens by itself; Undo comes back to it (`currentOf`). A heavier point
-  arriving while one is open waits its turn.
+- **One point at a time, no list**: the tab opens on the heaviest. Left, it goes and the next one opens by itself; Undo in the
+  toast comes back to it (`currentOf`), with the line prepared there. A heavier point arriving while one is open waits its turn.
+- **The moves play themselves, the player only chooses** (PMG 2027-01-02, rule changed: each point used to show its card of
+  the tree, with "Prepare my move", the builder, then "Add"). The point's line plays on the board up to its position, in under
+  two seconds (`useLinePlayer.ts`); the player picks a move with the evaluation bar, the engine and the candidate moves, all
+  there at once; the opponent answers by itself with the move most played at the player's level, else the one met most in their
+  games, else the engine's (`likelyReply`). One goes on as long as one likes. Stepping back stops it until the player's next
+  move; there, another move can be chosen for either side. Reduced motion: the line is set down at once.
+- **One button, "Next →"** (or Enter), is the only thing to confirm: it keeps the line on the board up to the player's last move
+  ("+3 moves" beside it says what) and goes on. The reply that played itself after that move is not prepared. Nothing prepared, it
+  reads "Skip →". One line per point: a second variation is for the Repertoire.
+- **The move on the board is the answer** (`choiceOn`): the repertoire's move again keeps it (a lapse, a mistake, a move no longer
+  played); the game's move adds it; another one is added beside it. The games already imported that answered otherwise there are set
+  aside: the position asks nothing until a later game. A mistake is settled by any other move, there or earlier in its game, never by
+  playing the mistake again. Two answers a board cannot give stay as buttons: "Not worth it" and "Remove". Another move where one is
+  no longer played is added, and the old one waits with the skipped: removing it is the player's call.
+- **No "Your move here?" here**: Check asks to find the move first; the Backlog shows the evaluation at once, which would give it away.
+- Its own page (`BacklogPage.tsx`), without the tree: the board takes its place.
 - **What is in it**: opening mistakes not done, positions the games left, weak openings to do, gaps, moves no longer
   played. The review is not (it changes nothing in the repertoire): it is what comes next once all is done.
 - **One unit, points over 12 months** (`queue.ts`): a weak opening, its points to gain; a mistake, the chances held before
   it minus the result; a move off the repertoire, its games × what the engine says it costs; an opponent's move without
   answer and a gap, the games that go through it × 5 points of chances (Lichess's inaccuracy, also the least any point off
   the repertoire costs). That 5 is a choice, not a measure.
-- **One point per position**: an opponent's move met in games that is also a gap is asked once, with the games' card. An answer ("Keep",
-  "Not worth it", "Got it") closes the position, whatever else raised it, until a later game does.
+- **One point per position**: an opponent's move met in games that is also a gap is asked once, with the games' facts. An answer ("Keep",
+  "Not worth it", "Got it", or a move kept on the board) closes the position, whatever else raised it, until a later game does.
 - **Here, things pile up** (Check keeps "nothing piles up"): a move off the repertoire played twice stays until settled,
   set aside, or, for a lapse, until the player plays their repertoire move there in a later game. A move the engine does
-  not blame, from an earlier day, asks "Add" rather than joining by itself.
+  not blame, from an earlier day, is asked rather than joining by itself.
 - **Skip** puts the point behind all the others, for good (stored under `backlog-skipped`), unless a later game raises it
   again; the end screen offers the skipped ones.
 

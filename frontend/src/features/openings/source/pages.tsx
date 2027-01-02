@@ -1,4 +1,5 @@
 import { OpeningsPage as Openings } from '../OpeningsPage';
+import { BacklogPage as Backlog } from '../backlog/BacklogPage';
 import { PracticePage as Practice } from '../practice/PracticePage';
 import { ReviewPage as Review } from '../review/ReviewPage';
 import { TreePage as Tree } from '../tree/TreePage';
@@ -16,7 +17,7 @@ export function TreePage() {
 export function BacklogPage() {
   return (
     <SourceGate>
-      <Tree backlog />
+      <Backlog />
     </SourceGate>
   );
 }

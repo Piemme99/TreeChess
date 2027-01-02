@@ -106,8 +106,7 @@ export interface PositionPaneProps {
 }
 
 export interface GapShown {
-  /** Son rang dans la tâche Gaps. */
-  rank?: number;
+  rank: number;
   reach: number;
   /** Les classements des adversaires lus sur l'explorateur, « 1600–2200 ». */
   level: string;
@@ -271,7 +270,7 @@ export function GapCard({ gap }: { gap: GapShown }) {
     <section aria-label="Gap" className="flex flex-col gap-2.5 rounded-2xl px-4 py-3.5 text-[14px]" style={{ background: COLOURS.leaf, color: COLOURS.cream }}>
       <span className="flex items-center justify-between gap-3">
         <span className="text-[12px] font-bold uppercase tracking-[0.06em]" style={{ color: COLOURS.apricot }}>
-          Gap{gap.rank ? ` ${gap.rank}` : ''}
+          Gap {gap.rank}
         </span>
         {gap.onNext && (
           <button type="button" onClick={gap.onNext} className="-my-1 rounded-lg px-1 py-1 text-[13px] font-semibold underline-offset-4 hover:underline focus-visible:outline-2">
@@ -449,8 +448,8 @@ function Step({ step, ply, here, actions, onSkip }: { step: SessionStep; ply: nu
   const planned = step.planned.map((san) => figurineMove(san, ply)).join(' · ');
   const factOf = (san: string) => here?.children.find((child) => child.san === san);
   const verdict = step.verdict;
-  // Une erreur : on garde le répertoire ; un coup que le moteur ne reproche pas (Backlog) y entre. Sans moteur, le score du joueur quand ses parties suffisent.
-  const best = !left ? undefined : verdict ? (verdict.judgement ? verdict.best : step.played) : betterScoringMove(step, here);
+  // Une étape jugée est une erreur : on garde le répertoire. Sans moteur, le score du joueur quand ses parties suffisent.
+  const best = !left ? undefined : verdict ? verdict.best : betterScoringMove(step, here);
   const judgement = verdict?.judgement;
 
   return (
