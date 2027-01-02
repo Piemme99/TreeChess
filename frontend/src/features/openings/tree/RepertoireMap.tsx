@@ -145,6 +145,14 @@ export function RepertoireMap({ root: drawn, side, selected, onSelect, focus, pr
     if (from && to && (from.x !== to.x || from.y !== to.y)) hold(to.x - from.x, to.y - from.y);
   }, [layout, selected, hold]);
 
+  // Sans cette lecture, le navigateur ferait partir le glissement suivant d'avant le décalage : la carte sauterait.
+  const canvas = useRef<SVGGElement>(null);
+  useLayoutEffect(() => {
+    if (!transform.animate) canvas.current?.getBoundingClientRect();
+  }, [transform]);
+
+  // Un arbre plus haut que le cadre, centré en entier, peut laisser « Start » dehors ; sinon la vue d'ensemble suffit.
+  const tall = layout.bounds.height * readable > size.height - bar;
   // Le cadrage attend la taille du conteneur ; il ne touche pas au repli, sinon il effacerait le dévoilement.
   const fitted = useRef<Side | null>(null);
   useEffect(() => {
@@ -152,8 +160,8 @@ export function RepertoireMap({ root: drawn, side, selected, onSelect, focus, pr
     fitted.current = side;
     fit(layout.bounds, size, readable);
     // La position demandée par l'adresse passe avant la vue d'ensemble : sans ça, elle sortait du cadre.
-    reveal(frameOf(layout.nodes, selected, mini), size, readable);
-  }, [side, size, layout, fit, reveal, selected, share, readable, mini]);
+    if (selected || mini || tall) reveal(frameOf(layout.nodes, selected, mini), size, readable);
+  }, [side, size, layout, fit, reveal, selected, share, readable, mini, tall]);
 
   // « Fit » replie d'abord comme à l'arrivée, puis cadre la carte ainsi repliée.
   const refit = useRef<'whole' | 'selected' | false>(false);
@@ -169,9 +177,8 @@ export function RepertoireMap({ root: drawn, side, selected, onSelect, focus, pr
     const toSelected = refit.current === 'selected';
     refit.current = false;
     fit(layout.bounds, size, readable);
-    // Un arbre plus haut que le cadre, centré en entier, pouvait laisser « Start » dehors.
-    reveal(frameOf(layout.nodes, toSelected ? selected : '', mini), size, readable);
-  }, [layout, fit, reveal, selected, size, share, readable, mini]);
+    if (toSelected || tall) reveal(frameOf(layout.nodes, toSelected ? selected : '', mini), size, readable);
+  }, [layout, fit, reveal, selected, size, share, readable, mini, tall]);
   const anchor = () => {
     const placed = layout.nodes.find((node) => node.node.key === selected);
     return placed ? { x: placed.x * transform.k + transform.x, y: placed.y * transform.k + transform.y } : undefined;
@@ -276,6 +283,7 @@ export function RepertoireMap({ root: drawn, side, selected, onSelect, focus, pr
       >
         <style>{FOCUS_STYLE}</style>
         <g
+          ref={canvas}
           style={{
             transform: `translate(${transform.x}px, ${transform.y}px) scale(${transform.k})`,
             transformOrigin: '0 0',

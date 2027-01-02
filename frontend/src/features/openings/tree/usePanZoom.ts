@@ -80,7 +80,8 @@ export function usePanZoom(ref: RefObject<HTMLElement | null>, bar = BOTTOM_BAR)
 
   const reveal = useCallback((wanted: Wanted, size: Size, floor: number) => {
     if (!size.width || !size.height) return;
-    setTransform((current) => ({ ...framed(current, wanted, size, bar, floor), animate: true }));
+    // À l'image suivante : un décalage de `hold` du même rendu doit être posé avant que le glissement n'en parte.
+    requestAnimationFrame(() => setTransform((current) => ({ ...framed(current, wanted, size, bar, floor), animate: true })));
   }, [bar]);
 
   /** La carte s'est redessinée : on la décale d'autant, sans glisser, pour que le nœud suivi reste où il était. */
