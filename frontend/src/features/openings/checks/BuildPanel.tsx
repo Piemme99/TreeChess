@@ -1,11 +1,12 @@
 import { motion } from 'framer-motion';
 import { Fragment, useMemo, useState, type ReactNode } from 'react';
+import { uciToSan } from '../domain/diagnosis';
 import { draftLines, type DraftMove } from '../domain/addition';
 import { gameAlong } from '../domain/gameAlong';
 import { evaluationWords, figurine, figurineLine, figurineMove, formatCp } from '../domain/notation';
 import { isPlayerMove } from '../domain/openingTree';
 import { formatPercent } from '../flame/format';
-import { JUDGEMENT_MARK, judgeMove, type Judgement } from '../domain/judgement';
+import { JUDGEMENT_MARK, judgeAmong, type Judgement } from '../domain/judgement';
 import { useEngineFailed, useEvaluations } from '../services/engine';
 import { levelLabel } from '../domain/level';
 import { lichessAt } from '../domain/lichessLink';
@@ -269,7 +270,14 @@ function useLastJudgement(builder: Builder): Judgement | null {
   const fens = useMemo(() => (relevant ? replayLine(path).fens.slice(-2) : []), [relevant, path]);
   const evaluations = useEvaluations(fens, ENGINE_DEPTH, relevant);
   const [before, after] = fens.map((fen) => evaluations.get(fen));
-  return relevant && before && after ? judgeMove(before.cp, after.cp, mover) : null;
+  // Comparé au coup du moteur, comme dans le tableau d'où vient le coup.
+  const best = before?.best;
+  const bestFens = useMemo(() => {
+    const san = relevant ? uciToSan(fens[0], best) : null;
+    return san ? [replayLine([...path.slice(0, -1), san]).fens.at(-1)!] : [];
+  }, [relevant, fens, best, path]);
+  const top = useEvaluations(bestFens, ENGINE_DEPTH, relevant).get(bestFens[0]);
+  return relevant && after && top ? judgeAmong(after.cp, [top.cp], mover) : null;
 }
 
 /** Les coups possibles ici, en construction comme en se promenant sur l'arbre. */
