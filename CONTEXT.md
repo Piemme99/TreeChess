@@ -219,6 +219,16 @@ offers to replace, or a move offered for removal from the
 naming the game that raised it — apart from [priorities](#priority), which are
 long work ranked by points to gain.
 
+### Backlog
+
+Every open point that asks for an update of the [repertoire](#repertoire), in one
+list, given to the player one at a time: [opening mistakes](#loss-reason) not
+dealt with, positions their games left and nothing settled since (whatever the
+day, unlike the [Session](#session)), weak openings to do, [gaps](#game-check)
+and moves no longer played. Ranked by what each costs, in points over the last 12
+months; one point per position. A skipped point waits behind the others, until a
+later game raises it again. Reviewing is not in it: it does not change the repertoire.
+
 ### Spaced repetition
 
 Replaying positions of the repertoire at growing intervals, so that it holds

@@ -34,6 +34,7 @@ interface Session {
  */
 export function useCheckSession({
   active,
+  asked,
   steps,
   deviations,
   judging,
@@ -50,6 +51,8 @@ export function useCheckSession({
   toTop,
 }: {
   active: boolean;
+  /** Hors séance, l'étape que le Backlog montre : son coup se cherche aussi avant la réponse. */
+  asked?: SessionStep;
   steps: readonly SessionStep[];
   deviations: readonly SessionStep[];
   judging: boolean;
@@ -162,14 +165,15 @@ export function useCheckSession({
 
   // Une fois par position : un deuxième écart au même endroit montre la réponse déjà cherchée.
   const [recalled, setRecalled] = useState<ReadonlyMap<string, string | null>>(new Map());
-  const recallKey = current?.kind === 'left' ? `${current.side} ${current.games[0].check.position}` : undefined;
+  const sought = current ?? asked;
+  const recallKey = sought?.kind === 'left' ? `${sought.side} ${sought.games[0].check.position}` : undefined;
   const tried = recallKey ? recalled.get(recallKey) : undefined;
   const answer = (san: string | null) => recallKey && setRecalled((known) => new Map(known).set(recallKey, san));
   const recall: Recall | undefined =
-    current && recallKey
+    sought && recallKey
       ? {
           asking: !recalled.has(recallKey),
-          tried: tried ? { san: tried, verdict: recallOf(current, tried) } : undefined,
+          tried: tried ? { san: tried, verdict: recallOf(sought, tried) } : undefined,
           onTry: answer,
           onReveal: () => answer(null),
         }

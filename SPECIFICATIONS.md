@@ -139,7 +139,7 @@ JWT routes run under a 30 s request timeout, except `POST /api/v2/games/import`.
 
 ### 3.2 Player state (`internal/handlers/player_state.go`)
 
-One JSON value per key, per user, in `player_state.state`. Accepted keys: `additions`, `addressed` (the lost games the player has dealt with, by game key, and the day), `causes` (the cause named for
+One JSON value per key, per user, in `player_state.state`. Accepted keys: `additions`, `addressed` (the lost games the player has dealt with, by game key, and the day), `backlog-skipped` (the Backlog points the player skipped, and the day), `causes` (the cause named for
 a game's decisive error, `{"lichess:abc": "clock"}`), `ignored-checks`,
 `kept-moves`, `removals`, `review`, `worked` (any other is 400); `convert`, `plan` and
 `plan-history` too, kept from screens removed on 2027-01-01 and no longer read by the app. The body must be valid JSON and at most 1 MiB

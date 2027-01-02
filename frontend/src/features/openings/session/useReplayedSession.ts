@@ -43,6 +43,7 @@ export function useReplayedSession() {
     deviations: judged.steps,
     adoptions,
     judging,
+    ignored,
     ignore,
     unignore,
     forgetIgnored,

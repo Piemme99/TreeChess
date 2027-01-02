@@ -235,7 +235,7 @@ games while the session counts positions. Fixed below.
 **Navigation: two places, and the tools Home leads to** (PMG 2027-01-01, rule changed: there was a third tab, Roadmap then
 Points lost; target path, `docs/flow/target.html`, PMG 2026-11-17). Two tabs on every screen: **Home** is the overall
 picture, it says what to work on and each line opens the right tool at the right place; **Repertoire** is the tree, to
-browse and extend. Only openings have tools so far; a new tool (tactics, mates, the clock) plugs into its box of "Where
+browse and extend. (A third, **Backlog**, is on trial since 2027-01-02: Screen 2c.) Only openings have tools so far; a new tool (tactics, mates, the clock) plugs into its box of "Where
 you lose points" and gets no tab. Three tasks start from
 Home and take the whole screen: **Check**, **Weak opening**, **Review**. A task shows a dark bar (✕ back to Home,
 its name, "2 of 5") and always ends on a summary with "Back to Home". Repertoire starts no task: a position with
@@ -327,6 +327,28 @@ saved (`convert`, `plan`, `plan-history`) stays on the server, unread.
   15/16 with the definition of an endgame.
 - **The decisive error of Check is the same move** (PMG 2027-01-01, rule changed: it was the slip, else the biggest
   blunder), when it costs at least a blunder (15 points): under that there is no better move worth looking for.
+
+### Screen 2c — Backlog, on trial (`backlog/`, PMG 2027-01-02)
+
+**Why**: an automatic mode. PMG does not want to look for what to do: the app gives it. A third tab, on trial; Home, Check
+and the tasks are unchanged.
+
+- **One point at a time, no list**: the tab opens on the heaviest, on its position, with its usual card (the tree page with
+  `backlog`). Settled, it leaves and the next one opens by itself; Undo comes back to it (`currentOf`). A heavier point
+  arriving while one is open waits its turn.
+- **What is in it**: opening mistakes not done, positions the games left, weak openings to do, gaps, moves no longer
+  played. The review is not (it changes nothing in the repertoire): it is what comes next once all is done.
+- **One unit, points over 12 months** (`queue.ts`): a weak opening, its points to gain; a mistake, the chances held before
+  it minus the result; a move off the repertoire, its games × what the engine says it costs; an opponent's move without
+  answer and a gap, the games that go through it × 5 points of chances (Lichess's inaccuracy, also the least any point off
+  the repertoire costs). That 5 is a choice, not a measure.
+- **One point per position**: an opponent's move met in games that is also a gap is asked once, with the games' card. An answer ("Keep",
+  "Not worth it", "Got it") closes the position, whatever else raised it, until a later game does.
+- **Here, things pile up** (Check keeps "nothing piles up"): a move off the repertoire played twice stays until settled,
+  set aside, or, for a lapse, until the player plays their repertoire move there in a later game. A move the engine does
+  not blame, from an earlier day, asks "Add" rather than joining by itself.
+- **Skip** puts the point behind all the others, for good (stored under `backlog-skipped`), unless a later game raises it
+  again; the end screen offers the skipped ones.
 
 ### Screen 3 — Check (use 2)
 

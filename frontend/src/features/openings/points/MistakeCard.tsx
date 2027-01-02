@@ -20,13 +20,15 @@ export interface ShownMistake {
   /** Ce que le répertoire joue déjà sur cette position, autre que l'erreur. */
   planned?: string;
   done: boolean;
+  /** Préparer un coup depuis la position, quand le répertoire n'en a pas d'autre (Backlog). */
+  onPrepare?: () => void;
   onDone: (done: boolean) => void;
   /** L'erreur d'ouverture suivante à traiter, et combien il en reste. */
   next?: { left: number; onClick: () => void };
 }
 
 /** Tout se finit ici : une fois l'erreur traitée, la carte le dit et mène à la suivante, sans repasser par son point sur Home. */
-export function MistakeCard({ lost: { game, turn, positions }, here, onBack, gameHref, homeHref, planned, done, onDone, next }: ShownMistake) {
+export function MistakeCard({ lost: { game, turn, positions }, here, onBack, gameHref, homeHref, planned, done, onDone, onPrepare, next }: ShownMistake) {
   const ply = turn.ply + 1;
   const best = uciToSan(replayLine(game.moves.slice(0, turn.ply)).fens.at(-1)!, positions[turn.ply].best);
   return (
@@ -53,6 +55,11 @@ export function MistakeCard({ lost: { game, turn, positions }, here, onBack, gam
           <Link to={homeHref} className="grid min-h-11 place-items-center rounded-full px-5 text-[15px] font-bold focus-visible:outline-2" style={next ? { ...tile(COLOURS.sand), color: COLOURS.leaf } : raised(true)}>
             Back to Home
           </Link>
+        )}
+        {here && !done && !planned && onPrepare && (
+          <button type="button" onClick={onPrepare} className="min-h-11 rounded-full px-5 text-[15px] font-bold focus-visible:outline-2" style={raised(true)}>
+            Prepare my move
+          </button>
         )}
         {!done && <DoneButton done={false} onChange={onDone} label={planned ? `Got it, I play ${figurineMove(planned, ply)}` : undefined} />}
         {!here && !done && (
