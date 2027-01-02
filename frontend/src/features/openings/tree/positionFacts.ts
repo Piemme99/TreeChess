@@ -11,7 +11,6 @@ export interface PositionFacts {
   inRepertoire: boolean;
   ply: number;
   arrows: BoardArrow[];
-  suggestions: string[];
   here: OpeningNode | undefined;
   average: number;
   leak: OpeningNode | undefined;
@@ -52,13 +51,11 @@ export function usePositionFacts({ side, path, node, recent, steps, priority, le
     return [...shown.filter((arrow) => afterLeak || arrow.san !== leak.san).slice(0, MAX_ARROWS - 1), costly];
   }, [asking, inRepertoire, node, steps, leak, settling, afterLeak, mistaken]);
   // Un point d'atterrissage par flèche, pas par coup du répertoire : dix points sur l'échiquier, c'est dix flèches de plus.
-  const suggestions = useMemo(() => arrows.filter((arrow) => 'kind' in arrow && arrow.kind === 'repertoire').map((arrow) => arrow.san), [arrows]);
   const average = useMemo(() => playerAverage(recent), [recent]);
   return {
     inRepertoire,
     ply: path.length + 1,
     arrows,
-    suggestions,
     here,
     average,
     leak,

@@ -126,7 +126,7 @@ export function BacklogPage() {
   };
   // Le coup joué en partie, là où il l'a été.
   const costly = path.join(' ') !== target.join(' ') ? undefined : point?.kind === 'mistake' ? point.lost.game.moves[point.lost.turn.ply] : point?.kind === 'settle' && point.step.kind === 'left' ? point.step.played : undefined;
-  const { position, candidates } = useExploration({ side, path, games: habits, repertoire: repertoires[side], play: playHere, enabled: point !== undefined && !playing, avoid: costly });
+  const { position, candidates } = useExploration({ side, path, games: habits, repertoire: repertoires[side], play: playHere, enabled: point !== undefined && !playing, avoid: costly ? [costly] : undefined });
   useReply(awaiting, position.fen, candidates, playHere);
   useTreeKeyboard(hand, point !== undefined);
 

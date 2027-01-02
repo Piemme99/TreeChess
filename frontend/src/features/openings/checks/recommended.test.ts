@@ -36,6 +36,6 @@ describe('the recommended move', () => {
   });
 
   it('is never the move that cost the player the game', () => {
-    expect(recommendedMove([move('Qe2', 20, { mine: 8, mineScore: 0.6 }), move('Nf3', 25, { share: 0.4 })], 'w', none, 'Qe2')).toEqual({ san: 'Nf3', why: 'strong' });
+    expect(recommendedMove([move('Qe2', 20, { mine: 8, mineScore: 0.6 }), move('Nf3', 25, { share: 0.4 })], 'w', none, ['Qe2'])).toEqual({ san: 'Nf3', why: 'strong' });
   });
 });

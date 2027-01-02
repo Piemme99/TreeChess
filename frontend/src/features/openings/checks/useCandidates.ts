@@ -58,7 +58,7 @@ const afterMove = (fen: string, san: string) => {
 };
 
 /** Les coups entre lesquels choisir depuis la position courante, avec tout ce qui aide à choisir. */
-export function useCandidates(builder: Explored, repertoire: Repertoire, { enabled = true, exploring = false, avoid }: { enabled?: boolean; exploring?: boolean; /** Le coup joué en partie qui a posé la question. */ avoid?: string } = {}): Candidates {
+export function useCandidates(builder: Explored, repertoire: Repertoire, { enabled = true, exploring = false, avoid }: { enabled?: boolean; exploring?: boolean; /** Les coups joués en partie qui ont posé la question. */ avoid?: readonly string[] } = {}): Candidates {
   const { fen, playerToMove, mine } = builder;
   const side = builder.origin.side;
   // Ses propres coups se choisissent sur ce que jouent les forts joueurs ; les réponses adverses à préparer

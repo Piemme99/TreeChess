@@ -201,7 +201,7 @@ player does not want is their call.
 
 ### Recommended move
 
-The one candidate move the product points to (an orange row) when several are as
+The one candidate move the product points to (an orange row, and the same move as an orange arrow on the board) when several are as
 good: what the player already knows comes before what others play. It is a
 suggestion, never added without them playing it.
 

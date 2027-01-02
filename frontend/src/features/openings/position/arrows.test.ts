@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { relevantArrows, withExplored } from './arrows';
+import { costlyOf, relevantArrows, withExplored } from './arrows';
 
 const planned = [
   { san: 'e4', games: 60 },
@@ -44,5 +44,11 @@ describe('withExplored', () => {
       ['d4', 'repertoire'],
       ['e4', 'recommended'],
     ]);
+  });
+});
+
+describe('costlyOf', () => {
+  it("an opponent's capture that cost points does not rule out taking back on the same square", () => {
+    expect(costlyOf([{ san: 'exd5', kind: 'costly', share: 0.5, played: true }, { san: 'Qxd5', kind: 'costly', share: 0.5 }])).toEqual(['Qxd5']);
   });
 });

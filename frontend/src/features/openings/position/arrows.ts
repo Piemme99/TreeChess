@@ -49,5 +49,5 @@ export function withExplored(arrows: readonly BoardArrow[], recommended: string 
 export const playable = (arrows: readonly BoardArrow[]): string[] =>
   arrows.flatMap((arrow) => ('kind' in arrow && (arrow.kind === 'repertoire' || arrow.kind === 'recommended') ? [arrow.san] : []));
 
-/** Le coup rouge de l'échiquier : on ne recommande pas ce qui demande à être revu. */
-export const costlyOf = (arrows: readonly BoardArrow[]): string | undefined => arrows.find((arrow) => 'kind' in arrow && arrow.kind === 'costly')?.san;
+/** Les coups rouges à jouer d'ici, jamais recommandés ; le rouge du coup adverse déjà joué n'interdit pas une reprise qui s'écrit pareil. */
+export const costlyOf = (arrows: readonly BoardArrow[]): string[] => arrows.flatMap((arrow) => ('kind' in arrow && arrow.kind === 'costly' && !arrow.played ? [arrow.san] : []));
