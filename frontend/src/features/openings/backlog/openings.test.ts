@@ -22,6 +22,14 @@ describe('backlog by opening', () => {
     expect(pointsOf(ITEMS, 'w Sicilian Defense', table)).toEqual([ITEMS[1], ITEMS[2]]);
   });
 
+  it('keeps a point in its opening when another move order to it turns out to be more played', () => {
+    const before = { ...point('d4 Nf6 c4 e6', 2), id: 'gap moving' } as BacklogItem;
+    const after = { ...before, line: 'c4 e6 d4 Nf6'.split(' ').slice(0, 2) } as BacklogItem;
+    const [{ key }] = openingsOf([before], table);
+
+    expect(pointsOf([ITEMS[0], after], key, table)).toEqual([after]);
+  });
+
   it('goes on to the heaviest opening left once the chosen one is done', () => {
     expect(pointsOf([ITEMS[0], ITEMS[3]], 'w Sicilian Defense', table)).toEqual([ITEMS[0]]);
   });

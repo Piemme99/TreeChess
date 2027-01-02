@@ -11,23 +11,21 @@ export interface BacklogOpening {
   left: number;
 }
 
+// Un point garde son ouverture : un trou peut se trouver un ordre de coups plus joué pendant la recherche, et changerait de nom sous
+// les yeux du joueur.
 const names = new Map<string, string>();
 
 /** La famille d'une ligne, sans sa variante : « Sicilian Defense: Open » et « Sicilian Defense: Alapin » se travaillent ensemble. */
 function familyOf(line: readonly string[], table: OpeningTable): string {
   if (!line.length) return 'First move';
-  const key = line.join(' ');
-  const known = names.get(key);
-  if (known) return known;
-  const name = resolveOpening(replayLine(line).fens, table)?.name.split(/: |, /)[0] ?? 'Other';
-  names.set(key, name);
-  return name;
+  return resolveOpening(replayLine(line).fens, table)?.name.split(/: |, /)[0] ?? 'Other';
 }
 
 /** Le même nom dans les deux camps fait deux ouvertures : on n'y prépare pas les mêmes coups. */
 export function openingOf(item: BacklogItem, table: OpeningTable): Omit<BacklogOpening, 'left'> {
   const line = item.kind === 'settle' && item.step.kind === 'uncovered' ? [...item.line, item.step.played] : item.line;
-  const name = familyOf(line, table);
+  const name = names.get(item.id) ?? familyOf(line, table);
+  names.set(item.id, name);
   return { key: `${item.side} ${name}`, side: item.side, name };
 }
 

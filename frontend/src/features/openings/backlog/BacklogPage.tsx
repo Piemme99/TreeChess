@@ -264,6 +264,7 @@ export function BacklogPage() {
           onChoose={(opening) => {
             // La ligne en cours attend le joueur s'il revient à ce point.
             if (unsaved.current) lines.current.set(unsaved.current.id, unsaved.current.path);
+            else if (point) lines.current.delete(point.id);
             backlog.choose(opening);
           }}
         />

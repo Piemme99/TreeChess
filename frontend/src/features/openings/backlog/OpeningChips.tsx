@@ -49,7 +49,11 @@ function Chip({ selected, here = false, count, onClick, children }: { selected: 
       type="button"
       aria-pressed={selected}
       data-here={here || undefined}
-      onClick={onClick}
+      onClick={(event) => {
+        onClick();
+        // Cliquée à la souris, elle ne garde pas le clavier : Entrée passe au point suivant.
+        if (event.detail) event.currentTarget.blur();
+      }}
       className="flex min-h-9 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full px-3 text-[13px] font-bold focus-visible:outline-2"
       style={selected ? { background: COLOURS.leaf, color: COLOURS.cream } : { background: COLOURS.sand, color: COLOURS.leaf, boxShadow: here ? `inset 0 0 0 1.5px ${COLOURS.leaf}` : undefined }}
     >
