@@ -4,7 +4,7 @@ import { uciToSan, type Evaluation } from '../domain/diagnosis';
 import { judgeAmong, judgeMove, type Judgement } from '../domain/judgement';
 import type { Side } from '../domain/playedGame';
 import { repertoireMovesAt, type Repertoire } from '../domain/repertoire';
-import { useEvaluations } from '../services/engine';
+import { useEngineFailed, useEvaluations } from '../services/engine';
 import { recommendedMove, type Recommendation } from './recommended';
 import type { Explored } from './useBuilder';
 import { useExplorerAt } from './useExplorerAt';
@@ -107,14 +107,17 @@ export function useCandidates(builder: Explored, repertoire: Repertoire, { enabl
 
   const fens = useMemo(() => base.map((row) => row.fen), [base]);
   const evaluations = useEvaluations(fens, ENGINE_DEPTH, enabled);
+  const engineFailed = useEngineFailed();
   const mover: Side = playerToMove ? side : side === 'w' ? 'b' : 'w';
 
   const known = base.flatMap((row) => evaluations.get(row.fen)?.cp ?? []);
   // Sans le coup du moteur, le meilleur du tableau ne dit pas encore ce que vaut la position : on ne marque rien.
   const engineKnown = base.some((row) => row.engine && evaluations.has(row.fen));
   const judge = (cp: number) => {
+    // Le nuage de Lichess seul peut ne jamais donner le coup du moteur : une gaffe se marque quand même.
+    const byPosition = !playerToMove || (engineFailed && !engineKnown);
     // Le tableau des réponses adverses n'a pas le coup du moteur : elles se jugent sur la position.
-    if (!playerToMove) return here ? judgeMove(here.cp, cp, mover) : null;
+    if (byPosition) return here ? judgeMove(here.cp, cp, mover) : null;
     return engineKnown ? judgeAmong(cp, known, mover) : null;
   };
   const evaluated = base.map(({ fen: after, ...row }): Candidate => {
