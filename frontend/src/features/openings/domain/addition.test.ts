@@ -52,6 +52,14 @@ describe('playedLine', () => {
   it("an opponent's move alone is not an addition: it waits for the player's answer", () => {
     expect(played('d4 d5 c4').complete).toBe(false);
   });
+
+  it("an opponent's move that transposes is added once answered, even with the repertoire's own move", () => {
+    const known = (moves: string): PlayedGame[] => Array.from({ length: 10 }, () => ({ side: 'w', moves: moves.split(' '), score: 1, playedAt: '2025-06-01' }));
+    const white = createRepertoire([...known('d4 Nf6 c4 e6 Nc3 d5 Bg5'), ...known('d4 d5 c4 e6 Nc3 c5')], 'w', '2026-01-01');
+    const line = playedLine(white, 'd4 d5 c4 e6 Nc3 Nf6 Bg5'.split(' '), []);
+    expect(line.moves.map((added) => added.san)).toEqual(['Nf6']);
+    expect(line.complete).toBe(true);
+  });
 });
 
 describe('takeBack', () => {

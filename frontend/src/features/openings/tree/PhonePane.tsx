@@ -24,7 +24,8 @@ export function PhonePane(props: PhonePaneProps) {
   const facts = usePositionFacts(props);
   const { inRepertoire, arrows, suggestions, prioritised, settling } = facts;
   const asking = props.recall?.asking ?? false;
-  const { position, candidates } = useExploration({ side, path, games: props.games, play: onMove, enabled: !asking });
+  // Un coup du tableau, sous l'échiquier, y remonte.
+  const { position, candidates } = useExploration({ side, path, games: props.games, play: (san) => onJump([...path, san]), enabled: !asking });
   const planned = useMemo(() => new Set(repertoireMovesAt(props.repertoire, position.fen).map((move) => move.san)), [props.repertoire, position.fen]);
 
   return (
