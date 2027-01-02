@@ -17,8 +17,9 @@ import { lineThrough, replayLine } from '../position/replay';
 import { formatShortDay } from '../replay/formatDay';
 import { Badge } from '../practice/Badge';
 import { LichessLink } from '../workshop/LichessLink';
-import { COLOURS, ENGINE, raised, REPERTOIRE, SPRING, tile } from '../workshop/theme';
+import { COLOURS, ENGINE, raised, RECOMMENDED, REPERTOIRE, SPRING, tile } from '../workshop/theme';
 import type { Builder, Explored } from './useBuilder';
+import { recommendedMove } from './recommended';
 import { ENGINE_DEPTH, type Candidate, type Candidates } from './useCandidates';
 
 interface BuildPanelProps {
@@ -271,7 +272,15 @@ function useLastJudgement(builder: Builder): Judgement | null {
 }
 
 /** Les coups possibles ici, en construction comme en se promenant sur l'arbre. */
-export function CandidateTable({ builder, candidates, onPoint, compact, planned }: { builder: Explored; candidates: Candidates; onPoint: (san: string | null) => void; compact: boolean; planned: ReadonlySet<string> }) {
+export function CandidateTable({ builder, candidates, onPoint, compact, planned, avoid }: {
+  builder: Explored;
+  candidates: Candidates;
+  onPoint: (san: string | null) => void;
+  compact: boolean;
+  planned: ReadonlySet<string>;
+  /** Le coup joué en partie qui a posé la question : jamais recommandé. */
+  avoid?: string;
+}) {
   const { rows, costly, explorer, pool } = candidates;
   const poolLabel = usePoolLabel(pool);
   const engineFailed = useEngineFailed();
@@ -290,6 +299,9 @@ export function CandidateTable({ builder, candidates, onPoint, compact, planned 
   const habit = builder.playerToMove ? [...all].filter((row) => row.mine >= 2).sort((a, b) => b.mine - a.mine)[0]?.san : undefined;
   const ordered = habit ? [...all.filter((row) => row.san === habit), ...all.filter((row) => row.san !== habit)] : all;
   const worst = scored.length > 1 ? scored.reduce((low, row) => (row.mineScore! < low.mineScore! ? row : low)).san : undefined;
+  // Une fois tout arrivé seulement : un surlignage qui saute d'un coup à l'autre ne recommande rien.
+  const settled = explorer !== 'asking' && (engineFailed || (candidates.here !== undefined && all.every((row) => row.cp !== undefined)));
+  const recommended = builder.playerToMove && settled ? recommendedMove(rows, builder.origin.side, planned, avoid) : undefined;
   return (
     <div className="flex flex-col gap-1.5">
       <span className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[12px] font-semibold" style={{ color: COLOURS.leafSoft }}>
@@ -326,7 +338,7 @@ export function CandidateTable({ builder, candidates, onPoint, compact, planned 
               </tr>
             )}
             <tr className="text-left">
-              <th className="pb-1 pr-2 font-semibold">Move</th>
+              <th className="pb-1 pl-1.5 pr-2 font-semibold">Move</th>
               {stats && <th className={`pb-1 px-1.5 font-semibold ${compact ? 'hidden sm:table-cell' : ''}`}>played</th>}
               {stats && (
                 <th className="pb-1 px-1.5 text-right font-semibold" title={`How ${side} scores after this move: Lichess ${poolLabel}`}>
@@ -336,7 +348,7 @@ export function CandidateTable({ builder, candidates, onPoint, compact, planned 
               <th className="pb-1 px-1.5 text-right font-semibold" title="Engine: + is good for you">
                 Engine
               </th>
-              <th className="pb-1 pl-2 text-right font-semibold" title="Your games · score, 12 months">
+              <th className="pb-1 pl-2 pr-1.5 text-right font-semibold" title="Your games · score, 12 months">
                 You
               </th>
             </tr>
@@ -355,6 +367,7 @@ export function CandidateTable({ builder, candidates, onPoint, compact, planned 
                 best={best}
                 yours={(row.san === builder.origin.reply && builder.path.length === builder.start.length) || row.san === habit}
                 planned={planned.has(row.san)}
+                recommended={row.san === recommended}
                 engineFailed={engineFailed}
                 mine={builder.playerToMove}
                 onPlay={() => {
@@ -373,7 +386,7 @@ export function CandidateTable({ builder, candidates, onPoint, compact, planned 
   );
 }
 
-function CandidateRow({ row, ply, faded, stats, compact, side, worst, best, yours, planned, engineFailed, mine, onPlay, onPoint }: {
+function CandidateRow({ row, ply, faded, stats, compact, side, worst, best, yours, planned, recommended, engineFailed, mine, onPlay, onPoint }: {
   row: Candidate;
   ply: number;
   faded: boolean;
@@ -384,6 +397,7 @@ function CandidateRow({ row, ply, faded, stats, compact, side, worst, best, your
   best: number | undefined;
   yours: boolean;
   planned: boolean;
+  recommended: boolean;
   engineFailed: boolean;
   /** Un coup du joueur : lui seul se juge ; ceux de l'adversaire, il les subit. */
   mine: boolean;
@@ -393,13 +407,17 @@ function CandidateRow({ row, ply, faded, stats, compact, side, worst, best, your
   const low = row.score !== undefined && best !== undefined && row.score < best - 0.05;
   return (
     <tr
-      className="cursor-pointer hover:bg-[oklch(0.975_0.012_85)] focus-visible:outline-2"
-      style={{ borderTop: `1px solid ${COLOURS.sand}`, opacity: faded ? 0.7 : 1 }}
+      className={`cursor-pointer focus-visible:outline-2 ${recommended ? '' : 'hover:bg-[oklch(0.975_0.012_85)]'}`}
+      style={{
+        borderTop: `1px solid ${COLOURS.sand}`,
+        opacity: faded ? 0.7 : 1,
+        ...(recommended ? { background: RECOMMENDED, boxShadow: `inset 4px 0 0 ${COLOURS.kumquat}` } : {}),
+      }}
       onMouseEnter={onPoint}
       onClick={onPlay}
-      aria-label={`Play ${row.san}`}
+      aria-label={recommended ? `Play ${row.san}, recommended` : `Play ${row.san}`}
     >
-      <td className="whitespace-nowrap py-1.5 pr-1.5 text-[15px] font-extrabold">
+      <td className="whitespace-nowrap py-1.5 pl-1.5 pr-1.5 text-[15px] font-extrabold">
         <button
           type="button"
           onClick={(event) => {
@@ -445,7 +463,7 @@ function CandidateRow({ row, ply, faded, stats, compact, side, worst, best, your
       <td className="whitespace-nowrap px-1.5 py-1.5 text-right tabular-nums">
         {row.cp === undefined ? <span style={{ color: COLOURS.leafSoft }}>{engineFailed ? '—' : '…'}</span> : formatCp(side === 'w' ? row.cp : -row.cp)}
       </td>
-      <td className="whitespace-nowrap py-1.5 pl-2 text-right" style={{ color: row.san === worst ? COLOURS.terracotta : COLOURS.leafSoft }}>
+      <td className="whitespace-nowrap py-1.5 pl-2 pr-1.5 text-right" style={{ color: row.san === worst ? COLOURS.terracotta : COLOURS.leafSoft }}>
         {row.mine > 0 ? (
           <>
             {row.mine}

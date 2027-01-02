@@ -249,7 +249,7 @@ export function BacklogPage() {
   );
   const table = (
     <div className="rounded-2xl px-4 py-3" style={{ background: COLOURS.paper }}>
-      <CandidateTable builder={position} candidates={candidates} onPoint={(san) => setPointedAt(san ? { fen: position.fen, san } : null)} compact planned={plannedHere} />
+      <CandidateTable builder={position} candidates={candidates} onPoint={(san) => setPointedAt(san ? { fen: position.fen, san } : null)} compact planned={plannedHere} avoid={costly} />
     </div>
   );
   const bar = point && (

@@ -199,6 +199,12 @@ move, the engine's own move and their own games. Choosing, rather than
 accepting a ready-made line, is how the moves are learned, and a main line the
 player does not want is their call.
 
+### Recommended move
+
+The one candidate move the product points to (an orange row) when several are as
+good: what the player already knows comes before what others play. It is a
+suggestion, never added without them playing it.
+
 ### Proposed addition
 
 Moves the product drafts for a line, from the player's own habits rather than

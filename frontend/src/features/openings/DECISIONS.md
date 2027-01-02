@@ -352,6 +352,11 @@ and the tasks are unchanged.
   there at once; the opponent answers by itself with the move most played at the player's level, else the one met most in their
   games, else the engine's (`likelyReply`). One goes on as long as one likes. Stepping back stops it until the player's next
   move; there, another move can be chosen for either side. Reduced motion: the line is set down at once.
+- **One recommended move, its row in orange** (PMG 2027-01-02: when every move looks good, he does not know which to choose, and
+  wants no figure more to compare). On the player's moves, everywhere the candidate table shows (`checks/recommended.ts`):
+  their repertoire move unless the engine marks it; else, among the moves within 3 points of chances of the best, the one
+  they played most (3 games at least, half the points or more); else the one strong players play most; else the engine's. Never the game's move that
+  raised the point. It waits for every evaluation, so that it does not jump.
 - **One button, "Next →"** (or Enter), is the only thing to confirm: it keeps the line on the board up to the player's last move
   ("+3 moves" beside it says what) and goes on. The reply that played itself after that move is not prepared. Nothing prepared, it
   reads "Skip →". One line per point: a second variation is for the Repertoire.
