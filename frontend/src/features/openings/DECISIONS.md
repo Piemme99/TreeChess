@@ -36,7 +36,7 @@ section title. Code named in a section may since have moved or gone: the current
   stylised tactile objects. The variants were deleted on 2026-11-24 (git history before that date,
   `design-prototype/`). Everything on screen uses `workshop/theme.ts`.
 - **One colour per meaning on every board** (`ARROW` in `workshop/theme.ts`): repertoire green,
-  engine blue (orange until 2027-01-01: PMG could not tell it from the red), a move that costs points red, other played moves grey. Screens ask for a
+  the recommended move orange, the engine blue (orange until 2027-01-01: PMG could not tell it from the red), a move that costs points red, other played moves grey. Screens ask for a
   meaning, never a colour (PMG, 2026-10-18: the engine was green on Openings, orange on Games).
 - **Clicking a priority previews it** (side, zoom, board) and stays on the page: a click must give a
   preview first.
@@ -206,7 +206,7 @@ three sizes (full, mini, hidden) under the moves, at the left edge, or in a dock
 height.
 Walking the tree shows what building did: the moves of the Lichess explorer (up to six), the engine, the player's own
 games and the evaluation bar, on every position, in or off the repertoire (`tree/useExploration.ts`); nothing of it while
-the player looks for a move in Check. The engine's move is a third arrow colour on the tree, blue as everywhere; at
+the player looks for a move in Check. The recommended move is a third arrow colour on the tree, orange (the engine's, blue, until 2027-01-02); at
 three arrows it replaces the least played repertoire move, never the costly one. In a task the decision comes above the
 moves, otherwise the moves come first, then "Practise from here", then the decision. → follows the line one stepped back from, then the most played move. The phone
 keeps its screen: board, line, repertoire moves, then the candidate moves.
@@ -357,6 +357,7 @@ and the tasks are unchanged.
   their repertoire move unless the engine marks it; else, among the moves within 3 points of chances of the best, the one
   they played most (3 games at least, half the points or more); else the one strong players play most; else the engine's. Never the game's move that
   raised the point. It waits for every evaluation, so that it does not jump; an evaluation that never comes, no orange.
+  The suggestion arrow on the board is the same move, in orange, instead of the engine's blue one or its green one (PMG 2027-01-02).
   A small (i) on the row says why on hover, or a tap (PMG 2027-01-02): "In your repertoire", "You play it · 63%"…
 - **One button, "Next →"** (or Enter), is the only thing to confirm: it keeps the line on the board up to the player's last move
   ("+3 moves" beside it says what) and goes on. The reply that played itself after that move is not prepared. Nothing prepared, it

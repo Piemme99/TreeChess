@@ -47,7 +47,7 @@ export function Info({ label, text }: { label: string; text: string }) {
           if (event.detail !== 0 && wasOpen.current) close();
           else show(event.currentTarget);
         }}
-        className="relative inline-grid size-[13px] shrink-0 cursor-help place-items-center rounded-full border text-[9px] font-bold leading-none opacity-70 hover:opacity-100 before:absolute before:-inset-1.5 before:content-[''] focus-visible:outline-2"
+        className="relative inline-grid size-[13px] shrink-0 cursor-help place-items-center rounded-full border text-[9px] font-bold leading-none opacity-70 hover:opacity-100 focus-visible:opacity-100 before:absolute before:-inset-1.5 before:-left-0.5 before:content-[''] focus-visible:outline-2"
         style={{ borderColor: COLOURS.leaf, color: COLOURS.leaf }}
       >
         i

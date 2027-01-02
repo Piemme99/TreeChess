@@ -24,17 +24,30 @@ export function relevantArrows(planned: readonly ArrowCandidate[], total: number
 }
 
 /**
- * En se promenant, le coup du moteur s'ajoute aux flèches du répertoire, puis celui que le joueur pointe dans le tableau.
- * À trois flèches, c'est le coup du répertoire le moins joué qui cède sa place, jamais celui qui coûte des points.
+ * Le coup recommandé, orange comme sa ligne du tableau, s'ajoute aux flèches du répertoire ou y remplace sa flèche verte ; puis
+ * celui que le joueur pointe. À trois flèches, c'est le coup du répertoire le moins joué qui cède sa place, jamais celui qui
+ * coûte des points.
  */
-export function withExplored(arrows: readonly BoardArrow[], engine: string | null, pointed: string | null): BoardArrow[] {
+export function withExplored(arrows: readonly BoardArrow[], recommended: string | undefined, pointed: string | null): BoardArrow[] {
   let shown = [...arrows];
+  const isPlanned = (arrow: BoardArrow) => 'kind' in arrow && arrow.kind === 'repertoire';
   const has = (san: string) => shown.some((arrow) => arrow.san === san && !arrow.played);
-  if (engine && !has(engine)) {
-    const least = shown.filter((arrow) => 'kind' in arrow && arrow.kind === 'repertoire').at(-1);
-    if (shown.length >= MAX_ARROWS) shown = shown.filter((arrow) => arrow !== least);
-    shown.push({ san: engine, kind: 'engine', share: 0.5, emphasis: true });
+  if (recommended) {
+    const own = shown.find((arrow) => arrow.san === recommended && isPlanned(arrow));
+    shown = shown.filter((arrow) => arrow !== own);
+    if (!has(recommended)) {
+      const least = shown.filter(isPlanned).at(-1);
+      if (shown.length >= MAX_ARROWS) shown = shown.filter((arrow) => arrow !== least);
+      shown.push({ san: recommended, kind: 'recommended', share: own?.share ?? 0.5, emphasis: true });
+    }
   }
   if (pointed && !has(pointed)) shown.push({ san: pointed, kind: 'neutral', share: 0.5, emphasis: true });
   return shown;
 }
+
+/** Les coups où poser un point d'atterrissage : ceux à jouer, pas ceux qu'on regarde. */
+export const playable = (arrows: readonly BoardArrow[]): string[] =>
+  arrows.flatMap((arrow) => ('kind' in arrow && (arrow.kind === 'repertoire' || arrow.kind === 'recommended') ? [arrow.san] : []));
+
+/** Le coup rouge de l'échiquier : on ne recommande pas ce qui demande à être revu. */
+export const costlyOf = (arrows: readonly BoardArrow[]): string | undefined => arrows.find((arrow) => 'kind' in arrow && arrow.kind === 'costly')?.san;

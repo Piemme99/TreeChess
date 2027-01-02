@@ -23,10 +23,10 @@ function useSettled(fen: string): boolean {
  * Se promener comme sur l'explorateur de Lichess : à chaque position, les coups des joueurs, ceux du joueur et le moteur,
  * sans rien construire. Éteint quand le joueur cherche son coup : tout le lui soufflerait.
  */
-export function useExploration({ side, path, games, repertoire, play, enabled }: { side: Side; path: readonly string[]; games: readonly PlayedGame[]; repertoire: Repertoire; play: (san: string) => void; enabled: boolean }) {
+export function useExploration({ side, path, games, repertoire, play, enabled, avoid }: { side: Side; path: readonly string[]; games: readonly PlayedGame[]; repertoire: Repertoire; play: (san: string) => void; enabled: boolean; avoid?: string }) {
   const fen = useMemo(() => replayLine(path).fens[path.length], [path]);
   const settled = useSettled(fen);
   const habits = useMemo(() => habitsAt(games, path), [games, path]);
   const position: Explored = { origin: { side }, start: path, path, fen, playerToMove: (fen.split(' ')[1] === 'w') === (side === 'w'), ...habits, play };
-  return { position, candidates: useCandidates(position, repertoire, { enabled: enabled && settled, exploring: true }) };
+  return { position, candidates: useCandidates(position, repertoire, { enabled: enabled && settled, exploring: true, avoid }) };
 }

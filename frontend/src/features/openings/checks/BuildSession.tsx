@@ -7,6 +7,7 @@ import { repertoireMovesAt, type Repertoire } from '../domain/repertoire';
 import type { BoardArrow } from '../board/ArrowBoard';
 import { useEngineBlind } from '../session/useJudgedSteps';
 import { SPLIT_BOARD, SPLIT_ROW, SPLIT_SIDE } from '../tree/split';
+import { withExplored } from '../position/arrows';
 import { ARROW } from '../workshop/theme';
 import { BuildPanel } from './BuildPanel';
 import { useBuilder, type BuildOrigin } from './useBuilder';
@@ -63,24 +64,25 @@ export function BuildSession({ origin, games, repertoire, onAccept, onCancel, st
   // Un coup pointé n'a de sens que dans sa position : joué, il serait illégal dans la suivante.
   const [pointedAt, setPointedAt] = useState<{ fen: string; san: string } | null>(null);
   const pointed = pointedAt?.fen === builder.fen ? pointedAt.san : null;
-  const engine = builder.playerToMove ? (candidates.here?.san ?? null) : null;
+  const recommended = candidates.recommended?.san;
   const atStart = origin.played !== undefined && builder.path.length === builder.start.length;
-  // Quand le moteur jouerait le coup de la partie, la flèche est à lui : le bleu dit plus que le rouge.
-  const agree = atStart && engine === origin.played;
+  // Le coup de la partie peut être le bon : l'orange dit alors plus que le rouge.
+  const agree = atStart && recommended === origin.played;
   const arrows = useMemo((): BoardArrow[] => {
-    const shown = repertoireMovesAt(repertoire, builder.fen)
+    const planned = repertoireMovesAt(repertoire, builder.fen)
       .slice(0, MAX_ARROWS)
       .map((move): BoardArrow => ({ san: move.san, kind: 'repertoire', share: 0.5 }));
+    const shown = withExplored(planned, recommended, null);
     // Le coup de la partie reste rouge même s'il est candidat : c'est lui qu'on juge.
     if (atStart && !agree) shown.push({ san: origin.played!, kind: 'costly', share: 0.5 });
     const ranked = [...candidates.rows].sort((a, b) => Number(b.engine) - Number(a.engine) || (b.share ?? 0) - (a.share ?? 0) || b.mine - a.mine);
     for (const row of ranked) {
       if (shown.some((arrow) => arrow.san === row.san)) continue;
       if (shown.length >= MAX_ARROWS && row.san !== pointed) continue;
-      shown.push({ san: row.san, kind: row.engine ? 'engine' : 'neutral', share: Math.max(row.share ?? 0.2, 0.2), emphasis: row.engine || row.san === pointed });
+      shown.push({ san: row.san, kind: 'neutral', share: Math.max(row.share ?? 0.2, 0.2), emphasis: row.san === pointed });
     }
     return shown;
-  }, [repertoire, builder.fen, candidates.rows, atStart, agree, origin.played, pointed]);
+  }, [repertoire, builder.fen, candidates.rows, recommended, atStart, agree, origin.played, pointed]);
   const suggestions = useMemo(() => arrows.flatMap((arrow) => ('kind' in arrow && arrow.kind === 'costly' ? [] : [arrow.san])), [arrows]);
   const fresh = useMemo(() => {
     const added = draftMoves(builder.draft);
@@ -105,7 +107,7 @@ export function BuildSession({ origin, games, repertoire, onAccept, onCancel, st
         </WithEvalBar>
         <p className={`flex-wrap justify-center gap-x-3 gap-y-0.5 px-1 text-[11px] font-semibold ${stacked ? 'hidden lg:flex' : 'flex'}`} style={{ color: ARROW.neutral.colour }}>
           <Swatch colour={ARROW.repertoire.colour}>repertoire</Swatch>
-          {engine && <Swatch colour={ARROW.engine.colour}>engine{agree && ' · your move'}</Swatch>}
+          {recommended && <Swatch colour={ARROW.recommended.colour}>recommended{agree && ' · your move'}</Swatch>}
           {atStart && !agree && <Swatch colour={ARROW.costly.colour}>your move</Swatch>}
           {arrows.some((arrow) => 'kind' in arrow && arrow.kind === 'neutral') && <Swatch colour={ARROW.neutral.colour}>other moves</Swatch>}
         </p>

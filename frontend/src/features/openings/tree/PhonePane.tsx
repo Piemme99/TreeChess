@@ -5,6 +5,7 @@ import { figurineMove } from '../domain/notation';
 import { isPlayerMove } from '../domain/openingTree';
 import type { Side } from '../domain/playedGame';
 import { repertoireMovesAt } from '../domain/repertoire';
+import { costlyOf, playable, withExplored } from '../position/arrows';
 import { MistakeCard } from '../points/MistakeCard';
 import { COLOURS, REPERTOIRE } from '../workshop/theme';
 import { LineStrip } from './LineStrip';
@@ -22,10 +23,13 @@ interface PhonePaneProps extends PositionPaneProps {
 export function PhonePane(props: PhonePaneProps) {
   const { side, path, trail, node, steps, priority, actions, onLead, onSkip, onNextPriority, onRemove, onGoToWeak, onMove, onJump, onSelect } = props;
   const facts = usePositionFacts(props);
-  const { inRepertoire, arrows, suggestions, prioritised, settling } = facts;
+  const { inRepertoire, prioritised, settling } = facts;
   const asking = props.recall?.asking ?? false;
   // Un coup du tableau, sous l'échiquier, y remonte.
-  const { position, candidates } = useExploration({ side, path, games: props.games, repertoire: props.repertoire, play: (san) => onJump([...path, san]), enabled: !asking });
+  const { position, candidates } = useExploration({ side, path, games: props.games, repertoire: props.repertoire, play: (san) => onJump([...path, san]), enabled: !asking, avoid: costlyOf(facts.arrows) });
+  const recommended = candidates.recommended?.san;
+  const arrows = useMemo(() => (asking ? facts.arrows : withExplored(facts.arrows, recommended, null)), [asking, facts.arrows, recommended]);
+  const suggestions = useMemo(() => playable(arrows), [arrows]);
   const planned = useMemo(() => new Set(repertoireMovesAt(props.repertoire, position.fen).map((move) => move.san)), [props.repertoire, position.fen]);
 
   return (
