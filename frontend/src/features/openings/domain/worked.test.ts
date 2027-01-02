@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { GameCheck } from './gameCheck';
 import type { GameScore, PlayedGame } from './playedGame';
-import { adherence, splitWorked, worksOn } from './worked';
+import { adherence, splitWorked, weakWorkedBy, worksOn } from './worked';
 
 const game = (moves: string, playedAt: string, check: GameCheck) => ({ game: { side: 'b', moves: moves.split(' '), score: 1, playedAt } satisfies PlayedGame, check });
 const left: GameCheck = { kind: 'left', ply: 3, played: 'Nf6', planned: ['d5'], position: '' };
@@ -65,5 +65,20 @@ describe('worksOn', () => {
     expect(worksOn(caroKann, 'w', [['e4', 'c6']])).toBe(false);
     expect(worksOn(caroKann, 'w', [['e4', 'c6', 'Nc3', 'd5']])).toBe(false);
     expect(worksOn(caroKann, 'b', [['e4', 'c6', 'd4', 'd5']])).toBe(false);
+  });
+});
+
+describe('weakWorkedBy', () => {
+  const weak = { side: 'b' as const, path: ['d4', 'd5'], leak: 'c4', games: 20, score: 0.3, average: 0.5, pointsToGain: 4 };
+  const added = (leftAt: string, line: string) => weakWorkedBy([weak], 'b', leftAt.split(' '), line.split(' '));
+
+  it('an answer added while browsing to the worst reply of a weak opening works it', () => {
+    expect(added('d4 d5 c4', 'd4 d5 c4 e6')).toBe(weak);
+    expect(added('d4 d5', 'd4 d5 c4 e6')).toBe(weak);
+  });
+
+  it('an answer to another reply, or a move added much deeper, leaves it to work on', () => {
+    expect(added('d4 d5', 'd4 d5 Nf3 Nf6')).toBeUndefined();
+    expect(added('d4 d5 c4 e6 Nc3', 'd4 d5 c4 e6 Nc3 Nf6')).toBeUndefined();
   });
 });

@@ -6,13 +6,14 @@ import { DecisiveErrorStep } from '../checks/DecisiveErrorStep';
 import { CAUSES } from '../checks/errorSteps';
 import { useErrorSession } from '../checks/useErrorSession';
 import { originAt } from '../checks/useBuilder';
-import type { AddedMove, Addition } from '../domain/addition';
+import { playedLine, type AddedMove, type Addition } from '../domain/addition';
 import { levelLabel } from '../domain/level';
 import { lichessAt } from '../domain/lichessLink';
 import { figurineLine, figurineMove } from '../domain/notation';
 import { isPlayerMove } from '../domain/openingTree';
 import type { Side } from '../domain/playedGame';
 import { canPractiseFrom } from '../domain/practice';
+import { shownLine } from '../domain/priorities';
 import { positionKey, repertoireMovesAt } from '../domain/repertoire';
 import { useGaps } from '../gaps/useGaps';
 import { lineThrough, replayLine } from '../position/replay';
@@ -30,7 +31,7 @@ import { Toast } from '../workshop/Toast';
 import { useToast } from '../workshop/useToast';
 import { useWide } from '../workshop/useWide';
 import { PhonePane } from './PhonePane';
-import { PositionPane } from './PositionPane';
+import { PositionPane, type StepActions } from './PositionPane';
 import { RepertoireMap } from './RepertoireMap';
 import { findByPosition, nodeAlong } from './repertoireMap';
 import { storedPanels, storePanels, type Panels } from './panels';
@@ -38,7 +39,7 @@ import { TreePanel } from './SidePanel';
 import { paneSizes } from './split';
 import { SideTabs } from './SideTabs';
 import { CheckSummary, GapsLooking, GapSummary, PreparedSummary } from './TaskSummaries';
-import { useBuilding } from './useBuilding';
+import { useBuilding, type Building } from './useBuilding';
 import { useCheckSession } from './useCheckSession';
 import { useDayAnnouncements } from './useDayAnnouncements';
 import { useGapTask } from './useGapTask';
@@ -51,7 +52,7 @@ import { WeakWayBack } from './WeakWayBack';
 import { useAnalysedGames } from '../analysis/useAnalysedGames';
 import { lostGames, type LostGame } from '../domain/lostGames';
 import { addressesMistake } from '../domain/addressed';
-import { worksOn } from '../domain/worked';
+import { weakWorkedBy, worksOn } from '../domain/worked';
 import { BacklogBar, BacklogEmpty } from '../backlog/BacklogBar';
 import { useBacklog } from '../backlog/useBacklog';
 import { previewHref } from '../points/links';
@@ -101,6 +102,8 @@ export function TreePage({ backlog: inBacklog = false }: { backlog?: boolean }) 
   const walk = useTreeWalk(maps, asked);
   const { side, root, path, node } = walk;
   const { building, buildPath, build, follow, showLines, habits, shownPreview } = useBuilding({ walk, known, day: replay.day, toTop, scrollUp });
+  const browsing = !task && !inBacklog;
+  const played = useMemo(() => playedLine(repertoires[side], path, habits), [repertoires, side, path, habits]);
   const scan = useGaps(repertoires, task === 'gap' || inBacklog);
 
   // Ouvert d'un point « Opening mistake » de Home, ou donné par le Backlog : l'erreur reste à côté de la position où elle a été jouée.
@@ -182,23 +185,23 @@ export function TreePage({ backlog: inBacklog = false }: { backlog?: boolean }) 
       }
     : undefined;
 
-  const accept = (moves: AddedMove[], lines: (readonly string[])[]) => {
-    if (!building) return;
-    const addition: Addition = { side: building.origin.side, addedAt: replay.day, moves };
-    const workedPoint = point?.kind === 'weak' && worksOn(point.priority, building.origin.side, lines) ? { side: point.side, path: point.priority.path } : undefined;
-    const target = building.worked ?? workedPoint ?? weak.workedBy(building.origin.side, lines);
+  /** Ajoute des coups au répertoire : ceux d'une construction (`from`), ou la ligne jouée sur l'échiquier. */
+  const accept = (to: Side, moves: AddedMove[], lines: (readonly string[])[], from?: Pick<Building, 'stepKey' | 'worked'>) => {
+    const addition: Addition = { side: to, addedAt: replay.day, moves };
+    const workedPoint = point?.kind === 'weak' && worksOn(point.priority, to, lines) ? { side: point.side, path: point.priority.path } : undefined;
+    const target = from?.worked ?? workedPoint ?? weak.workedBy(to, lines);
     const worked = target && { ...target, since: replay.day };
     if (worked) work(worked);
     if (worked && task === 'weak') weak.setPrepared({ moves: moves.length, line: lines[0] ?? [] });
-    const filled = task === 'gap' && gapTask.fills(building.origin.side, lines);
+    const filled = task === 'gap' && gapTask.fills(to, lines);
     if (filled) gapTask.prepare(moves.length, lines[0] ?? []);
     pin(lines.map((line) => line.join(' ')));
     // Un autre coup préparé à l'erreur ou avant : elle est traitée, sa carte le dit et son point sur Home se coche.
     const settled =
-      lost && mistake && !mistake.done && building.origin.side === lost.game.side && addressesMistake(lost.game.moves.slice(0, lost.turn.ply + 1), replayLine(lost.game.moves.slice(0, lost.turn.ply)).fens, lost.game.side, moves);
+      lost && mistake && !mistake.done && to === lost.game.side && addressesMistake(lost.game.moves.slice(0, lost.turn.ply + 1), replayLine(lost.game.moves.slice(0, lost.turn.ply)).fens, lost.game.side, moves);
     if (lost && settled) mark(lost.game.key, true);
     const text = `${moves.length} ${moves.length === 1 ? 'move' : 'moves'} added`;
-    const step = building.stepKey ? check.live.get(building.stepKey) : undefined;
+    const step = from?.stepKey ? check.live.get(from.stepKey) : undefined;
     if (step) {
       check.settle(step, addition, text, lost && settled ? () => mark(lost.game.key, false) : undefined);
       return;
@@ -207,7 +210,7 @@ export function TreePage({ backlog: inBacklog = false }: { backlog?: boolean }) 
     build(null);
     // Une ligne qui retombe sur une position déjà dessinée y est rangée : on le dit, et la sélection y va.
     const line0 = lines[0];
-    const landing = line0 && findByPosition(maps[building.origin.side], positionKey(replayLine(line0).fens[line0.length]));
+    const landing = line0 && findByPosition(maps[to], positionKey(replayLine(line0).fens[line0.length]));
     const transposed = landing && landing.key !== line0.join(' ') ? landing : undefined;
     // Dans la tâche, le bilan remplace la carte : annuler y revient.
     const inTask = (worked !== undefined && task === 'weak') || filled;
@@ -224,8 +227,26 @@ export function TreePage({ backlog: inBacklog = false }: { backlog?: boolean }) 
     });
     // La ligne ajoutée se voit tout de suite, même trop fine pour l'arrivée.
     const line = transposed ? transposed.path : lines[0];
-    if (line) walk.reveal(building.origin.side, line);
+    if (line) walk.reveal(to, line);
   };
+  const addPlayed = () => {
+    const weakHere = browsing ? weakWorkedBy(priorities, side, node.path, path) : undefined;
+    accept(side, played.moves, [path], { worked: weakHere && { side, path: weakHere.path } });
+  };
+  // En se promenant, rien ne s'ouvre à la place du volet : on va à la position, on y joue, on ajoute.
+  const stepActions: StepActions = browsing
+    ? {
+        ...check.actions,
+        onPrepare: (step) => {
+          walk.play(step.played);
+          toTop();
+        },
+        onBuild: (step) => {
+          check.actions.onAdd(step);
+          walk.play(step.played);
+        },
+      }
+    : check.actions;
 
   const pane$ = building ? (
     <BuildSession
@@ -233,7 +254,7 @@ export function TreePage({ backlog: inBacklog = false }: { backlog?: boolean }) 
       origin={building.origin}
       games={habits}
       repertoire={repertoires[building.origin.side]}
-      onAccept={accept}
+      onAccept={(moves, lines) => accept(building.origin.side, moves, lines, building)}
       onCancel={() => build(null)}
       onLines={showLines}
       onPath={follow}
@@ -254,7 +275,9 @@ export function TreePage({ backlog: inBacklog = false }: { backlog?: boolean }) 
     // En séance, une décision par écran : l'autre coup joué ici vient à l'écran suivant, sur le même échiquier.
     steps: current && stepsHere.includes(current) ? [current] : stepsHere,
     priority,
-    actions: check.actions,
+    actions: stepActions,
+    games: habits,
+    repertoire: repertoires[side],
     recall,
     mistake,
     lead: session ? ('settle' as const) : walk.lead,
@@ -268,14 +291,21 @@ export function TreePage({ backlog: inBacklog = false }: { backlog?: boolean }) 
     priorityCount: task === 'weak' || inBacklog ? undefined : priorities.length,
     onNextPriority: weak.onLine ? weak.next : undefined,
     onDonePriority: weak.onLine && weak.last ? () => void navigate(wayBack.to) : undefined,
-    onExtend: () => build({ origin: originAt(side, node.path, path) }),
+    addable: played,
+    onAddLine: addPlayed,
+    onPrepareGap: () => build({ origin: originAt(side, node.path, path) }),
     stopped: !inBacklog ? stoppedActions : shownPoint?.kind === 'stopped' ? { ...stoppedActions, moves: [shownPoint.move], onNext: undefined } : undefined,
     onRemove,
     // Une tâche a son but : on n'en sort pas par l'entraînement.
     practise: task || inBacklog || !canPractiseFrom(side, path.length) ? undefined : { href: `${pathOf('practice')}?${here}`, back: `${pathOf('tree')}?${back}` },
     gap: shownPoint?.kind === 'gap' ? { reach: shownPoint.gap.reach, level: levelLabel(opponents) } : gapTask.onLine ? { rank: gapTask.rank, reach: gapTask.gap!.reach, level: levelLabel(opponents), onNext: gapTask.next } : undefined,
-    onPrepareFollows: priority
+    onPrepareFollows: priority && !(browsing && shownLine(priority).join(' ') === path.join(' '))
       ? (line: readonly string[]) => {
+          if (browsing) {
+            walk.walk(line);
+            toTop();
+            return;
+          }
           const reached = nodeAlong(root, line);
           const after = figurineMove(line[line.length - 1], line.length);
           const heading = isPlayerMove(side, line.length + 1) ? `Your moves after ${after}` : `Their replies after ${after}`;
@@ -389,7 +419,7 @@ export function TreePage({ backlog: inBacklog = false }: { backlog?: boolean }) 
                   concealed={asking ? node.key : undefined}
                 />
               </TreePanel>
-              <div className="min-w-0">{pane$ ?? <PositionPane {...paneProps} games={habits} repertoire={repertoires[side]} task={task !== null || inBacklog} open={panels.moves || !foldable} onToggle={foldable ? () => arrange({ moves: !panels.moves }) : undefined} />}</div>
+              <div className="min-w-0">{pane$ ?? <PositionPane {...paneProps} task={task !== null || inBacklog} open={panels.moves || !foldable} onToggle={foldable ? () => arrange({ moves: !panels.moves }) : undefined} />}</div>
             </div>
           </main>
         ) : (

@@ -4,6 +4,7 @@ import { useMemo, useState, type ReactNode } from 'react';
 import { WithEvalBar } from '../board/EvalBar';
 import { PlayableBoard } from '../board/PlayableBoard';
 import { CandidateTable } from '../checks/BuildPanel';
+import type { playedLine } from '../domain/addition';
 import { JUDGEMENT_MARK } from '../domain/judgement';
 import { figurine, figurineMove, formatCp } from '../domain/notation';
 import { isPlayerMove, type OpeningNode, type OpeningTree } from '../domain/openingTree';
@@ -26,6 +27,8 @@ import type { MapNode } from './repertoireMap';
 import { PanelToggle } from './SidePanel';
 import { SPLIT_BOARD, SPLIT_ROW, SPLIT_SIDE } from './split';
 import { useExploration } from './useExploration';
+
+type PlayedLine = ReturnType<typeof playedLine>;
 
 /** La partie d'entraînement qui part d'ici, et l'adresse de la position pour y revenir. */
 export interface PractiseFrom {
@@ -80,8 +83,14 @@ export interface PositionPaneProps {
   onNextPriority?: () => void;
   /** Sur la dernière ouverture faible de la tâche : la finir. */
   onDonePriority?: () => void;
-  /** Construire depuis la position de l'échiquier, dans ou hors du répertoire. */
-  onExtend: () => void;
+  /** Les parties du joueur avec ce camp, et son répertoire : ce que le tableau des coups possibles en dit. */
+  games: readonly PlayedGame[];
+  repertoire: RepertoireMoves;
+  /** La ligne jouée sur l'échiquier, telle qu'elle s'ajouterait ; l'ajouter. */
+  addable: PlayedLine;
+  onAddLine: () => void;
+  /** Construire la réponse au trou que montre la position. */
+  onPrepareGap: () => void;
   /** Retirer du répertoire le coup du joueur qui a mené ici, et sa suite. */
   onRemove?: () => void;
   /** L'adresse d'une partie d'entraînement qui part de cette position. */
@@ -114,8 +123,8 @@ const SHOWN_MOVES = 4;
  * Le volet de l'ordinateur : on y joue comme sur l'explorateur de Lichess, et on y tranche ce que la position porte. Les
  * coups possibles sont à côté de l'échiquier, jamais dessous.
  */
-export function PositionPane(props: PositionPaneProps & { games: readonly PlayedGame[]; repertoire: RepertoireMoves; task: boolean; /** Le volet de droite, déplié ou en languette ; sans `onToggle`, il ne se replie pas. */ open: boolean; onToggle?: () => void }) {
-  const { side, path, trail, node, steps, priority, actions, onLead, onSkip, onNextPriority, onExtend, onRemove, onPrepareFollows, onMove, onJump } = props;
+export function PositionPane(props: PositionPaneProps & { task: boolean; /** Le volet de droite, déplié ou en languette ; sans `onToggle`, il ne se replie pas. */ open: boolean; onToggle?: () => void }) {
+  const { side, path, trail, node, steps, priority, actions, onLead, onSkip, onNextPriority, onRemove, onPrepareFollows, onMove, onJump } = props;
   const facts = usePositionFacts(props);
   const { inRepertoire, ply, prioritised, settling } = facts;
   const asking = props.recall?.asking ?? false;
@@ -137,18 +146,7 @@ export function PositionPane(props: PositionPaneProps & { games: readonly Played
         <PriorityCard priority={priority!} rank={props.priorityRank ?? node.priority!} total={props.priorityCount} facts={facts} waiting={steps.length} onLead={onLead} onNextPriority={onNextPriority} onDone={props.onDonePriority} onPrepareFollows={onPrepareFollows} />
       )}
       {props.stopped && props.stopped.moves.length > 0 && !asking && <StoppedCard stopped={props.stopped} ply={node.path.length + 1} />}
-      {props.gap && <GapCard gap={props.gap} onPrepare={onExtend} />}
-    </>
-  );
-
-  // En se promenant, ces boutons passent avant les cartes : une décision en attente les poussait sous le bord du volet.
-  const onward = (
-    <>
-      {!props.gap && !inRepertoire && <OffRepertoire path={path} node={node} facts={facts} onExtend={onExtend} onJump={onJump} />}
-      <div className="flex gap-2 *:flex-1 empty:hidden">
-        {!props.gap && inRepertoire && !(prioritised && !settling && onPrepareFollows) && !asking && <Action onClick={onExtend}>Extend from here</Action>}
-        {props.practise && <PractiseLink {...props.practise} />}
-      </div>
+      {props.gap && <GapCard gap={props.gap} onPrepare={props.onPrepareGap} />}
     </>
   );
 
@@ -167,15 +165,17 @@ export function PositionPane(props: PositionPaneProps & { games: readonly Played
           {/* Dans une tâche, la décision est le but ; en se promenant, ce sont les coups possibles. */}
           {props.task && cards}
           {props.mistake && <MistakeCard {...props.mistake} />}
+          {/* Avant le tableau : « Add » reste à la même place pendant qu'on joue la ligne. */}
+          {!props.gap && !inRepertoire && <OffRepertoire path={path} node={node} facts={facts} addable={props.addable} onAdd={props.onAddLine} onJump={onJump} />}
           {!asking && (
             <div className="rounded-2xl px-4 py-3" style={{ background: COLOURS.paper }}>
               <CandidateTable builder={position} candidates={candidates} onPoint={(san) => setPointedAt(san ? { fen: position.fen, san } : null)} compact planned={planned} />
             </div>
           )}
-          {!props.task && onward}
+          {/* Avant les cartes : une décision en attente le poussait sous le bord du volet. */}
+          {props.practise && <PractiseLink {...props.practise} />}
           {!props.task && cards}
           {!asking && !props.gap && <Repertoire side={side} node={node} inRepertoire={inRepertoire} ply={ply} counted={prioritised && !settling && node.games === priority?.games} onMove={onMove} />}
-          {props.task && onward}
           {onRemove && <RemoveMove path={path} onRemove={onRemove} />}
           {!asking && (
             <p className="px-1 text-[12px]" style={{ color: COLOURS.leafSoft }}>
@@ -290,10 +290,12 @@ export function GapCard({ gap, onPrepare }: { gap: GapShown; onPrepare: () => vo
   );
 }
 
-/** Hors du répertoire : où il s'arrête, ce que la position a donné, et comment y revenir ou l'étendre. */
-export function OffRepertoire({ path, node, facts, onExtend, onJump }: { path: readonly string[]; node: MapNode; facts: PositionFacts; onExtend: () => void; onJump: (path: readonly string[]) => void }) {
+/** Hors du répertoire : où il s'arrête, ce que la position a donné, et comment y revenir ou l'ajouter, en un clic. */
+export function OffRepertoire({ path, node, facts, addable, onAdd, onJump }: { path: readonly string[]; node: MapNode; facts: PositionFacts; addable: PlayedLine; onAdd: () => void; onJump: (path: readonly string[]) => void }) {
   const { here, leftByPlayer, usual } = facts;
   const left = figurineMove(path[node.path.length], node.path.length + 1);
+  const count = addable.moves.length;
+  const add = count === 1 ? `Add ${left}` : `Add ${count} moves`;
   return (
     <section aria-label="Off your repertoire" className="flex flex-col gap-2.5 rounded-2xl px-4 py-3.5 text-[14px]" style={{ background: COLOURS.paper }}>
       <p className="leading-snug">
@@ -308,13 +310,16 @@ export function OffRepertoire({ path, node, facts, onExtend, onJump }: { path: r
           <Action onClick={() => onJump([...node.path, usual.san!])} tone="primary">
             Back to {figurineMove(usual.san!, node.path.length + 1)}
           </Action>
-          <Action onClick={onExtend}>Add {left} too</Action>
+          {addable.complete && <Action onClick={onAdd}>{add}</Action>}
         </span>
-      ) : (
-        <Action onClick={onExtend} tone="primary">
-          Prepare this line
+      ) : addable.complete ? (
+        <Action onClick={onAdd} tone="primary">
+          {add}
         </Action>
-      )}
+      ) : count > 0 ? (
+        // Un coup adverse seul ne s'ajoute pas : il attend la réponse du joueur.
+        <span className="font-semibold">Play your answer</span>
+      ) : null}
     </section>
   );
 }

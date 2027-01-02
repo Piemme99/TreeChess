@@ -1,14 +1,17 @@
 import { useMemo } from 'react';
 import { PlayableBoard } from '../board/PlayableBoard';
+import { CandidateTable } from '../checks/BuildPanel';
 import { figurineMove } from '../domain/notation';
 import { isPlayerMove } from '../domain/openingTree';
 import type { Side } from '../domain/playedGame';
+import { repertoireMovesAt } from '../domain/repertoire';
 import { MistakeCard } from '../points/MistakeCard';
 import { COLOURS, REPERTOIRE } from '../workshop/theme';
 import { LineStrip } from './LineStrip';
 import { GapCard, OffRepertoire, PractiseLink, PriorityCard, RemoveMove, SettleCard, StoppedCard, type PositionPaneProps } from './PositionPane';
 import { usePositionFacts } from './positionFacts';
 import type { MapNode } from './repertoireMap';
+import { useExploration } from './useExploration';
 
 interface PhonePaneProps extends PositionPaneProps {
   /** Aller à un nœud de la carte : un coup qui transpose mène à la ligne qui porte la position. */
@@ -17,9 +20,13 @@ interface PhonePaneProps extends PositionPaneProps {
 
 /** Le téléphone, comme l'analyse de Lichess : l'échiquier d'abord, la ligne dessous, puis ce qu'on peut jouer ici. */
 export function PhonePane(props: PhonePaneProps) {
-  const { side, path, trail, node, steps, priority, actions, onLead, onSkip, onNextPriority, onExtend, onRemove, onPrepareFollows, onMove, onJump, onSelect } = props;
+  const { side, path, trail, node, steps, priority, actions, onLead, onSkip, onNextPriority, onRemove, onPrepareFollows, onMove, onJump, onSelect } = props;
   const facts = usePositionFacts(props);
   const { inRepertoire, arrows, suggestions, prioritised, settling } = facts;
+  const asking = props.recall?.asking ?? false;
+  // Un coup du tableau, sous l'échiquier, y remonte.
+  const { position, candidates } = useExploration({ side, path, games: props.games, play: (san) => onJump([...path, san]), enabled: !asking });
+  const planned = useMemo(() => new Set(repertoireMovesAt(props.repertoire, position.fen).map((move) => move.san)), [props.repertoire, position.fen]);
 
   return (
     <div className="flex flex-col gap-3">
@@ -33,13 +40,18 @@ export function PhonePane(props: PhonePaneProps) {
         {prioritised && !settling && (
           <PriorityCard priority={priority!} rank={props.priorityRank ?? node.priority!} total={props.priorityCount} facts={facts} waiting={steps.length} onLead={onLead} onNextPriority={onNextPriority} onDone={props.onDonePriority} onPrepareFollows={onPrepareFollows} />
         )}
-        {props.stopped && props.stopped.moves.length > 0 && !props.recall?.asking && <StoppedCard stopped={props.stopped} ply={node.path.length + 1} />}
-        {props.gap && <GapCard gap={props.gap} onPrepare={onExtend} />}
+        {props.stopped && props.stopped.moves.length > 0 && !asking && <StoppedCard stopped={props.stopped} ply={node.path.length + 1} />}
+        {props.gap && <GapCard gap={props.gap} onPrepare={props.onPrepareGap} />}
       </div>
-      {props.recall?.asking || props.gap ? null : inRepertoire ? (
-        <MoveTable side={side} node={node} onSelect={onSelect} onExtend={onExtend} />
+      {asking || props.gap ? null : inRepertoire ? (
+        <MoveTable side={side} node={node} onSelect={onSelect} />
       ) : (
-        <OffRepertoire path={path} node={node} facts={facts} onExtend={onExtend} onJump={onJump} />
+        <OffRepertoire path={path} node={node} facts={facts} addable={props.addable} onAdd={props.onAddLine} onJump={onJump} />
+      )}
+      {!asking && (
+        <div className="rounded-2xl px-4 py-3" style={{ background: COLOURS.paper }}>
+          <CandidateTable builder={position} candidates={candidates} onPoint={() => undefined} compact planned={planned} />
+        </div>
       )}
       {props.practise && <PractiseLink {...props.practise} />}
       {onRemove && <RemoveMove path={path} onRemove={onRemove} />}
@@ -70,7 +82,7 @@ function marksBelow(root: MapNode): Map<string, Below> {
 }
 
 /** Les coups du répertoire ici, comme le tableau de l'explorateur : un coup touché se joue. */
-function MoveTable({ side, node, onSelect, onExtend }: { side: Side; node: MapNode; onSelect: (key: string) => void; onExtend: () => void }) {
+function MoveTable({ side, node, onSelect }: { side: Side; node: MapNode; onSelect: (key: string) => void }) {
   const marks = useMemo(() => marksBelow(node), [node]);
   const children = [...node.children].sort((a, b) => b.games - a.games);
   const total = Math.max(1, children.reduce((sum, child) => sum + child.games, 0));
@@ -121,9 +133,6 @@ function MoveTable({ side, node, onSelect, onExtend }: { side: Side; node: MapNo
           </li>
         )}
       </ul>
-      <button type="button" onClick={onExtend} className="flex min-h-12 items-center gap-2 px-4 text-left text-[14px] font-bold focus-visible:outline-2" style={{ borderTop: `1px solid ${COLOURS.sand}`, color: REPERTOIRE }}>
-        + {mine ? (children.length ? 'Add another move' : 'Add a move') : children.length ? 'Prepare another reply' : 'Prepare a reply'}
-      </button>
     </section>
   );
 }

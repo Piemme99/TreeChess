@@ -1,4 +1,6 @@
 import { Chess } from 'chess.js';
+import { isPlayerMove } from './openingTree';
+import type { PlayedGame } from './playedGame';
 import type { MoveSource } from './preparation';
 import { positionKey, type Repertoire, type RepertoireMove } from './repertoire';
 
@@ -34,6 +36,22 @@ export function draftMoves(draft: readonly DraftMove[]): AddedMove[] {
     for (const san of path.slice(0, -1)) chess.move(san);
     return { position: positionKey(chess.fen()), san: path[path.length - 1], source };
   });
+}
+
+/**
+ * La ligne jouée sur l'échiquier du Repertoire, prête à s'ajouter en un clic : ses coups que le répertoire n'a pas encore.
+ * `complete` : le joueur y a répondu, même par un coup déjà au répertoire (transposition) ; un coup adverse seul ne fait pas
+ * un ajout.
+ */
+export function playedLine(repertoire: Repertoire, path: readonly string[], games: readonly Pick<PlayedGame, 'moves'>[]): { moves: AddedMove[]; complete: boolean } {
+  const line = path.map((_, index): DraftMove => {
+    const upTo = path.slice(0, index + 1);
+    return { path: upTo, source: games.some((game) => upTo.every((san, ply) => game.moves[ply] === san)) ? 'habit' : 'level' };
+  });
+  const moves = draftMoves(line);
+  const isNew = ({ position, san }: AddedMove) => !repertoire.moves.get(position)?.some((known) => known.san === san);
+  const first = moves.findIndex(isNew);
+  return { moves: moves.filter(isNew), complete: first >= 0 && moves.some((_, index) => index >= first && isPlayerMove(repertoire.side, index + 1)) };
 }
 
 /** Les lignes du brouillon, chacune jusqu'à son dernier coup : celles qu'aucune autre ne prolonge. */
