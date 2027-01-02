@@ -32,9 +32,7 @@ interface RepertoireMapProps {
   onSelect: (key: string) => void;
   /** Clé d'un nœud à rendre visible, centré ou non ; change à chaque demande. */
   focus: { key: string; stamp: number; centre: boolean } | null;
-  /** Pendant une construction, la carte reste sous les yeux mais ne change plus de position. */
-  locked?: boolean;
-  /** Les lignes de la construction en cours, dessinées en fantômes. */
+  /** La ligne jouée hors du répertoire, dessinée en fantôme. */
   preview?: readonly (readonly string[])[];
   /** Les lignes ajoutées depuis l'ouverture de la page : la preuve du travail fait reste dépliée. */
   pinned?: readonly string[];
@@ -48,7 +46,7 @@ interface Hover {
   y: number;
 }
 
-export function RepertoireMap({ root: drawn, side, selected, onSelect, focus, locked = false, preview = NO_PREVIEW, pinned = NO_PINS, concealed }: RepertoireMapProps) {
+export function RepertoireMap({ root: drawn, side, selected, onSelect, focus, preview = NO_PREVIEW, pinned = NO_PINS, concealed }: RepertoireMapProps) {
   const container = useRef<HTMLDivElement>(null);
   const size = useElementSize(container);
   // Une carte repliée ne mesure rien : elle garde la taille qu'elle avait.
@@ -64,7 +62,7 @@ export function RepertoireMap({ root: drawn, side, selected, onSelect, focus, lo
   const hoverTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const pills = useRef(new Map<string, SVGGElement>());
 
-  // La sélection et la construction en cours restent dépliées, quoi qu'il arrive à la carte autour.
+  // La sélection et la ligne jouée restent dépliées, quoi qu'il arrive à la carte autour.
   const kept = useMemo(
     () => ({
       ...folding,
@@ -184,7 +182,7 @@ export function RepertoireMap({ root: drawn, side, selected, onSelect, focus, lo
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [focus, layout.nodes, reveal, size]);
 
-  // La carte rétrécit quand le volet s'élargit (construction) : le nœud choisi doit rester dans le cadre.
+  // La carte rétrécit quand le volet s'élargit : le nœud choisi doit rester dans le cadre.
   useEffect(() => {
     const placed = layout.nodes.find((node) => node.node.key === selected);
     if (!placed || !size.width) return;
@@ -245,7 +243,7 @@ export function RepertoireMap({ root: drawn, side, selected, onSelect, focus, lo
 
   const select = (placed: PlacedNode) => {
     leave();
-    if (dragged.current || locked) return;
+    if (dragged.current) return;
     onSelect(placed.node.owner ?? placed.node.key);
   };
 
@@ -254,7 +252,7 @@ export function RepertoireMap({ root: drawn, side, selected, onSelect, focus, lo
     <div
       ref={container}
       className="relative min-h-0 w-full flex-1 touch-none overflow-hidden rounded-3xl"
-      style={{ background: COLOURS.paper, cursor: 'grab', opacity: locked ? 0.85 : 1, transition: 'opacity 200ms' }}
+      style={{ background: COLOURS.paper, cursor: 'grab' }}
     >
       <svg
         role="tree"
@@ -400,7 +398,7 @@ function MapButton({ label, onClick, children }: { label: string; onClick: () =>
   );
 }
 
-/** Seuls les codes qui ne se devinent pas : l'épaisseur, le chemin et la construction se lisent sans légende. */
+/** Seuls les codes qui ne se devinent pas : l'épaisseur, le chemin et la ligne jouée se lisent sans légende. */
 function Legend() {
   return (
     <ul aria-label="Legend" className="flex flex-wrap items-center gap-x-4 gap-y-1 px-2 text-[12px] font-semibold" style={{ color: COLOURS.leafSoft }}>

@@ -39,9 +39,7 @@ export function BuildPanel({ builder, candidates, fresh, onPoint, onAccept, onCa
   const poolLabel = usePoolLabel(candidates.pool);
   const played = origin.played && figurineMove(origin.played, origin.start.length + 1);
   const lastGiven = origin.given.at(-1);
-  // Une ligne hors répertoire finissant sur un coup du joueur se garde comme un coup de partie gardé.
   const givenMove = lastGiven && figurineMove(lastGiven[lastGiven.length - 1], lastGiven.length);
-  const givenByPlayer = lastGiven !== undefined && isPlayerMove(origin.side, lastGiven.length);
   // « To add » montre dès le premier coup donné (adverse imprévu, ligne hors répertoire), sinon depuis le départ.
   const shownFrom = origin.given.length ? origin.given[0].length - 1 : origin.start.length;
   const lines = draftLines(draft);
@@ -111,22 +109,18 @@ export function BuildPanel({ builder, candidates, fresh, onPoint, onAccept, onCa
   return (
     <section aria-label="Addition" className={`flex flex-col gap-4 rounded-3xl ${compact ? 'p-4' : 'p-5'}`} style={raised(false)}>
       <h2 className={`${compact ? 'text-[17px]' : 'text-[22px]'} font-extrabold leading-snug tracking-[-0.02em]`}>
-        {origin.heading ? (
-          origin.heading
-        ) : builder.kept || givenByPlayer ? (
+        {builder.kept ? (
           <>
-            Add <Move>{builder.kept ? played : givenMove}</Move>, or play on
+            Add <Move>{played}</Move>, or play on
           </>
         ) : played ? (
           <>
             Your move, instead of <Move>{played}</Move>?
           </>
-        ) : givenMove ? (
+        ) : (
           <>
             Your answer to <Move>{givenMove}</Move>?
           </>
-        ) : (
-          'Extend from here'
         )}
         <span className={`mt-1 block font-semibold tracking-normal ${compact ? 'text-[13px]' : 'text-[14px]'}`} style={{ color: COLOURS.leafSoft }}>
           {builder.start.length ? `From ${figurineLine(builder.start)}` : 'From the starting position'}

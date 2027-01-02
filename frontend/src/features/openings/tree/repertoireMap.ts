@@ -21,7 +21,7 @@ export interface MapNode {
   toSettle: number;
   /** Rang de la priorité qui finit ici. */
   priority?: number;
-  /** Un coup de la construction en cours, pas encore au répertoire. */
+  /** Un coup joué sur l'échiquier, pas encore au répertoire. */
   ghost?: boolean;
   /** Un coup ajouté par le joueur depuis la création. */
   added?: boolean;
@@ -103,7 +103,7 @@ function positionAfter(path: readonly string[]): string {
 }
 
 /**
- * La carte avec les lignes d'une construction en cours greffées en fantômes. Seuls les nœuds sur le
+ * La carte avec les lignes jouées sur l'échiquier greffées en fantômes. Seuls les nœuds sur le
  * chemin d'une greffe sont copiés : la carte d'origine, mémorisée, reste intacte.
  */
 export function withPreview(root: MapNode, lines: readonly (readonly string[])[]): MapNode {

@@ -214,10 +214,13 @@ keeps its screen: board, line, repertoire moves, then the candidate moves.
 **What is played is added in one click** (PMG, 2027-01-02: "Prepare this line" before adding was one click too many). The
 builder is gone from browsing: off the repertoire, the card above the moves has "Add 3 moves" (`playedLine`), with Undo
 in the toast. It adds the line up to the board's position, never an opponent's move alone ("Play your answer"). "Extend
-from here" and the phone's "+ Add a move" went with it; "Prepare a reply", "Add and continue" and "Prepare after…" go to
+from here" and the phone's "+ Add a move" went with it; "Prepare a reply", "Play on" and "Prepare after…" go to
 the position, where one plays and adds. An addition works a weak opening only when it leaves the repertoire there
-and answers its worst reply (`weakWorkedBy`). Check, Weak opening, Gaps and Backlog keep the builder behind their own buttons; a line played on their
-board is added in one click too.
+and answers its worst reply (`weakWorkedBy`).
+**Same in the tasks** (PMG, 2027-01-02): Check, Weak opening, Gaps and Backlog have no builder either. A position to settle is
+settled when the line added holds the move that left the repertoire (`settledBy`). Away from its position, a strip
+offers "← Back to position", as for a weak opening. Lost with the builder: the game's moves listed
+beside the board while building. Only Practice and Review still open `BuildSession`, in place.
 
 ## Path by use (PMG, 2026-11-16)
 
@@ -391,8 +394,8 @@ When one opponent reply loses clearly more than the line (`leakOf`), the task op
 that reply as a terracotta arrow; the weak opening is named after that position, on Home too (`shownLine`).
 Accepting the preparation ends on "2 moves added · Next weak opening / Back to Home" and marks the line
 **worked** from that day: new games through it report adherence (prep followed N of M).
-Any addition made during the task that extends the weak line counts the same, whatever button started it ("+ Add a
-move" deep in the line too, `worksOn`). Away from the weak line, a strip under the bar offers "← Back to weak
+Any addition made during the task that extends the weak line counts the same (deep in the line
+too, `worksOn`). Away from the weak line, a strip under the bar offers "← Back to weak
 opening N" and "Next weak opening →": the card only shows on the line itself.
 
 ### Screen 4b — Gaps (2026-11-26, idea 6 of `docs/competitors.md`)
@@ -400,7 +403,7 @@ opening N" and "Next weak opening →": the card only shows on the line itself.
 Home row "Gaps · 212 · biggest 1 game in 5" (it says "looking…" while the explorer is read). It opens the tree with
 `?task=gap&side=…&line=…` on the biggest gap (`findGaps`, `domain/gaps.ts`): the position after the opponent's move,
 the player to move, a card "1 game in 5 at your level (1600–2200) reaches this position, and your repertoire has no
-move here", **Prepare my move** (the builder from there) and "Next gap". A gap is read on the Lichess explorer at the
+move here", "Play your answer" and "Next gap". A gap is read on the Lichess explorer at the
 player's level, not in their games: the opponent shares multiply along the line, the player's own moves count as always
 played, two move orders reaching one position add up. Goal: 1 game in 200 (Chessbook's). The explorer is read one
 position at a time, one a second at most (the relay allows 100 requests a minute per IP), each answer kept in the

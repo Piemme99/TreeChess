@@ -2,7 +2,7 @@ import { useEffect, useEffectEvent } from 'react';
 import { nodeAlong } from './repertoireMap';
 import type { TreeWalk } from './useTreeWalk';
 
-/** ← → ↑ ↓ et Home parcourent la carte, comme sur Lichess ; la construction a ses propres touches. */
+/** ← → ↑ ↓ et Home parcourent la carte, comme sur Lichess. */
 export function useTreeKeyboard({ root, path, node, walk, back, forward }: TreeWalk, enabled: boolean) {
   const press = useEffectEvent((event: KeyboardEvent) => {
     if (event.altKey || event.ctrlKey || event.metaKey) return;
