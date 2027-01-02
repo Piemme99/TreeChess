@@ -195,6 +195,10 @@ its size. The position opened and its next moves are framed, the path before the
 moves has it whole). At Start, the first two moves are shown in
 their full width; short of room, Start is the one cut. At every width the other branches fade to 60 % instead of 35 %.
 
+**The position opened never leaves the map** (2027-01-02, `tree/framing.ts`): when the line from Start does not fit, Start
+gives way to the next moves, and they to the position itself; a position that was out of view comes back at mid-height. When
+the map redraws (a branch unfolded, new games), the branch unfolded, else the position opened, stays where it was on screen.
+
 **The board in the middle, a panel on each side** (PMG, 2026-12-31: "I should never have to scroll to see what is under
 the board", "explore openings like on Lichess"). On the computer, from 1024 px, the board takes the height of the screen
 and stays in the middle; the tree is a panel on the left, the candidate moves and what the position carries a panel on the
