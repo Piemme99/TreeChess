@@ -16,6 +16,7 @@ const PAGES = [
   { name: 'visitor', path: '/dev/home', as: 'out' },
   { name: 'demo', path: '/dev/home', as: 'demo' },
   { name: 'home', path: '/dev/home' },
+  { name: 'backlog', path: '/dev/backlog' },
   { name: 'tree', path: '/dev/tree' },
   { name: 'review', path: '/dev/review' },
   { name: 'practice', path: '/dev/practice?side=w' },

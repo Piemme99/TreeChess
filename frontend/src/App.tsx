@@ -5,6 +5,7 @@ import { useAuthStore } from './stores/authStore';
 
 const OpeningsPage = lazy(() => import('./features/openings').then(m => ({ default: m.OpeningsPage })));
 const TreePage = lazy(() => import('./features/openings').then(m => ({ default: m.TreePage })));
+const BacklogPage = lazy(() => import('./features/openings').then(m => ({ default: m.BacklogPage })));
 const HomePage = lazy(() => import('./features/openings').then(m => ({ default: m.HomePage })));
 const ReviewPage = lazy(() => import('./features/openings').then(m => ({ default: m.ReviewPage })));
 const PracticePage = lazy(() => import('./features/openings').then(m => ({ default: m.PracticePage })));
@@ -52,6 +53,7 @@ function App() {
     <div className="app animate-fade-in">
       <Routes>
         <Route path="/v2/home" element={page(HomePage)} />
+        <Route path="/v2/backlog" element={page(BacklogPage)} />
         <Route path="/v2/tree" element={page(TreePage)} />
         <Route path="/v2/review" element={page(ReviewPage)} />
         <Route path="/v2/practice" element={page(PracticePage)} />
@@ -59,6 +61,7 @@ function App() {
         {import.meta.env.DEV && (
           <>
             <Route path="/dev/home" element={page(HomePage)} />
+            <Route path="/dev/backlog" element={page(BacklogPage)} />
             <Route path="/dev/tree" element={page(TreePage)} />
             <Route path="/dev/review" element={page(ReviewPage)} />
             <Route path="/dev/practice" element={page(PracticePage)} />

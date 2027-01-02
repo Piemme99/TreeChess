@@ -12,9 +12,10 @@ import { useNoIndex, usePageTitle, useV2Path, type V2Page } from './routes';
 import { COLOURS } from './theme';
 import { useWide } from './useWide';
 
-// Deux lieux : Home, qui dit quoi travailler et mène à l'outil, et le répertoire. Les tâches partent de Home.
+// Home dit quoi travailler et mène à l'outil ; le Backlog (à l'essai) le donne point par point ; puis le répertoire.
 const PAGES: { page: V2Page; label: string }[] = [
   { page: 'home', label: 'Home' },
+  { page: 'backlog', label: 'Backlog' },
   { page: 'tree', label: 'Repertoire' },
 ];
 

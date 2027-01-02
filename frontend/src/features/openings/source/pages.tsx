@@ -13,6 +13,14 @@ export function TreePage() {
   );
 }
 
+export function BacklogPage() {
+  return (
+    <SourceGate>
+      <Tree backlog />
+    </SourceGate>
+  );
+}
+
 export function ReviewPage() {
   return (
     <SourceGate>
