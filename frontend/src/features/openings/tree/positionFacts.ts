@@ -50,7 +50,6 @@ export function usePositionFacts({ side, path, node, recent, steps, priority, le
     const costly: BoardArrow = { san: leak.san!, kind: 'costly', share: 0.5, emphasis: true, played: afterLeak };
     return [...shown.filter((arrow) => afterLeak || arrow.san !== leak.san).slice(0, MAX_ARROWS - 1), costly];
   }, [asking, inRepertoire, node, steps, leak, settling, afterLeak, mistaken]);
-  // Un point d'atterrissage par flèche, pas par coup du répertoire : dix points sur l'échiquier, c'est dix flèches de plus.
   const average = useMemo(() => playerAverage(recent), [recent]);
   return {
     inRepertoire,
