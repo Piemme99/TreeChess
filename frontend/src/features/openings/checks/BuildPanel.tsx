@@ -445,7 +445,12 @@ function CandidateRow({ row, ply, faded, stats, compact, side, worst, best, your
           {figurineMove(row.san, ply)}
         </button>
         {row.judgement && mine && <Mark judgement={row.judgement} />}
-        {(row.engine || yours || planned || recommended) && (
+        {recommended && (
+          <span className="ml-0.5 inline-flex align-[1px]">
+            <Info label={`Why ${row.san}`} text={recommended} />
+          </span>
+        )}
+        {(row.engine || yours || planned) && (
           <span className={compact ? 'mt-0.5 flex flex-wrap gap-1' : 'inline'}>
             {row.engine && (
               <span className={`${compact ? '' : 'ml-1.5 '}rounded-full px-1.5 text-[11px] font-extrabold align-[1px]`} style={{ background: ENGINE, color: 'white' }}>
@@ -460,11 +465,6 @@ function CandidateRow({ row, ply, faded, stats, compact, side, worst, best, your
             {yours && !planned && (
               <span className={`${compact ? '' : 'ml-1.5 '}rounded-full px-1.5 text-[11px] font-extrabold align-[1px]`} style={{ background: COLOURS.leaf, color: COLOURS.cream }}>
                 you
-              </span>
-            )}
-            {recommended && (
-              <span className={`inline-flex align-[-4px] ${compact ? '' : 'ml-1.5'}`}>
-                <Info label={`Why ${row.san}`} text={recommended} />
               </span>
             )}
           </span>
