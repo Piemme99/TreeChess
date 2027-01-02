@@ -10,6 +10,8 @@ export interface StoppedMove {
   /** Le chemin d'une des dernières parties jusqu'à la position. */
   path: string[];
   playedInstead: string[];
+  /** Le jour de la dernière de ces parties. */
+  last: string;
 }
 
 /** Un coup que le joueur garde alors qu'on lui proposait de le retirer. */
@@ -99,7 +101,7 @@ export function stoppedMoves(repertoire: Repertoire, games: readonly PlayedGame[
       if (keptAt && !counted.some((arrival) => arrival.played === san)) continue;
       const last = counted.slice(-STOPPED_ARRIVALS);
       if (last.length < STOPPED_ARRIVALS || last.some((arrival) => arrival.played === san)) continue;
-      stopped.push({ side: repertoire.side, position, san, path: last[last.length - 1].path, playedInstead: last.map((arrival) => arrival.played) });
+      stopped.push({ side: repertoire.side, position, san, path: last[last.length - 1].path, playedInstead: last.map((arrival) => arrival.played), last: ordered[last[last.length - 1].rank].playedAt });
     }
   }
   return stopped;

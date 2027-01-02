@@ -88,6 +88,36 @@ describe('backlog, same position', () => {
     expect(lapse('2026-04-13')).toHaveLength(1);
   });
 
+  it('a position answered asks again once the player has removed the move they answered with', () => {
+    const answered = answeredPlaces([], new Set(), [mistake('e4 e5 Qh5')], { 'lichess:a': '2026-04-12' });
+
+    expect(backlogOf({ ...NOTHING, answered, gaps: [gap('e4 e5', 0.1)] })).toHaveLength(1);
+  });
+
+  it('a repertoire move kept, then no longer played in later games, is asked about', () => {
+    const answered = answeredPlaces([off(1, 'e4 e5 Qh5', '2026-04-01')], new Set(['1']), [], {});
+    const stopped = (last: string) => [{ side: 'w' as const, position: at('e4 e5'), san: 'Nf3', path: ['e4', 'e5'], playedInstead: [], last }];
+
+    expect(backlogOf({ ...NOTHING, answered, stopped: stopped('2026-04-01') })).toEqual([]);
+    expect(backlogOf({ ...NOTHING, answered, stopped: stopped('2026-05-01') })).toHaveLength(1);
+  });
+
+  it('a skipped mistake comes back when a later game repeats the move', () => {
+    const steps = openSteps([off(1, 'e4 e5 Qh5', '2026-05-02')], new Set());
+    const [point] = backlogOf({ ...NOTHING, mistakes: [mistake('e4 e5 Qh5')], steps });
+
+    expect(point.kind).toBe('mistake');
+    expect(isSkipped(point, { [point.place]: '2026-04-20' })).toBe(false);
+  });
+
+  it('a lapse is still asked against the repertoire move left when the player removes the other one', () => {
+    const [lapse] = openSteps([off(1, 'e4 e5 Qh5', '2026-04-01')], new Set());
+    const step = { ...lapse, planned: ['f4', 'Nf3'], verdict: { best: 'f4', judgement: 'blunder' as const, cp: new Map([['f4', 300], ['Nf3', 40], ['Qh5', -20]]) } };
+    const left = { side: 'w' as const, moves: new Map([[at('e4 e5'), [{ san: 'Nf3', addedAt: '2026-01-01' }]]]) } as unknown as Repertoire;
+
+    expect(stillAsked([step], { w: left, b: left }, () => true)).toMatchObject([{ planned: ['Nf3'], verdict: { best: 'Nf3', judgement: 'inaccuracy' } }]);
+  });
+
   it('asks nothing about a repertoire move the player has removed since', () => {
     const steps = openSteps([off(1, 'e4 e5 Qh5', '2026-04-01')], new Set());
     const playing = (san: string) => ({ side: 'w' as const, moves: new Map([[at('e4 e5'), [{ san, addedAt: '2026-01-01' }]]]) }) as unknown as Repertoire;

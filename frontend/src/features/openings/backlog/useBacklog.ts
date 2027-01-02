@@ -15,7 +15,7 @@ import { judgeStep, verdictFens } from '../session/verdict';
 import { findByPosition, type MapNode } from '../tree/repertoireMap';
 import type { TreeWalk } from '../tree/useTreeWalk';
 import { readStored, writeStored } from '../workshop/storage';
-import { answeredPlaces, backlogOf, currentOf, isSkipped, openSteps, stillAsked, type BacklogItem, type Skipped } from './queue';
+import { answeredPlaces, backlogOf, currentOf, isSkipped, openSteps, stillAsked, type Answer, type BacklogItem, type Skipped } from './queue';
 
 type Replayed = ReturnType<typeof useReplayedSession>;
 
@@ -88,7 +88,7 @@ export function useBacklog({
     () => (active ? stillAsked([...deviations, ...older.steps], repertoires, (side, position) => findByPosition(maps[side], position) !== undefined) : NO_STEPS),
     [active, deviations, older.steps, repertoires, maps],
   );
-  const answered = useMemo(() => (active ? answeredPlaces(lived, ignored, mistakes, addressed) : new Map<string, string>()), [active, lived, ignored, mistakes, addressed]);
+  const answered = useMemo(() => (active ? answeredPlaces(lived, ignored, mistakes, addressed) : new Map<string, Answer>()), [active, lived, ignored, mistakes, addressed]);
   const all = useMemo(() => {
     if (!active) return [];
     const games = { w: recent.filter((game) => game.side === 'w').length, b: recent.filter((game) => game.side === 'b').length };
