@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState, type PointerEvent as ReactPointerEvent, type RefObject } from 'react';
+import { framed, type Box, type Size, type Wanted } from './framing';
 
 export interface Transform {
   x: number;
@@ -10,21 +11,8 @@ export interface Transform {
 
 const MIN = 0.3;
 const MAX = 2.5;
-const MARGIN = 24;
 /** La bande du bas où se posent la légende et les commandes : rien d'utile ne doit y finir. */
 export const BOTTOM_BAR = 44;
-
-export interface Box {
-  x: number;
-  y: number;
-  width: number;
-  height: number;
-}
-
-export interface Size {
-  width: number;
-  height: number;
-}
 
 export function useElementSize(ref: RefObject<HTMLElement | null>): Size {
   const [size, setSize] = useState<Size>({ width: 0, height: 0 });
@@ -90,35 +78,16 @@ export function usePanZoom(ref: RefObject<HTMLElement | null>, bar = BOTTOM_BAR)
     });
   }, []);
 
-  /**
-   * Montre une boîte de la carte (le chemin vers un nœud) en bougeant le moins possible : on dézoome
-   * jusqu'à `floor` s'il le faut, puis on décale juste assez pour la faire entrer dans le cadre.
-   */
-  const reveal = useCallback((box: Box, size: Size, floor = 0.55) => {
+  const reveal = useCallback((wanted: Wanted, size: Size, floor: number) => {
     if (!size.width || !size.height) return;
-    setTransform((current) => {
-      const room = { width: size.width - 2 * MARGIN, height: size.height - 2 * MARGIN - bar };
-      const k = Math.max(Math.min(current.k, room.width / box.width, room.height / box.height), Math.min(floor, current.k));
-      // Trop grande pour le cadre, la boîte garde sa fin : le nœud visé.
-      const fitAxis = (start: number, length: number, offset: number, from: number, available: number) => {
-        const low = start * k + offset;
-        const high = (start + length) * k + offset;
-        if (high - low > available) return offset + (from + available - high);
-        if (low < from) return offset + (from - low);
-        if (high > from + available) return offset - (high - from - available);
-        return offset;
-      };
-      const f = k / current.k;
-      const x = size.width / 2 - (size.width / 2 - current.x) * f;
-      const y = size.height / 2 - (size.height / 2 - current.y) * f;
-      return {
-        k,
-        x: fitAxis(box.x, box.width, x, MARGIN, room.width),
-        y: fitAxis(box.y, box.height, y, MARGIN, room.height),
-        animate: true,
-      };
-    });
+    // À l'image suivante : un décalage de `hold` du même rendu doit être posé avant que le glissement n'en parte.
+    requestAnimationFrame(() => setTransform((current) => ({ ...framed(current, wanted, size, bar, floor), animate: true })));
   }, [bar]);
+
+  /** La carte s'est redessinée : on la décale d'autant, sans glisser, pour que le nœud suivi reste où il était. */
+  const hold = useCallback((dx: number, dy: number) => {
+    setTransform((current) => ({ ...current, x: current.x - dx * current.k, y: current.y - dy * current.k, animate: false }));
+  }, []);
 
   // Autour de la sélection quand il y en a une : zoomer ne doit pas la faire sortir du cadre.
   const zoomBy = useCallback((factor: number, size: Size, around?: { x: number; y: number }) => {
@@ -139,5 +108,5 @@ export function usePanZoom(ref: RefObject<HTMLElement | null>, bar = BOTTOM_BAR)
     setTransform({ k, x: -bounds.x * k + 8, y: (height - bounds.height * k) / 2 - bounds.y * k, animate: true });
   }, [bar]);
 
-  return { transform, handlers: { onPointerDown, onPointerMove, onPointerUp, onPointerCancel: onPointerUp }, dragged, reveal, zoomBy, fit, setTransform };
+  return { transform, handlers: { onPointerDown, onPointerMove, onPointerUp, onPointerCancel: onPointerUp }, dragged, reveal, hold, zoomBy, fit, setTransform };
 }
