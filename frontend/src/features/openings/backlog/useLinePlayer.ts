@@ -7,9 +7,9 @@ import type { Side } from '../domain/playedGame';
 import type { TreeWalk } from '../tree/useTreeWalk';
 import { likelyReply } from './flow';
 
-// Une ligne longue se joue plus vite : on attend toujours moins de deux secondes avant de choisir.
-const WHOLE_LINE = 1800;
-const SLOWEST = 350;
+// Le temps de lire chaque coup (PMG) ; au-delà de dix coups, la ligne accélère pour tenir en six secondes.
+const WHOLE_LINE = 6000;
+const SLOWEST = 600;
 // Le temps de voir son coup posé avant que l'adversaire réponde.
 const REPLY_PAUSE = 500;
 

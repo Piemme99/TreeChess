@@ -347,8 +347,8 @@ and the tasks are unchanged.
 - **One point at a time, no list**: the tab opens on the heaviest. Left, it goes and the next one opens by itself; Undo in the
   toast comes back to it (`currentOf`), with the line prepared there. A heavier point arriving while one is open waits its turn.
 - **The moves play themselves, the player only chooses** (PMG 2027-01-02, rule changed: each point used to show its card of
-  the tree, with "Prepare my move", the builder, then "Add"). The point's line plays on the board up to its position, in under
-  two seconds (`useLinePlayer.ts`); the player picks a move with the evaluation bar, the engine and the candidate moves, all
+  the tree, with "Prepare my move", the builder, then "Add"). The point's line plays on the board up to its position, slowly
+  enough to read: 0.6 s a move, six seconds at most (PMG 2027-01-02: under two seconds was too fast; `useLinePlayer.ts`); the player picks a move with the evaluation bar, the engine and the candidate moves, all
   there at once; the opponent answers by itself with the move most played at the player's level, else the one met most in their
   games, else the engine's (`likelyReply`). One goes on as long as one likes. Stepping back stops it until the player's next
   move; there, another move can be chosen for either side. Reduced motion: the line is set down at once.
